@@ -5,9 +5,14 @@ services:
     image: mysql:8.4
     container_name: boardstack-mysql
     restart: unless-stopped
+    mem_limit: 1400m
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     command:
       - "--innodb-buffer-pool-size=512M"
-      - "--max-connections=150"
+      - "--max-connections=200"
     env_file:
       - .env
     environment:
@@ -33,9 +38,14 @@ services:
     image: redis:7-alpine
     container_name: boardstack-redis
     restart: unless-stopped
+    mem_limit: 512m
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     env_file:
       - .env
-    command: ["sh", "-c", "redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction --requirepass \"$$REDIS_PASSWORD\""]
+    command: ["sh", "-c", "redis-server --appendonly yes --maxmemory 384mb --maxmemory-policy volatile-lru --requirepass \"$$REDIS_PASSWORD\""]
     volumes:
       - boardstack_redis_data:/data
     healthcheck:
@@ -52,6 +62,11 @@ services:
       dockerfile: Dockerfile
     container_name: boardstack-spriteboard
     restart: unless-stopped
+    mem_limit: 768m
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     ports:
       - "127.0.0.1:${SPRITEBOARD_PORT:-3002}:${SPRITEBOARD_PORT:-3002}"
     depends_on:
@@ -72,6 +87,7 @@ services:
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
       GOOGLE_CALLBACK_URL: ${SPRITEBOARD_GOOGLE_CALLBACK_URL}
       PLACE_WS_URL: ${PLACE_WS_URL}
+      NODE_OPTIONS: "--max-old-space-size=512"
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3002) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
       interval: 15s
@@ -86,6 +102,11 @@ services:
       dockerfile: Dockerfile
     container_name: boardstack-place-ws
     restart: unless-stopped
+    mem_limit: 384m
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     ports:
       - "127.0.0.1:${PLACE_WS_PORT:-3003}:${PLACE_WS_PORT:-3003}"
     depends_on:
@@ -100,6 +121,7 @@ services:
       PLACE_WS_PORT: ${PLACE_WS_PORT}
       APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
       ALLOWED_WS_ORIGINS: ${ALLOWED_WS_ORIGINS}
+      PLACE_WS_MAX_CONNECTIONS: ${PLACE_WS_MAX_CONNECTIONS:-5000}
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:$${PLACE_WS_PORT:-3003}/ready || exit 1"]
       interval: 15s
