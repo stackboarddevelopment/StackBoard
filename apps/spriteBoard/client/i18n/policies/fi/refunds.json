@@ -1,0 +1,117 @@
+{
+  "badge": "Maksut ja Kiistat",
+  "effectiveDate": "5. joulukuuta 2026",
+  "lastUpdated": "5. joulukuuta 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Yleissääntönä on, että kun maksu on vahvistettu ja digitaalisten koordinaattien tai tilan varaus piirtoalustalla on suoritettu taikka SpriteBoard Pro -tilaus tai -passi on aktivoitu, täysimääräisiä tai osittaisia palautuksia EI myönnetä.",
+        "title": "Yleinen Palauttamattomuussääntö",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Tämä Palautus-, Peruutus- ja Takaisinveloituskäytäntö sääntelee kertaluonteisia tilahankintoja maksullisilla digitaalisilla piirtoalustoilla (kattaen sekä erilliset graafiset sijoitukset että koordinaatteihin sidotut tekstijulkaisut) sekä Stripen kautta Yhdysvaltain dollareissa (USD) käsiteltäviä toistuvia tilauksia ja määräaikaisia SpriteBoard Pro -passeja.",
+        "Koska sekä koordinaattien välitön varaaminen vuorovaikutteisella piirtoalustalla että Pro-ominaisuuksien välitön aktivointi muodostavat aineettoman digitaalisen sisällön ja välittömästi suoritettavan palvelun, jokainen vahvistettu maksutapahtuma on lopullinen ja palauttamaton lukuun ottamatta tässä asiakirjassa nimenomaisesti määrättyjä automaattisia teknisiä tilanteita ja pakottavia lakisääteisiä poikkeuksia."
+      ],
+      "title": "1. Lopullisten ja Palauttamattomien Digitaalisten Maksutapahtumien Yleissääntö"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Toistuvat SpriteBoard Pro -tilaukset: Tilinhaltija voi peruuttaa automaattisen uusimisen milloin tahansa polusta Asetukset → Laskutus. Peruutus pysäyttää tulevat kausiveloitukset, mutta ei tuota palautusta tai suhteutettua hyvitystä jo laskutetun kuukausi- tai vuosikauden jäljellä olevista päivistä; Pro-pääsy pysyy aktiivisena maksetun jakson päättymiseen saakka.",
+        "Kertamaksulliset määräaikaiset passit (1, 6 tai 12 kuukautta): niihin ei sisälly automaattista uusimista, eivätkä ne ole palautettavissa aktivoinnin jälkeen.",
+        "Julkaisujen vapaaehtoinen poistaminen: julkaisun manuaalinen poistaminen osiosta \"Omat julkaisut\" vapauttaa varatut koordinaatit peruuttamattomasti ja poistaa niihin liittyvät tiedostot Cloudflare R2 -palvelusta soveltuvin osin luomatta oikeutta palautukseen tai hyvitykseen.",
+        "Piilottaminen tai poistaminen moderoinnin vuoksi: Käyttöehtoja rikkovan graafisen aineiston, tekstin, tekijätiedon, otsikon tai linkin julkisen näkyvyyden rajoittaminen tai pysyvä poistaminen (kielletyn sisällön, petoksen, tietojenkalastelun tai immateriaalioikeuksien loukkauksen vuoksi) ei oikeuta palautukseen."
+      ],
+      "paragraphs": [
+        "Tulevien uusimisten peruuttaminen ja jo suoritettujen veloitusten palauttaminen on erotettava selkeästi toisistaan:"
+      ],
+      "title": "2. Uusimisten Peruuttaminen, Vapaaehtoinen Poistaminen ja Moderointi"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Samanaikainen koordinaattien törmäys (PIXEL_OVERLAP_REFUNDED): mikäli maksutapahtuman luomisen ja tosiasiallisen vahvistuksen välillä toinen Käyttäjä varaa pätevästi jonkin samoista koordinaateista, palvelin peruuttaa toimenpiteen ja myöntää automaattisesti täyden palautuksen Stripen kautta.",
+        "Piirtoalustan sulkeminen tai käytöstä poistaminen maksun aikana (CANVAS_CLOSED_REFUNDED): mikäli piirtoalusta suljetaan tai poistetaan käytöstä hallinnollisesti ennen maksun vahvistamista, Alusta suorittaa automaattisesti summan täyden palautuksen.",
+        "Kaksoisveloitus tai todennettavissa oleva tekninen virhe: mikäli järjestelmän tai maksuvälittäjän häiriöstä aiheutunut tahaton moninkertainen veloitus ilman toimitettua digitaalista vastiketta todennetaan, liikaa veloitettu määrä palautetaan."
+      ],
+      "paragraphs": [
+        "SpriteBoard suorittaa automaattisia täysimääräisiä palautuksia tietyissä teknisissä tilanteissa, joissa järjestelmä estää tilatun tilan varaamisen:",
+        "Kun palautus on myönnetty Stripessä, hyvitys näkyy tyypillisesti alkuperäisen maksutavan tiliotteella arviolta viiden (5) – kymmenen (10) arkipäivän kuluessa kortin tai maksutavan myöntäneen rahoituslaitoksen selvitysaikatauluista riippuen."
+      ],
+      "title": "3. Automaattiset Palautukset Teknisten Häiriöiden Vuoksi"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Mikään tämän käytännön määräys ei rajoita eikä sulje pois luopumattomia lakisääteisiä oikeuksia, jotka Käyttäjän asuinmaan kuluttajansuojalainsäädäntö pakottavasti myöntää Käyttäjälle hänen toimiessaan kuluttajan asemassa.",
+        "title": "Pakottavan Lainsäädännön Ensisijaisuus",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Yleisiä palautuspoissulkemisia sovelletaan lain sallimassa enimmäislaajuudessa; tietyt lainkäyttöalueet vahvistavat kuitenkin pakottavia lakisääteisiä peruuttamis-, harkinta-aika- tai virhevastuutakuuoikeuksia:"
+      ],
+      "table": {
+        "headers": [
+          "Lainkäyttöalue",
+          "Sovellettava oikeudellinen kehys",
+          "Erityissääntö ja soveltamisala"
+        ],
+        "rows": [
+          [
+            "Euroopan unioni ja Euroopan talousalue (ETA)",
+            "Direktiivi 2011/83/EU (9 ja 16(m) artikla) ja Direktiivi (EU) 2019/770",
+            "Kuluttajilla on etäsopimuksissa yleensä 14 kalenteripäivän peruuttamisoikeus. Direktiivin 2011/83/EU 16(m) artiklan mukaisesti kyseistä peruuttamisoikeutta EI kuitenkaan sovelleta aineettomalla välineellä toimitettavan digitaalisen sisällön toimittamiseen sen jälkeen, kun suorittaminen on aloitettu kuluttajan nimenomaisella ennakkosuostumuksella ja peruuttamisoikeuden menettämisen tunnustamisella (kuten tapahtuu koordinaatteja varattaessa tai digitaalisia etuja aktivoitaessa). Oikaisu tai hyvitys tulee sovellettavaksi digitaalisen palvelun korjaamattoman teknisen virheellisyyden tapauksissa (Direktiivi 2019/770)."
+          ],
+          [
+            "Yhdistynyt kuningaskunta",
+            "Consumer Contracts Regulations 2013 (säädökset 29 ja 37) ja Consumer Rights Act 2015",
+            "14 päivän lakisääteinen peruuttamisaika on voimassa, paitsi jos välitön digitaalinen toimitus on alkanut nimenomaisella suostumuksella ja luopumisella säädöksen 37 nojalla. Lakisääteisiä oikeuksia kunnioitetaan täysimääräisesti, kun digitaalinen sisältö on viallinen tai sopimuksen vastainen."
+          ],
+          [
+            "Brasilia",
+            "Código de Defesa do Consumidor (laki nro 8.078/1990, 49 artikla)",
+            "Fyysisten liiketilojen ulkopuolella sopimuksen tekevillä kuluttajilla on luopumaton peruuttamisoikeus seitsemän (7) kalenteripäivän kuluessa sopimuksen tekemisestä tai digitaalisen palvelun vastaanottamisesta, mikä oikeuttaa heidät pyytämään peruutusta ja täyttä palautusta Brasilian lain mukaisesti."
+          ],
+          [
+            "Australia, Uusi-Seelanti, Quebec ja muut lainkäyttöalueet",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act ja vastaavat paikalliset lait",
+            "Huolellisuutta ja tarkoitukseen soveltuvuutta koskevat poissulkemattomat lakisääteiset takuut tunnustetaan; SpriteBoardista johtuvan palvelun vakavan virheen ilmetessä kuluttaja-Käyttäjällä on oikeus vastaavaan lakisääteiseen oikaisukeinoon."
+          ]
+        ]
+      },
+      "title": "4. Pakottavat Lakisääteiset Poikkeukset Lainkäyttöalueittain"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Avoimen kiistan aikana (charge.dispute.created): kyseessä oleva julkaisu piilotetaan välittömästi julkisesta näkymästä ja kiistettyyn veloitukseen liittyvät SpriteBoard Pro -edut keskeytetään ennaltaehkäisevästi.",
+        "Kielteinen ratkaisu (kiista hävitty): mikäli myöntänyt laitos vahvistaa takaisinveloituksen Alustaa vastaan, vaaditut koordinaatit peruutetaan pysyvästi, asiaankuuluvat tiedostot Cloudflare R2 -tallennuksessa poistetaan soveltuvin osin ja SpriteBoard voi jäädyttää tilin pysyvästi kiistamekanismin väärinkäytön vuoksi.",
+        "Myönteinen ratkaisu (kiista voitettu): mikäli kiista ratkaistaan SpriteBoardin eduksi eikä julkaisua ollut piilotettu hallinnollisen moderoinnin kautta, sen näkyvyys palautetaan."
+      ],
+      "paragraphs": [
+        "Ennen pankin takaisinveloituksen (chargeback) tai kiistan käynnistämistä Käyttäjää kehotetaan tarkistamaan maksutapahtumansa polusta Asetukset → Ostohistoria tai ottamaan ensin yhteyttä tukikanaviin tunnistamattoman veloituksen tai teknisen häiriön osalta.",
+        "Stripen webhook-ilmoitusten automatisoidussa täytäntöönpanossa pankkikiistan avaaminen käynnistää seuraavat toimenpiteet:"
+      ],
+      "title": "5. Takaisinveloitukset ja Pankkikiistat"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "SpriteBoardiin rekisteröityyn tiliin yhdistetty sähköpostiosoite.",
+        "Sisäinen laskunumero (muodossa INV-YYYY-NNNNNN) tai Stripen PaymentIntent-tunniste, joka on saatavilla polusta Asetukset → Ostohistoria.",
+        "Maksutapahtuman tarkka päivämäärä ja summa USD-määräisenä.",
+        "Asuinmaa sekä yksityiskohtaiset perustelut pyynnölle (tekninen häiriö, jota ei ole hyvitetty automaattisesti, tai pakottavan lakisääteisen oikeuden käyttäminen Tilinhaltijan lainkäyttöalueella)."
+      ],
+      "paragraphs": [
+        "Mikäli Tilinhaltija katsoo, että hänen tapauksensa kuuluu pakottavan lakisääteisen poikkeuksen tai ratkaisemattoman teknisen häiriön piiriin, hänen tulee toimittaa muodollinen pyyntö esittäen seuraavat tiedot:"
+      ],
+      "title": "6. Muodollinen Pyyntömenettely Lakisääteisen Poikkeuksen tai Teknisen Häiriön Perusteella"
+    }
+  ],
+  "subtitle": "Sääntelykehys, joka koskee lopullisia digitaalisia myyntejä, kausittaisten uusimisten peruuttamista, automaattisia teknisiä palautuksia, pakottavia lakisääteisiä poikkeuksia lainkäyttöalueittain sekä takaisinveloitusten käsittelyä.",
+  "summary": "Piirtoalustan tilahankinnat sekä SpriteBoard Pro -tilaukset ja -passit ovat lopullisia ja palauttamattomia digitaalisen suorituksen jälkeen lukuun ottamatta automaattisia teknisiä palautuksia ja luopumattomia lakisääteisiä kuluttajanoikeuksia.",
+  "title": "Palautus-, Peruutus- ja Takaisinveloituskäytäntö",
+  "version": "v3.0 · Voimassa"
+}

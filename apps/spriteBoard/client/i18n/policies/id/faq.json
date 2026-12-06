@@ -1,0 +1,126 @@
+{
+  "badge": "Pusat Bantuan",
+  "effectiveDate": "5 Desember 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard mengoperasikan tiga modalitas ruang interaktif yang berbeda bergantung pada konfigurasi masing-masing kanvas: (1) ruang grafis khusus berbayar, tempat aset PNG atau SVG dipublikasikan di atas area koordinat yang belum terisi; (2) ruang publikasi tekstual tertaut koordinat berbayar, tempat satu koordinat individual diperoleh bersama pesan dan metadata opsional; serta (3) ruang kolaboratif terbuka secara waktu nyata, yang memungkinkan partisipasi gratis terautentikasi per batch piksel dengan palet yang dapat dikonfigurasi dan pengisian ulang progresif per akun.",
+          "id": "canvas-modalities-overview",
+          "question": "Modalitas kanvas interaktif apa saja yang disediakan oleh platform SpriteBoard?"
+        },
+        {
+          "answer": "Ruang grafis khusus menerima berkas PNG atau SVG hingga 5 MB dan maksimum 100.000 piksel yang ditempati per penempatan, dengan judul atau slogan opsional dan URL tujuan HTTP/HTTPS. Publikasi tekstual tertaut koordinat menetapkan satu piksel individual yang memuat pesan hingga 500 karakter pada akun standar (atau hingga 2.500 karakter dengan SpriteBoard Pro) dan metadata kepenulisan, anonimitas, atau negara yang bersifat opsional. Pada kedua modalitas berbayar, biaya dihitung sesuai tarif kanvas dalam USD, tunduk pada batas tagihan minimum yang dapat diproses Stripe sebesar $0.50 USD.",
+          "id": "how-paid-spaces-work",
+          "question": "Bagaimana cara kerja modalitas berbayar dan batasan teknis apa yang berlaku?"
+        },
+        {
+          "answer": "Partisipasi dalam ruang kolaboratif terbuka secara waktu nyata memerlukan sesi terautentikasi dan berjalan melalui koneksi WebSocket yang didukung token sementara bertanda tangan HMAC-SHA256 (masa berlaku 2 jam) serta palet warna yang dikonfigurasi pada kanvas (2 hingga 32 warna). Akun standar memperoleh hingga 5 piksel per batch dengan pengisian ulang 1 muatan setiap 45 detik, sedangkan akun SpriteBoard Pro memperoleh hingga 15 piksel per batch dengan pengisian ulang setiap 15 detik. Kontribusi ini bersifat non-eksklusif dan tidak memiliki jaminan kepermanenan.",
+          "id": "how-live-collaborative-works",
+          "question": "Bagaimana cara kerja ruang kolaboratif terbuka secara waktu nyata dan kuota apa yang berlaku?"
+        },
+        {
+          "answer": "Saat memulai checkout pada modalitas berbayar, koordinat yang dipilih dikunci di bawah reservasi sementara selama sepuluh (10) menit untuk mencegah pembelian bersamaan atas ruang yang sama. Apabila pembayaran tidak dikonfirmasi dalam jangka waktu tersebut, reservasi kedaluwarsa dan tugas pembersihan otomatis menghapus penempatan tertunda setelah tiga puluh (30) menit—atau setelah lima belas (15) menit jika dibatalkan atau gagal—sembari turut menghapus berkas sementara terkait di Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "Apa yang terjadi dengan koordinat yang dipilih selama proses pembayaran berlangsung?"
+        },
+        {
+          "answer": "Publikasi berbayar yang sah tetap ditampilkan sepanjang kanvas terkait tetap aktif dan konten mematuhi Syarat dan Ketentuan sepenuhnya. Apabila suatu kanvas ditutup secara administratif, kanvas tidak menerima penempatan atau penyuntingan baru sembari mempertahankan penempatan sah yang telah ada. Dari bagian \"Publikasi Saya\", Pemegang Akun dapat menghapus publikasi berbayarnya secara sukarela; tindakan ini bersifat tidak dapat dibatalkan, membebaskan koordinat yang ditempati, menghapus berkas terkait di Cloudflare R2 apabila berlaku, dan tidak memberikan pengembalian dana maupun kredit.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Berapa lama publikasi berbayar tetap aktif dan apa dampak penghapusannya?"
+        }
+      ],
+      "title": "Modalitas kanvas interaktif dan partisipasi"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro membuka metrik analitis waktu nyata per publikasi (tayangan saat kursor diarahkan, klik, dan pengalihan) beserta ekspor laporan PDF; memungkinkan penyuntingan pascapublikasi atas metadata yang diizinkan pada publikasi yang terlihat; memperluas kapasitas publikasi tekstual tertaut koordinat dari 500 menjadi 2.500 karakter; serta menaikkan kuota ruang kolaboratif terbuka secara waktu nyata menjadi 15 piksel per batch dengan pengisian ulang setiap 15 detik. Layanan ini tersedia sebagai langganan berulang bulanan ($9.99 USD/bulan) atau tahunan ($7.99 USD/bulan ditagihkan dalam satu tagihan $95.88 USD/tahun), maupun sebagai pas sekali bayar untuk 1 bulan ($9.99 USD), 6 bulan ($49.99 USD), atau 12 bulan ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Kapabilitas apa saja yang termasuk dalam SpriteBoard Pro dan paket apa yang tersedia?"
+        },
+        {
+          "answer": "Seluruh penagihan untuk perolehan ruang kanvas, langganan berulang, dan pas Pro diproses secara eksklusif dalam dolar Amerika Serikat (USD) melalui Stripe. SpriteBoard tidak pernah menerima ataupun menyimpan nomor kartu lengkap atau kode CVV di servernya. Apabila penagihan perpanjangan langganan berulang gagal, sistem mengirimkan pemberitahuan surel transaksional otomatis untuk memperbarui metode pembayaran.",
+          "id": "payment-methods-and-currency",
+          "question": "Dalam mata uang apa dan melalui gerbang apa pembayaran diproses?"
+        },
+        {
+          "answer": "Perpanjangan otomatis langganan bulanan atau tahunan dapat dibatalkan kapan saja dari Pengaturan → Penagihan. Pembatalan menghentikan penagihan berkala di masa mendatang dengan tetap mempertahankan manfaat Pro aktif hingga tanggal berakhirnya periode yang telah diselesaikan, tanpa pengembalian dana prorata. Pas sementara sekali bayar untuk 1, 6, atau 12 bulan kedaluwarsa secara otomatis pada akhir jangka waktu yang dikontrakkan.",
+          "id": "cancel-pro-renewal",
+          "question": "Bagaimana pembatalan perpanjangan otomatis SpriteBoard Pro dikelola?"
+        },
+        {
+          "answer": "Setelah konfirmasi transaksi pembayaran, Platform mengirimkan tanda terima transaksional ke alamat surel terdaftar. Selain itu, Pemegang Akun dapat meninjau riwayat transaksi lengkap dan faktur internal miliknya (format INV-YYYY-NNNNNN) kapan saja di bawah Pengaturan → Riwayat pembelian.",
+          "id": "receipts-and-history",
+          "question": "Di mana tanda terima pembayaran dan riwayat penagihan dapat diperiksa?"
+        }
+      ],
+      "title": "SpriteBoard Pro, penagihan, dan pembayaran"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Setiap berkas dan muatan metadata yang dikirimkan menjalani sanitasi biner sebelum disimpan di Cloudflare R2, verifikasi terhadap daftar blokir lokal, serta evaluasi otomatis melalui model kecerdasan buatan (Google Gemini), baik saat publikasi maupun saat penyuntingan. Apabila publikasi melanggar Syarat dan Ketentuan atau dikenai sanksi oleh administrasi, publikasi dapat disembunyikan dari tampilan publik—dengan tetap mempertahankan reservasi koordinat teknis apabila berlaku—dikunci penyuntingannya, dan memicu pemberitahuan surel kepada Pemegang Akun yang menjelaskan alasannya.",
+          "id": "how-moderation-works",
+          "question": "Bagaimana sistem moderasi beroperasi dan apa konsekuensi penyembunyian publikasi?"
+        },
+        {
+          "answer": "Publikasi pada modalitas yang diaktifkan mendukung reaksi atau pemungutan suara oleh Pengguna terautentikasi (satu suara aktif per akun dan publikasi), serta pelaporan konten yang diajukan oleh Pengguna atau pengunjung atas materi yang diduga melanggar. Laporan ditinjau oleh tim administrasi, dan penggunaan beberapa akun maupun otomatisasi untuk memanipulasi suara atau mengajukan laporan beritikad buruk dilarang keras.",
+          "id": "community-reports-and-votes",
+          "question": "Bagaimana cara kerja pemungutan suara komunitas dan laporan konten?"
+        },
+        {
+          "answer": "Untuk melindungi stabilitas Platform terhadap pengiriman berulang yang ditolak moderasi (3 penolakan atau lebih) atau akumulasi checkout yang ditinggalkan (4 percobaan atau lebih) dalam rentang waktu tiga puluh (30) menit, sistem memberlakukan pemblokiran jeda sementara progresif mulai dari 15 hingga 60 menit sebelum mengizinkan percobaan berikutnya.",
+          "id": "upload-cooldowns",
+          "question": "Berdasarkan alasan apa jeda sementara preventif dapat diberlakukan saat mencoba memublikasikan?"
+        },
+        {
+          "answer": "Karena hal ini merupakan konten digital dan layanan dengan pelaksanaan segera, tidak ada pengembalian dana yang diterbitkan setelah konfirmasi pembelian kanvas maupun aktivasi langganan atau pas Pro. Satu-satunya pengecualian adalah pengembalian dana teknis otomatis di Stripe akibat tumpang tindih koordinat konkuren (PIXEL_OVERLAP_REFUNDED) atau penutupan kanvas saat checkout (CANVAS_CLOSED_REFUNDED), penagihan ganda yang terverifikasi, serta hak konsumen wajib yang tidak dapat dilepaskan berdasarkan hukum yang bersifat memaksa (seperti UE/EEA, Britania Raya, atau Brasil).",
+          "id": "refund-policy-summary",
+          "question": "Dalam keadaan spesifik apa pengembalian dana diterbitkan?"
+        },
+        {
+          "answer": "Setelah menerima pemberitahuan resmi mengenai sengketa bank dari Stripe (charge.dispute.created), publikasi terkait segera disembunyikan dan manfaat Pro yang tertaut ditangguhkan secara preventif. Apabila putusan perbankan merugikan Platform, koordinat yang ditetapkan dicabut secara permanen, berkas terkait di Cloudflare R2 dihapus apabila berlaku, dan akun pelanggar dapat ditangguhkan secara permanen.",
+          "id": "chargebacks-and-disputes",
+          "question": "Tindakan teknis apa yang dipicu oleh tagihan balik atau sengketa bank?"
+        }
+      ],
+      "title": "Moderasi, integritas komunitas, pengembalian dana, dan sengketa"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Proses masuk dapat dilakukan menggunakan alamat surel dengan kata sandi yang dilindungi bcrypt atau melalui Google OAuth 2.0. Dari Pengaturan → Keamanan, autentikasi dua faktor (2FA TOTP yang mematuhi RFC 6238) dengan kode cadangan sekali pakai dapat diaktifkan. Formulir kritis mengintegrasikan Cloudflare Turnstile, dan sesi mengandalkan cookie HttpOnly bertanda tangan HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Mekanisme autentikasi dan perlindungan akun apa yang diterapkan oleh SpriteBoard?"
+        },
+        {
+          "answer": "Satu sesi peramban mendukung penautan hingga maksimum tiga (3) akun aktif secara bersamaan untuk beralih di antara akun tersebut dari menu pengguna. Namun, penggunaan beberapa akun guna menghindari kuota, penghitung waktu pengisian ulang waktu nyata, pembatasan moderasi, maupun integritas pemungutan suara dilarang keras.",
+          "id": "multi-account-limit",
+          "question": "Berapa batas akun yang dapat ditautkan secara bersamaan dalam satu peramban?"
+        },
+        {
+          "answer": "Baik avatar profil (PNG, JPEG, atau WEBP hingga 2 MB) maupun aset grafis kanvas (PNG atau SVG hingga 5 MB) disimpan secara eksklusif di Cloudflare R2 setelah lolos verifikasi tanda tangan biner (magic bytes) serta sanitasi terhadap kode berbahaya, tanpa menulis berkas unggahan pengguna ke diska lokal server.",
+          "id": "file-storage-location",
+          "question": "Di mana dan dengan kendali apa gambar serta avatar yang diunggah disimpan?"
+        },
+        {
+          "answer": "Pemegang Akun dapat memperbarui detail profil, mengubah alamat surelnya, mengunduh laporan PDF publikasinya, atau menjalankan penghapusan akun permanen dari Pengaturan → Akun Anda, serta melaksanakan hak akses, perbaikan, penghapusan, keberatan, dan pembatasan sebagaimana tercantum dalam Kebijakan Privasi.",
+          "id": "privacy-rights-requests",
+          "question": "Bagaimana Pemegang Akun dapat memperbarui, mengekspor, atau meminta penghapusan data pribadinya?"
+        }
+      ],
+      "title": "Akun, penyimpanan, dan perlindungan data"
+    }
+  ],
+  "lastUpdated": "5 Desember 2026",
+  "sections": [],
+  "subtitle": "Kompendium informasi resmi yang mencakup pengoperasian tiga modalitas kanvas interaktif, perolehan ruang dan SpriteBoard Pro, moderasi otomatis, pembayaran, serta keamanan teknis.",
+  "summary": "",
+  "title": "Pertanyaan yang Sering Diajukan",
+  "version": "v3.0 · Berlaku"
+}

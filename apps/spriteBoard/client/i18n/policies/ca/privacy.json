@@ -1,0 +1,128 @@
+{
+  "badge": "Protecció de Dades",
+  "effectiveDate": "05 de desembre de 2026",
+  "lastUpdated": "05 de desembre de 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "La present Política de Privacitat descriu de manera transparent com SpriteBoard recopila, utilitza, conserva i protegeix les dades personals tractades quan l'Usuari accedeix a l'aplicació web, crea un compte, participa en espais col·laboratius en temps real, publica peces gràfiques o continguts textuals vinculats a coordenades o contracta SpriteBoard Pro.",
+        "El tractament de la informació es regeix per principis estrictes de minimització de dades, confidencialitat, seguretat tècnica per disseny i limitació exclusiva a les finalitats legítimes detallades en aquest document."
+      ],
+      "title": "1. Abast i Principis del Tractament"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Dades d'identificació i perfil de compte: nom d'usuari, adreça de correu electrònic, estat de verificació del correu, preferències d'interfície (idioma, tema visual, alt contrast, reducció de moviment i alertes esteses) i URL d'avatar emmagatzemat a Cloudflare R2 o assignat per perfil.",
+        "Credencials i controls de seguretat: contrasenya emmagatzemada exclusivament com a hash criptogràfic generat amb bcrypt, secret d'autenticació en dos passos (2FA TOTP), hashes de codis de seguretat d'un sol ús i, quan s'utilitzi Google OAuth 2.0, l'identificador federat de compte de Google.",
+        "Dades de facturació i transaccions: identificador de client a Stripe, identificador de subscripció, PaymentIntent, estat de pagament o disputa, moneda (USD), imports i comprovants interns de compra o factura. SpriteBoard en cap cas rep ni emmagatzema números complets de targeta ni codis CVV.",
+        "Dades de publicacions i activitat als llenços: fitxers gràfics PNG/SVG sanititzats a Cloudflare R2, coordenades i píxels adquirits, títols o lemes, textos o missatges vinculats a coordenades, metadades opcionals (nom d'autoria, preferència d'anonimat, codi de país o regió i URL de destinació), aportacions de píxels en espais col·laboratius en temps real, estat de moderació i mètriques agregades de visualitzacions (hover), clics i redireccions.",
+        "Dades d'interacció comunitària: registres de votacions o reaccions emeses sobre publicacions i denúncies de contingut presentades per usuaris autenticats o visitants (incloent-hi l'identificador de compte o el hash SHA-256 de l'adreça IP del denunciant, el motiu i els detalls).",
+        "Registres tècnics de xarxa, moderació i auditoria: adreça IP de connexió (i el seu hash SHA-256 en comptadors distribuïts de moderació i limitació de taxa a Redis), agent d'usuari (User-Agent), traces HTTP, hashes SHA-256 i dictàmens de moderació automatitzada, així com registres administratius d'auditoria davant accions crítiques."
+      ],
+      "paragraphs": [
+        "SpriteBoard recopila únicament la informació estrictament necessària per operar totes les modalitats de la Plataforma de forma segura i verificable:"
+      ],
+      "title": "2. Categories de Dades Objecte de Tractament"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Execució del contracte de servei: creació i gestió del compte, autenticació, vinculació multicompte (fins a 3 comptes actius en sessió), processament de compres en modalitats de pagament, habilitació de sessions col·laboratives en temps real, activació de SpriteBoard Pro i exhibició de publicacions als llenços.",
+        "Seguretat, prevenció de frau i moderació (interès legítim): verificació anti-bot mitjançant Cloudflare Turnstile, sanitització binària de fitxers contra malware o scripts maliciosos, aplicació de quotes a WebSocket i limitació distribuïda de sol·licituds (rate limiting), avaluació automatitzada de contingut il·lícit i gestió de disputes bancàries.",
+        "Compliment d'obligacions legals i fiscals: conservació de comprovants transaccionals, factures internes, registres de reemborsaments o contracàrrecs i atenció de requeriments legítims d'autoritats competents.",
+        "Comunicacions transaccionals indispensables: enviament de codis de verificació, enllaços de restabliment de contrasenya, autorització de canvi de correu, rebuts de compra, notificacions d'error en renovacions Pro i avisos sobre mesures de moderació."
+      ],
+      "paragraphs": [
+        "SpriteBoard no comercialitza ni ven dades personals a tercers ni elabora perfils publicitaris de seguiment comportamental."
+      ],
+      "title": "3. Finalitats i Bases Jurídiques del Tractament"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "Per garantir la disponibilitat operativa, la seguretat criptogràfica i el processament de pagaments, SpriteBoard comparteix únicament les dades indispensables amb els següents proveïdors tecnològics que actuen com a encarregats del tractament o passarel·les especialitzades:"
+      ],
+      "table": {
+        "headers": [
+          "Proveïdor / Servei",
+          "Finalitat específica",
+          "Dades tractades"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Processament de pagaments, subscripcions, passis, reemborsaments i gestió de disputes",
+            "Adreça electrònica, nom d'usuari, ID de client, imports en USD i metadades de l'ordre"
+          ],
+          [
+            "Cloudflare R2",
+            "Allotjament aïllat d'avatars, peces gràfiques sanititzades i còpies de seguretat xifrades",
+            "Imatges sanititzades (PNG, JPEG, WEBP, SVG) i còpies de seguretat xifrades amb AES-256-GCM"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 i Gemini API)",
+            "Inici de sessió federat opcional i moderació automatitzada de gràfics, textos i metadades",
+            "Perfil bàsic autoritzat a OAuth; imatge rasteritzada, text, títol, autoria i URL en moderació"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Protecció anti-bots en formularis d'autenticació, registre i seguretat",
+            "Token de desafiament i senyals tècnics de navegador"
+          ],
+          [
+            "Servei SMTP transaccional",
+            "Enviament de codis de seguretat, rebuts de pagament i notificacions de compte",
+            "Adreça electrònica, nom d'usuari i contingut transaccional de l'avís"
+          ]
+        ]
+      },
+      "title": "4. Destinataris i Encarregats del Tractament"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Tokens i sessions efímeres: els codis de verificació (10 minuts), enllaços de restabliment, tiquets d'autenticació 2FA, nonces de Google OAuth (15 minuts) i tokens de sessió col·laborativa WebSocket (2 hores) expiren automàticament i són depurats.",
+        "Memòries cau de veredictes de moderació: els hashes SHA-256 i veredictes de moderació automatitzada s'emmagatzemen en memòria cau durant set (7) dies quan són aprovats i durant trenta (30) dies quan són rebutjats, per tal d'impedir reintents abusius.",
+        "Checkouts abandonats i artefactes obsolets: les reserves temporals de checkout duren deu (10) minuts; les col·locacions pendents expirades al cap de trenta (30) minuts i les cancel·lades o fallides al cap de quinze (15) minuts es depuren periòdicament eliminant els fitxers associats a Cloudflare R2, i els registres obsolets es purguen definitivament transcorreguts set (7) dies.",
+        "Eliminació permanent de compte: en executar la baixa definitiva des de Configuració → Compte, s'eliminen o anonimitzen de manera permanent les dades identificatives, preferències, sessions actives i avatar a Cloudflare R2, i es conserva únicament la informació mínima exigida per la legislació fiscal o comptable aplicable durant els terminis legals corresponents."
+      ],
+      "paragraphs": [
+        "SpriteBoard conserva les dades personals exclusivament durant el període necessari per complir les finalitats descrites i les obligacions legals aplicables:"
+      ],
+      "title": "5. Terminis de Conservació i Depuració Automàtica"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "Des de Configuració → Compte el Titular pot actualitzar el seu perfil, modificar la seva adreça de correu electrònic mitjançant verificació en dos passos, administrar la seva seguretat 2FA i executar l'eliminació permanent del seu compte. Així mateix, pot exportar un informe analític en PDF de les seves publicacions des de la vista «Les meves publicacions».",
+        "title": "Exercici Directe a la Plataforma",
+        "tone": "info"
+      },
+      "items": [
+        "Accés i portabilitat: consultar les dades del perfil, l'historial complet de transaccions i factures a Configuració → Historial de compres i les mètriques de rendiment de les seves publicacions.",
+        "Rectificació: actualitzar el nom d'usuari, correu verificat, avatar, preferències i les metadades editables permeses en publicacions visibles.",
+        "Supressió: eliminar publicacions pròpies de forma irreversible o sol·licitar la baixa definitiva del compte dins els límits legals de conservació fiscal.",
+        "Oposició, limitació i revisió humana: oposar-se a tractaments sustentats en interès legítim o sol·licitar revisió administrativa humana respecte de dictàmens de moderació automatitzada.",
+        "Reclamació davant autoritat de control: el Titular resident a l'Espai Econòmic Europeu o en jurisdiccions amb autoritat de protecció de dades conserva en tot moment el dret d'acudir davant l'autoritat competent."
+      ],
+      "paragraphs": [
+        "De conformitat amb marcs normatius internacionals com el RGPD (Unió Europea), la LFPDPPP (Mèxic), la LGPD (Brasil) i legislacions equivalents, el Titular podrà exercir els següents drets:"
+      ],
+      "title": "6. Drets del Titular sobre les seves Dades Personals"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "A causa de la infraestructura distribuïda de proveïdors tecnològics com Stripe, Google i Cloudflare, certes dades tècniques o transaccionals es poden processar fora del país de residència del Titular a l'empara de clàusules contractuals estàndard, mesures tècniques d'aïllament i xifratge en trànsit TLS/SSL.",
+        "SpriteBoard no s'adreça a menors d'edat que no disposin de capacitat legal per contractar conforme a la normativa de la seva jurisdicció, i no recopila deliberadament dades personals de menors sense autorització vàlida dels qui exerceixin la seva representació legal."
+      ],
+      "title": "7. Transferències Internacionals i Protecció de Menors"
+    }
+  ],
+  "subtitle": "Declaració institucional sobre les categories de dades personals tractades a SpriteBoard, els encarregats tecnològics autoritzats, els terminis de conservació i l'exercici dels drets del Titular.",
+  "summary": "SpriteBoard tracta exclusivament les dades necessàries per gestionar comptes, validar i allotjar fitxers sanititzats a Cloudflare R2, operar sessions en temps real, moderar contingut il·lícit i processar pagaments mitjançant Stripe, sense vendre dades ni utilitzar rastrejadors publicitaris.",
+  "title": "Política de Privacitat i Protecció de Dades",
+  "version": "v3.0 · Vigent"
+}

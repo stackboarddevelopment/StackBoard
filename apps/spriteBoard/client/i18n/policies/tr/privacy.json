@@ -1,0 +1,128 @@
+{
+  "badge": "Veri Koruma",
+  "effectiveDate": "5 Aralık 2026",
+  "lastUpdated": "5 Aralık 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "İşbu Gizlilik Politikası; Kullanıcı web uygulamasına eriştiğinde, bir hesap oluşturduğunda, gerçek zamanlı iş birliği alanlarına katıldığında, grafik varlıkları veya koordinata bağlı metinsel içerikler yayınladığında ya da SpriteBoard Pro edindiğinde işlenen kişisel verilerin SpriteBoard tarafından nasıl toplandığını, kullanıldığını, saklandığını ve korunduğunu şeffaf bir şekilde açıklar.",
+        "Bilgi işleme faaliyetleri; veri minimizasyonu, gizlilik, tasarım gereği teknik güvenlik ve işbu belgede ayrıntılı olarak belirtilen meşru amaçlarla münhasır sınırlama gibi sıkı ilkelere tabidir."
+      ],
+      "title": "1. Kapsam ve İşleme İlkeleri"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Hesap kimlik ve profil verileri: kullanıcı adı, e-posta adresi, e-posta doğrulama durumu, arayüz tercihleri (dil, görsel tema, yüksek kontrast, azaltılmış hareket ve genişletilmiş uyarılar) ve Cloudflare R2 üzerinde depolanan veya profil tarafından atanan avatar URL'si.",
+        "Kimlik bilgileri ve güvenlik kontrolleri: münhasıran hesap başına benzersiz bir tuz (salt) ile bcrypt aracılığıyla oluşturulan kriptografik özet (hash) olarak saklanan parola, iki faktörlü kimlik doğrulama (2FA TOTP) gizli anahtarı, tek kullanımlık yedek kodların özetleri ve Google OAuth 2.0 kullanıldığında federe Google hesap tanımlayıcısı.",
+        "Faturalandırma ve işlem verileri: Stripe müşteri tanımlayıcısı, abonelik tanımlayıcısı, PaymentIntent, ödeme veya itiraz durumu, para birimi (USD), tutarlar ve dahili satın alma veya fatura kayıtları. SpriteBoard hiçbir zaman tam ödeme kartı numaralarını veya CVV kodlarını almaz ya da saklamaz.",
+        "Yayın ve tuval etkinliği verileri: Cloudflare R2 üzerinde depolanan sterilize edilmiş PNG/SVG grafik dosyaları, edinilen koordinatlar ve pikseller, başlıklar veya sloganlar, koordinata bağlı metinler veya mesajlar, isteğe bağlı meta veriler (yazar atfı, anonimlik tercihi, ülke veya bölge kodu ve hedef URL), canlı iş birliği alanlarındaki piksel katkıları, moderasyon durumu ve üzerine gelme gösterimleri (hover), tıklamalar ile yönlendirmelere ilişkin toplu metrikler.",
+        "Topluluk etkileşim verileri: yayınlara verilen oylar veya tepkilere ilişkin kayıtlar ve kimliği doğrulanmış Kullanıcılar ya da ziyaretçiler tarafından gönderilen içerik bildirimleri (bildirenin hesap tanımlayıcısı veya IP adresinin SHA-256 özeti, gerekçe ve ayrıntılar dahil).",
+        "Teknik ağ, moderasyon ve denetim günlükleri: bağlantı IP adresi (ve dağıtılmış Redis moderasyon ile hız sınırlama sayaçlarındaki SHA-256 özeti), User-Agent dizesi, HTTP istek izleri, SHA-256 özetleri ve otomatik moderasyon kararları ile kritik işlemler için idari denetim günlükleri."
+      ],
+      "paragraphs": [
+        "SpriteBoard, tüm Platform modlarını güvenli ve doğrulanabilir bir şekilde işletmek için yalnızca kesinlikle gerekli olan bilgileri toplar:"
+      ],
+      "title": "2. İşlemeye Tabi Veri Kategorileri"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Hizmet sözleşmesinin ifası: hesap oluşturma ve yönetimi, kimlik doğrulama, çoklu hesap oturum bağlantısı (oturumda en fazla 3 aktif hesap), ücretli modlarda satın almaların işlenmesi, gerçek zamanlı iş birliği oturumlarının etkinleştirilmesi, SpriteBoard Pro'nun aktifleştirilmesi ve yayınların tuvallerde görüntülenmesi.",
+        "Güvenlik, dolandırıcılık önleme ve moderasyon (meşru menfaat): Cloudflare Turnstile aracılığıyla bot karşıtı doğrulama, kötü amaçlı yazılımlara veya kötü amaçlı betiklere karşı ikili dosya sterilizasyonu, WebSocket kota uygulaması ve dağıtılmış hız sınırlaması (rate limiting), hukuka aykırı içeriğin otomatik taranması ve banka itirazlarının yönetimi.",
+        "Yasal ve mali yükümlülüklere uyum: işlem makbuzlarının, dahili faturaların, iade veya ters ibraz kayıtlarının muhafaza edilmesi ve yetkili makamların hukuka uygun taleplerinin yerine getirilmesi.",
+        "Zorunlu işlemsel iletişimler: doğrulama kodlarının, parola sıfırlama bağlantılarının, e-posta değişikliği onaylarının, satın alma makbuzlarının, Pro yenileme başarısızlık bildirimlerinin ve moderasyon işlemlerine ilişkin duyuruların iletilmesi."
+      ],
+      "paragraphs": [
+        "SpriteBoard kişisel verileri üçüncü kişilere satmaz veya ticaretini yapmaz, ayrıca davranışsal reklamcılık profilleri oluşturmaz."
+      ],
+      "title": "3. İşleme Amaçları ve Hukuki Dayanaklar"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "Operasyonel kullanılabilirliği, kriptografik güvenliği ve ödeme işlemeyi sağlamak amacıyla SpriteBoard, veri işleyen veya uzmanlaşmış ağ geçidi sıfatıyla hareket eden aşağıdaki teknoloji sağlayıcılarıyla yalnızca vazgeçilmez verileri paylaşır:"
+      ],
+      "table": {
+        "headers": [
+          "Sağlayıcı / Hizmet",
+          "Özel amaç",
+          "İşlenen veriler"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Ödeme işleme, abonelikler, geçiş kartları, iadeler ve itiraz yönetimi",
+            "E-posta adresi, kullanıcı adı, müşteri kimliği (ID), USD tutarları ve sipariş meta verileri"
+          ],
+          [
+            "Cloudflare R2",
+            "Avatarların, sterilize edilmiş grafik varlıkların ve şifrelenmiş yedeklerin yalıtılmış barındırılması",
+            "Sterilize edilmiş görseller (PNG, JPEG, WEBP, SVG) ve AES-256-GCM ile şifrelenmiş yedekler"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 ve Gemini API)",
+            "İsteğe bağlı federe oturum açma ve grafik, metin ile meta verilerin otomatik moderasyonu",
+            "Yetkilendirilmiş temel OAuth profili; moderasyon için rasterleştirilmiş görsel, metin, başlık, yazar adı ve URL"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Kimlik doğrulama, kayıt ve güvenlik formlarında bot karşıtı koruma",
+            "Doğrulama belirteci (challenge token) ve teknik tarayıcı sinyalleri"
+          ],
+          [
+            "İşlemsel SMTP hizmeti",
+            "Güvenlik kodlarının, ödeme makbuzlarının ve hesap bildirimlerinin iletilmesi",
+            "E-posta adresi, kullanıcı adı ve işlemsel bildirim içeriği"
+          ]
+        ]
+      },
+      "title": "4. Alıcılar ve Veri İşleyenler"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Geçici belirteçler ve oturumlar: doğrulama kodları (10 dakika), parola sıfırlama bağlantıları, 2FA kimlik doğrulama biletleri, Google OAuth nonce değerleri (15 dakika) ve WebSocket iş birliği oturumu belirteçleri (2 saat) otomatik olarak sona erer ve temizlenir.",
+        "Moderasyon kararı önbellekleri: kötü niyetli yeniden denemeleri önlemek amacıyla SHA-256 özetleri ve otomatik moderasyon kararları onaylandığında yedi (7) gün, reddedildiğinde ise otuz (30) gün boyunca önbellekte tutulur.",
+        "Terk edilmiş ödemeler (checkouts) ve eskimiş yapılar: geçici ödeme rezervasyonları on (10) dakika sürer; otuz (30) dakika sonra süresi dolan bekleyen yerleşimler ve on beş (15) dakika sonra iptal edilen veya başarısız olan yerleşimler Cloudflare R2 üzerindeki ilişkili dosyaları kaldırılarak periyodik olarak temizlenir ve eskimiş kayıtlar yedi (7) gün sonra kalıcı olarak silinir.",
+        "Kalıcı hesap silme: Ayarlar → Hesabınız üzerinden kalıcı silme işlemi gerçekleştirildiğinde kimlik bilgileri, tercihler, aktif oturumlar ve Cloudflare R2 avatarı kalıcı olarak silinir veya anonimleştirilir; yalnızca geçerli vergi veya muhasebe mevzuatının gerektirdiği asgari bilgiler ilgili yasal süreler boyunca saklanır."
+      ],
+      "paragraphs": [
+        "SpriteBoard kişisel verileri münhasıran belirtilen amaçları ve geçerli yasal yükümlülükleri yerine getirmek için gerekli süre boyunca saklar:"
+      ],
+      "title": "5. Saklama Süreleri ve Otomatik Temizleme"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "İlgili Kişi, Ayarlar → Hesabınız üzerinden profilini güncelleyebilir, iki adımlı doğrulama ile e-posta adresini değiştirebilir, 2FA güvenliğini yönetebilir ve hesabının kalıcı olarak silinmesini gerçekleştirebilir. Ayrıca \"Yayınlarım\" görünümünden yayınlarına ait PDF analitik raporunu dışa aktarabilir.",
+        "title": "Platform Üzerinde Doğrudan Hak Kullanımı",
+        "tone": "info"
+      },
+      "items": [
+        "Erişim ve taşınabilirlik: profil verilerini, Ayarlar → Satın alma geçmişi altındaki tüm işlem ve fatura geçmişini ve yayınlarının performans metriklerini inceleme.",
+        "Düzeltme: kullanıcı adını, doğrulanmış e-posta adresini, avatarı, tercihleri ve görünür yayınlarda izin verilen düzenlenebilir meta verileri güncelleme.",
+        "Silme: kendi yayınlarını geri alınamaz şekilde silme veya yasal mali saklama sınırları dahilinde kalıcı hesap sonlandırma talebinde bulunma.",
+        "İtiraz, kısıtlama ve insan incelemesi: meşru menfaate dayalı işlemeye itiraz etme veya otomatik moderasyon kararlarına ilişkin olarak insan tarafından idari inceleme talep etme.",
+        "Denetim makamına şikayet: Avrupa Ekonomik Alanı'nda veya bir veri koruma makamına sahip yargı yetki alanlarında ikamet eden İlgili Kişiler her zaman yetkili makama şikayette bulunma hakkını saklı tutar."
+      ],
+      "paragraphs": [
+        "GDPR (Avrupa Birliği), LFPDPPP (Meksika), LGPD (Brezilya) ve eşdeğer mevzuatlar gibi uluslararası düzenleyici çerçeveler uyarınca İlgili Kişi aşağıdaki hakları kullanabilir:"
+      ],
+      "title": "6. İlgili Kişinin Kişisel Verileri Üzerindeki Hakları"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Stripe, Google ve Cloudflare gibi teknoloji sağlayıcılarının dağıtılmış altyapısı nedeniyle belirli teknik veya işlemsel veriler; standart sözleşme maddeleri, teknik yalıtım önlemleri ve aktarım sırasında TLS/SSL şifrelemesi kapsamında İlgili Kişinin ikamet ettiği ülke dışında işlenebilir.",
+        "SpriteBoard, yargı yetki alanındaki yasalar uyarınca sözleşme yapma ehliyetine sahip olmayan reşit olmayan kişilere yönelik değildir ve yasal temsilcilerinin geçerli izni olmaksızın reşit olmayan kişilerden bilerek kişisel veri toplamaz."
+      ],
+      "title": "7. Uluslararası Veri Aktarımları ve Reşit Olmayanların Korunması"
+    }
+  ],
+  "subtitle": "SpriteBoard'te işlenen kişisel veri kategorilerini, yetkili teknoloji veri işleyenlerini, saklama sürelerini ve İlgili Kişi haklarının kullanımını detaylandıran kurumsal beyan.",
+  "summary": "SpriteBoard; veri satışı yapmadan veya reklam izleme araçları kullanmadan yalnızca hesapları yönetmek, sterilize edilmiş dosyaları Cloudflare R2 üzerinde doğrulayıp barındırmak, gerçek zamanlı oturumları işletmek, hukuka aykırı içeriği modere etmek ve Stripe üzerinden ödemeleri işlemek için gerekli verileri işler.",
+  "title": "Gizlilik ve Veri Koruma Politikası",
+  "version": "v3.0 · Yürürlükte"
+}

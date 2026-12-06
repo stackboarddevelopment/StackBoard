@@ -1,0 +1,126 @@
+{
+  "badge": "Yardım Merkezi",
+  "effectiveDate": "5 Aralık 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard, her tuval yapılandırmasına bağlı olarak üç farklı etkileşimli alan modu işletir: (1) boş koordinat bölgeleri üzerine PNG veya SVG varlıklarının yayınlandığı ücretli özel grafik alanları; (2) bir mesaj ve isteğe bağlı meta verilerle birlikte tekil bir koordinatın edinildiği ücretli koordinata bağlı metinsel yayın alanları; ve (3) yapılandırılabilir bir palet ve hesap başına kademeli yenilenme ile piksel partileri halinde ücretsiz kimliği doğrulanmış katılım sağlayan açık gerçek zamanlı iş birliği alanları.",
+          "id": "canvas-modalities-overview",
+          "question": "SpriteBoard platformu hangi etkileşimli tuval modlarını sunmaktadır?"
+        },
+        {
+          "answer": "Özel grafik alanları; isteğe bağlı bir başlık veya slogan ve HTTP/HTTPS hedef URL'si ile 5 MB'a kadar PNG veya SVG dosyalarını ve yerleşim başına en fazla 100.000 işgal edilen pikseli kabul eder. Koordinata bağlı metinsel yayınlar standart hesaplarda en fazla 500 karakterlik (veya SpriteBoard Pro ile en fazla 2.500 karakterlik) bir mesaj ve isteğe bağlı yazarlık, anonimlik veya ülke meta verileri taşıyan tekil bir piksel tahsis eder. Her iki ücretli modda da ücret, Stripe'ın $0.50 USD tutarındaki işlenebilir asgari tahsilatına tabi olarak USD cinsinden tuval tarifesine göre hesaplanır.",
+          "id": "how-paid-spaces-work",
+          "question": "Ücretli modlar nasıl işler ve hangi teknik sınırlar geçerlidir?"
+        },
+        {
+          "answer": "Açık gerçek zamanlı iş birliği alanlarına katılım kimliği doğrulanmış bir oturum gerektirir ve HMAC-SHA256 ile imzalanmış geçici bir belirteç (2 saat geçerlilik) ile tuvalde yapılandırılmış renk paleti (2 ila 32 renk) tarafından desteklenen bir WebSocket bağlantısı üzerinden işler. Standart hesaplar her 45 saniyede 1 yükleme yenilenmek üzere parti başına en fazla 5 piksel alırken, SpriteBoard Pro hesapları her 15 saniyede yenilenmek üzere parti başına en fazla 15 piksel alır. Bu katkılar münhasır değildir ve kalıcılık garantisi taşımaz.",
+          "id": "how-live-collaborative-works",
+          "question": "Açık gerçek zamanlı iş birliği alanları nasıl işler ve hangi kotalar uygulanır?"
+        },
+        {
+          "answer": "Ücretli bir mod kapsamında ödeme (checkout) başlatıldığında seçilen koordinatlar, aynı alan üzerinde eş zamanlı satın almaları önlemek amacıyla on (10) dakikalık geçici bir rezervasyon altında kilitlenir. Ödemenin bu süre içinde onaylanmaması halinde rezervasyonun süresi dolar ve otomatik temizleme görevleri bekleyen yerleşimleri otuz (30) dakika sonra — veya iptal edilmiş ya da başarısız olmuşsa on beş (15) dakika sonra — temizlerken Cloudflare R2 üzerindeki ilişkili geçici dosyaları da kaldırır.",
+          "id": "temporary-reservation-checkout",
+          "question": "Ödeme süreci sırasında seçilen koordinatlara ne olur?"
+        },
+        {
+          "answer": "Geçerli ücretli yayınlar, ilgili tuval aktif kaldığı ve içerik Hizmet Şartları ve Koşullarına eksiksiz uyduğu sürece görüntülenmeye devam eder. Bir tuval idari olarak kapatılırsa mevcut geçerli olanları korurken yeni yerleşim veya düzenleme kabul etmez. Hesap Sahibi, \"Yayınlarım\" bölümünden ücretli yayınlarını gönüllü olarak silebilir; bu işlem geri alınamaz, işgal edilen koordinatları serbest bırakır, ilgili dosyaları uygun olduğu ölçüde Cloudflare R2 üzerinden siler ve iade ya da kredi sağlamaz.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Ücretli bir yayın ne kadar süre aktif kalır ve silme işlemi hangi sonuçları doğurur?"
+        }
+      ],
+      "title": "Etkileşimli tuval modları ve katılım"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro; PDF rapor dışa aktarımlarıyla yayın başına gerçek zamanlı analitik metriklerin (üzerine gelme gösterimleri, tıklamalar ve yönlendirmeler) kilidini açar; görünür yayınlarda izin verilen meta verilerin yayın sonrası düzenlenmesini sağlar; koordinata bağlı metinsel yayın kapasitesini 500 karakterden 2.500 karaktere çıkarır; ve açık gerçek zamanlı iş birliği alanı kotasını her 15 saniyede yenilenen parti başına 15 piksele yükseltir. Yinelenen aylık ($9.99 USD/ay) veya yıllık ($95.88 USD/yıl tek seferlik tahsilatla faturalandırılan $7.99 USD/ay) abonelik olarak ya da 1 ay ($9.99 USD), 6 ay ($49.99 USD) veya 12 ay ($89.99 USD) için tek seferlik geçiş kartları olarak sunulur.",
+          "id": "what-pro-includes",
+          "question": "SpriteBoard Pro hangi özellikleri içerir ve hangi planlar mevcuttur?"
+        },
+        {
+          "answer": "Tuval alanı edinimleri, yinelenen abonelikler ve Pro geçiş kartları için tüm tahsilatlar münhasıran Stripe aracılığıyla Amerikan doları (USD) cinsinden işlenir. SpriteBoard sunucularında hiçbir zaman tam kart numaralarını veya CVV kodlarını almaz ya da saklamaz. Yinelenen bir abonelik yenileme tahsilatının başarısız olması halinde sistem, ödeme yönteminin güncellenmesi için otomatik bir işlemsel e-posta bildirimi gönderir.",
+          "id": "payment-methods-and-currency",
+          "question": "Ödemeler hangi para biriminde ve hangi ağ geçidi aracılığıyla işlenir?"
+        },
+        {
+          "answer": "Aylık veya yıllık bir aboneliğin otomatik yenilenmesi Ayarlar → Faturalandırma üzerinden istenildiği zaman iptal edilebilir. İptal işlemi, orantılı iade yapılmaksızın halihazırda ödenmiş dönemin bitiş tarihine kadar aktif Pro avantajlarını koruyarak gelecekteki periyodik tahsilatları durdurur. 1, 6 veya 12 aylık tek seferlik geçici geçiş kartlarının süresi sözleşmeye konu sürelerinin sonunda otomatik olarak dolar.",
+          "id": "cancel-pro-renewal",
+          "question": "SpriteBoard Pro otomatik yenilemesinin iptali nasıl yönetilir?"
+        },
+        {
+          "answer": "Bir ödeme işleminin onaylanması üzerine Platform, kayıtlı e-posta adresine işlemsel bir makbuz gönderir. Ayrıca Hesap Sahibi, tüm işlem geçmişini ve dahili faturalarını (INV-YYYY-NNNNNN formatında) Ayarlar → Satın alma geçmişi altında istediği zaman inceleyebilir.",
+          "id": "receipts-and-history",
+          "question": "Ödeme makbuzlarına ve faturalandırma geçmişine nereden ulaşılabilir?"
+        }
+      ],
+      "title": "SpriteBoard Pro, faturalandırma ve ödemeler"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Gönderilen her dosya ve meta veri yükü, hem yayınlama hem de düzenleme sırasında Cloudflare R2 depolaması öncesinde ikili sterilizasyondan, yerel engelleme listelerine karşı doğrulamadan ve yapay zeka modelleri (Google Gemini) aracılığıyla otomatik değerlendirmeden geçer. Bir yayının Şartları ihlal etmesi veya yönetim tarafından yaptırıma tabi tutulması halinde, uygun olduğu durumlarda teknik koordinat rezervasyonunu koruyarak genel görünümden gizlenebilir, düzenlemesi kilitlenebilir ve Hesap Sahibine gerekçeyi belirten bir e-posta bildirimi gönderilebilir.",
+          "id": "how-moderation-works",
+          "question": "Moderasyon sistemi nasıl işler ve bir yayının gizlenmesi hangi sonuçları doğurur?"
+        },
+        {
+          "answer": "Etkinleştirilen modlardaki yayınlar kimliği doğrulanmış Kullanıcıların tepkilerini veya oylarını (hesap ve yayın başına bir aktif oy) ve ihlal ettiği iddia edilen materyaller için Kullanıcılar ya da ziyaretçiler tarafından gönderilen içerik bildirimlerini destekler. Bildirimler yönetim ekibi tarafından incelenir ve oyları manipüle etmek veya kötü niyetli bildirimler göndermek için birden fazla hesap ya da otomasyon kullanılması kesinlikle yasaktır.",
+          "id": "community-reports-and-votes",
+          "question": "Topluluk oylamaları ve içerik bildirimleri nasıl işler?"
+        },
+        {
+          "answer": "Platform istikrarını otuz (30) dakikalık bir zaman penceresi içinde tekrarlanan moderasyon tarafından reddedilmiş gönderimlere (3 veya daha fazla ret) ya da biriken terk edilmiş ödemelere (4 veya daha fazla deneme) karşı korumak amacıyla sistem, sonraki denemelere izin vermeden önce 15 ila 60 dakika arasında değişen kademeli geçici bekleme engellemeleri uygular.",
+          "id": "upload-cooldowns",
+          "question": "Yayınlama girişiminde bulunurken hangi nedenlerle önleyici geçici bekleme süresi uygulanabilir?"
+        },
+        {
+          "answer": "Derhal ifa edilen dijital içerik ve hizmet niteliği taşıdıklarından, tuval satın alımlarının onaylanmasından veya Pro aboneliklerinin ya da geçiş kartlarının aktifleştirilmesinden sonra iade yapılmaz. Tek istisnalar; eş zamanlı koordinat çakışması (PIXEL_OVERLAP_REFUNDED) veya ödeme sırasında tuvalin kapatılması (CANVAS_CLOSED_REFUNDED) durumunda Stripe'taki otomatik teknik iadeler, doğrulanmış çift tahsilatlar ve emredici hukuk kapsamındaki feragat edilemez yasal tüketici haklarıdır (AB/AEA, Birleşik Krallık veya Brezilya gibi).",
+          "id": "refund-policy-summary",
+          "question": "Hangi özel durumlarda iade yapılır?"
+        },
+        {
+          "answer": "Stripe'tan bir banka itirazına ilişkin resmi bildirim (charge.dispute.created) alınması üzerine ilişkili yayınlar derhal gizlenir ve bağlantılı Pro avantajları önleyici olarak askıya alınır. Banka kararının Platform aleyhine olması halinde tahsis edilen koordinatlar kalıcı olarak iptal edilir, Cloudflare R2 üzerindeki ilişkili dosyalar uygun olduğu ölçüde silinir ve ihlal eden hesap kalıcı olarak askıya alınabilir.",
+          "id": "chargebacks-and-disputes",
+          "question": "Bir ters ibraz veya banka itirazı hangi teknik önlemleri tetikler?"
+        }
+      ],
+      "title": "Moderasyon, topluluk bütünlüğü, iadeler ve itirazlar"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Oturum açma işlemi bcrypt korumalı bir parolaya sahip e-posta adresi kullanılarak veya Google OAuth 2.0 aracılığıyla gerçekleştirilebilir. Ayarlar → Güvenlik üzerinden tek kullanımlık yedek kodlarla birlikte iki faktörlü kimlik doğrulama (RFC 6238 ile uyumlu 2FA TOTP) etkinleştirilebilir. Kritik formlar Cloudflare Turnstile içerir ve oturumlar HMAC-SHA256 ile imzalanmış HttpOnly çerezlere dayanır.",
+          "id": "auth-and-2fa",
+          "question": "SpriteBoard hangi kimlik doğrulama ve hesap koruma mekanizmalarını uygular?"
+        },
+        {
+          "answer": "Tek bir tarayıcı oturumu, kullanıcı menüsünden aralarında geçiş yapmak üzere aynı anda en fazla üç (3) aktif hesabın bağlanmasını destekler. Ancak kotaları, gerçek zamanlı yenilenme zamanlayıcılarını, moderasyon kısıtlamalarını veya oylama bütünlüğünü aşmak amacıyla birden fazla hesap kullanılması kesinlikle yasaktır.",
+          "id": "multi-account-limit",
+          "question": "Bir tarayıcı içinde aynı anda bağlı hesapların sınırı nedir?"
+        },
+        {
+          "answer": "Hem profil avatarları (2 MB'a kadar PNG, JPEG veya WEBP) hem de tuval grafik varlıkları (5 MB'a kadar PNG veya SVG), kullanıcı tarafından yüklenen dosyalar sunucunun yerel diskine yazılmaksızın ikili imza doğrulamasını (magic bytes) ve kötü amaçlı koda karşı sterilizasyonu geçtikten sonra münhasıran Cloudflare R2 üzerinde depolanır.",
+          "id": "file-storage-location",
+          "question": "Yüklenen görseller ve avatarlar nerede ve hangi kontroller altında depolanır?"
+        },
+        {
+          "answer": "Hesap Sahibi Ayarlar → Hesabınız üzerinden profil bilgilerini güncelleyebilir, e-posta adresini değiştirebilir, yayınlarının PDF raporlarını indirebilir veya kalıcı hesap silme işlemini gerçekleştirebilir; ayrıca Gizlilik Politikasında belirtilen erişim, düzeltme, silme, itiraz ve kısıtlama haklarını kullanabilir.",
+          "id": "privacy-rights-requests",
+          "question": "Hesap Sahibi kişisel verilerini nasıl güncelleyebilir, dışa aktarabilir veya silinmesini talep edebilir?"
+        }
+      ],
+      "title": "Hesap, depolama ve veri koruma"
+    }
+  ],
+  "lastUpdated": "5 Aralık 2026",
+  "sections": [],
+  "subtitle": "Üç etkileşimli tuval modunun işleyişini, alan edinimlerini ve SpriteBoard Pro'yu, otomatik moderasyonu, ödemeleri ve teknik güvenliği kapsayan resmi bilgilendirme özeti.",
+  "summary": "",
+  "title": "Sıkça Sorulan Sorular",
+  "version": "v3.0 · Yürürlükte"
+}

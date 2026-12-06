@@ -1,0 +1,123 @@
+{
+  "badge": "Cookie 与存储",
+  "effectiveDate": "2026年12月5日",
+  "lastUpdated": "2026年12月5日",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard 不部署行为定向广告 Cookie、社交媒体追踪器、商业画像或第三方追踪分析工具。",
+        "title": "零广告 Cookie",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "本《Cookie 政策》详细说明 SpriteBoard 使用的 HTTP Cookie 及浏览器本地存储机制（localStorage），明确其来源、确切技术用途、安全属性及保存期限。",
+        "本平台仅使用为维持已验证会话、在服务器端渲染期间记住界面语言、防范 CSRF 攻击、缓解自动化流量以及支持通过 Stripe 进行安全支付处理所严格必需的技术性与功能性 Cookie。"
+      ],
+      "title": "1. 最小化与严格必要使用原则"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "下表列出了由 SpriteBoard 及其核心安全与支付提供商签发的完整 HTTP Cookie 清单："
+      ],
+      "table": {
+        "headers": [
+          "Cookie 名称",
+          "来源与分类",
+          "技术用途",
+          "期限与属性"
+        ],
+        "rows": [
+          [
+            "spriteboard_session（或环境变量配置的名称）",
+            "第一方 · 严格必要",
+            "维持用户的已验证会话及经 HMAC-SHA256 加密签名的最多 3 个关联账户列表。",
+            "7 天 · HttpOnly, SameSite=Lax, HTTPS 环境下启用 Secure"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "第一方 · OAuth 安全",
+            "将 Google OAuth 2.0 流程的 state 参数与发起请求的浏览器进行加密绑定，以防范 CSRF 及重放攻击。",
+            "15 分钟（回调完成后清除） · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "第一方 · 功能偏好",
+            "持久化保存所选语言代码，以同步服务器端初始渲染（SSR）与本地化路由。",
+            "1 年（Max-Age=31536000） · Path=/, SameSite=Lax"
+          ],
+          [
+            "Stripe Elements 技术性 Cookie",
+            "第三方（Stripe） · 安全支付",
+            "用于结账过程中的欺诈防范、风险评估及支付方式的安全令牌化。",
+            "在结账期间遵循 Stripe 会话生命周期"
+          ],
+          [
+            "Cloudflare Turnstile 技术性 Cookie",
+            "第三方（Cloudflare） · 反机器人安全",
+            "在登录、注册及密码找回表单中针对自动化流量执行交互式或静默质询验证。",
+            "在安全质询期间严格临时保留"
+          ]
+        ]
+      },
+      "title": "2. 所使用的 HTTP Cookie 清单"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "作为补充，本网页应用程序使用特定的浏览器本地存储条目（localStorage）以保存界面偏好及瞬态技术状态，且不传输广告追踪数据："
+      ],
+      "table": {
+        "headers": [
+          "localStorage 键名",
+          "技术用途",
+          "持久性"
+        ],
+        "rows": [
+          [
+            "theme",
+            "保留用户所选择的视觉主题（浅色、深色或跟随系统）。",
+            "持久保存直至手动更改或清除浏览器存储"
+          ],
+          [
+            "app_language",
+            "在客户端保留所选界面语言。",
+            "持久保存于浏览器中"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "在访客模式下于本地存储语言、主题、高对比度、减弱动态效果及扩展提醒偏好。",
+            "持久保存于浏览器中"
+          ],
+          [
+            "spriteboard_cached_session",
+            "轻量级视觉会话缓存，用于防止首次加载页面时侧边栏界面闪烁。",
+            "退出登录时更新或清除"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Google OAuth 2.0 验证弹窗与主设置标签页之间的临时通信通道。",
+            "验证流程期间临时保留"
+          ]
+        ]
+      },
+      "title": "3. 浏览器本地存储（localStorage）的使用"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "严格必要与功能性 Cookie：由于此类 Cookie 对于维持 HttpOnly 会话、保障 OAuth 与反机器人安全、记住渲染语言以及处理 Stripe 付款不可或缺，阻止或删除它们将导致无法在本平台登录、完成安全验证或执行购买。",
+        "浏览器级管理：用户可随时通过其浏览器（Chrome、Firefox、Safari、Edge 或 Brave）的隐私设置查看、限制或删除 Cookie 及 localStorage 数据。"
+      ],
+      "paragraphs": [
+        "用户在任何时候均对其浏览器内的存储保持直接的技术控制权。"
+      ],
+      "title": "4. 用户控制、管理与限制"
+    }
+  ],
+  "subtitle": "SpriteBoard 所使用的 HTTP Cookie 及本地存储（localStorage）条目的详细技术清单。",
+  "summary": "SpriteBoard 仅使用用于会话管理、OAuth 安全、语言偏好、Stripe 及 Cloudflare Turnstile 的技术性与功能性 Cookie，以及用于界面偏好的本地存储条目。",
+  "title": "Cookie 与本地存储政策",
+  "version": "v3.0 · 现行有效"
+}

@@ -1,0 +1,90 @@
+{
+  "badge": "Teknisk Sikkerhed",
+  "effectiveDate": "5. december 2026",
+  "lastUpdated": "5. december 2026",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Kryptografisk adgangskodehashing: alle brugeradgangskoder lagres udelukkende via bcrypt med et unikt salt pr. konto; legitimationsoplysninger opbevares aldrig i klartekst.",
+        "Signerede sessioner med verifikation i konstant tid: sessionscookies (HttpOnly, SameSite=Lax, Secure over HTTPS-miljøer) signeres med HMAC-SHA256 med en streng syv (7) dages udløbstid og valideres via sammenligning i konstant tid (crypto.timingSafeEqual).",
+        "Totrinsgodkendelse (2FA): indbygget understøttelse af TOTP-autentificeringsapplikationer (RFC 6238), engangsbackupkoder lagret som kryptografiske hashes og 2FA-loginbilletter, der ugyldiggøres efter én gangs brug i Redis.",
+        "Sikkerhed for Google OAuth 2.0 og e-mailændring: autorisationsforløb binder en tilfældig nonce til en femten (15) minutters HttpOnly-cookie og verificerer flygtige engangstokens for at neutralisere spoofing- eller replay-angreb.",
+        "Realtidsautentificering: deltagelse i åbne samarbejdsrum kræver kortlivede tokens signeret med HMAC-SHA256 og en maksimal gyldighed på to (2) timer, bundet til den autentificerede konto, det aktive medlemskabsniveau og det specifikke lærred."
+      ],
+      "paragraphs": [
+        "SpriteBoard håndhæver strenge kryptografiske kontroller på tværs af alle lag for identitet, autentificering og sessionsstyring:"
+      ],
+      "title": "1. Autentificering, Sessioner og Identitetsbeskyttelse"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "Anti-CSRF-beskyttelse: enhver tilstandsændrende forespørgsel autentificeret via cookies verificerer oprindelsesoverensstemmelse gennem headerne Origin, Referer og Sec-Fetch-Site.",
+        "Forebyggelse af XSS og SQL-injektion: alle data, der gengives både på server- (SSR) og klientsiden, escapes strengt, HTTP-svar håndhæver defensive headere (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN og Referrer-Policy), og alle MySQL-forespørgsler anvender parametriserede prepared statements.",
+        "Distribueret hastighedsbegrænsning, atomare kvoter og anti-bot-beskyttelse: følsomme ruter til autentificering, upload, indberetning, hændelser og betaling håndhæver Redis-baserede distribuerede hastighedsbegrænsere og anti-bot-validering via Cloudflare Turnstile; samtidig udfører realtids-WebSocket-servere atomar kvotehåndhævelse via Redis Lua-scripts."
+      ],
+      "paragraphs": [
+        "Backendtjenester anvender kontinuerlig defensiv validering på enhver HTTP-forespørgsel og enhver realtidsforbindelse:"
+      ],
+      "title": "2. Forsvar for Webapplikation, API og Realtid"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Ingen brugeruploadede filer eksekveres eller lagres på applikationsserverens lokale filsystem. Enhver gyldig fil isoleres udelukkende i Cloudflare R2 efter at have bestået binær og syntaktisk inspektion.",
+        "title": "Streng Isolering af Uploadede Filer",
+        "tone": "info"
+      },
+      "items": [
+        "Verifikation af binær signatur (magic bytes): serveren validerer den faktiske binære header for avatarer (PNG, JPEG eller WEBP op til 2 MB) og lærredsgrafik (PNG eller SVG op til 5 MB) og afviser eksekverbare PE/DLL-filer, ELF/Mach-O-binære filer, Java-bytecode eller shell-scripts.",
+        "Dybdegående indholdsinspektion og streng SVG-blokering: hele bufferen scannes for at afvise farlige aktive tags eller eksterne referencer (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, inline-hændelsesattributter og kodede HTML-entiteter).",
+        "Sikker levering fra Cloudflare R2: SVG-filer serveres med en Content-Disposition: attachment-header for at forhindre scripteksekvering i oprindelseskontekst, og filnavne genereres tilfældigt og sikkert uden path traversal."
+      ],
+      "paragraphs": [
+        "Upload af avatarer og grafikaktiver udgør en kritisk angrebsflade, der beskyttes gennem flerlagsrensning:"
+      ],
+      "title": "3. Filrensning og Isolering i Cloudflare R2"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Lokale blokeringslister og URL-validering: usikre protokoller (javascript:, data:, vbscript:, file:), bogstavelige IPv4-adresser i eksterne links og udtrykkeligt forbudte udtryk blokeres.",
+        "Kryptografisk cache og automatiseret screening: indhold og metadata identificeres via SHA-256-hash (med caching af godkendte afgørelser i 7 dage og afviste afgørelser i 30 dage) og vurderes via Google Gemini under fail-closed-politikker og en daglig sikkerhedsafbryder.",
+        "Progressiv inddæmning og periodisk oprydning: gentagne afvisninger eller afbrudte betalinger udløser midlertidige nedkølingsperioder på 15 til 60 minutter, mens automatiserede oprydningsopgaver fjerner udløbne reservationer og deres tilknyttede artefakter fra Cloudflare R2."
+      ],
+      "paragraphs": [
+        "Integriteten af interaktive rum beskyttes gennem automatiserede kontroller til moderation og oprydning:"
+      ],
+      "title": "4. Indholdssikkerhed og Automatiseret Moderation"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "PCI-DSS-isolering: følsomme betalingskortdata passerer aldrig gennem og opbevares aldrig på SpriteBoards servere; de behandles fuldt ud via Stripe Elements og Stripe API.",
+        "Webhook-verifikation og distribuerede låse: Stripe-webhooks kræver en gyldig kryptografisk signatur verificeret mod den rå HTTP-krop (express.raw), 24-timers deduplikering og distribuerede låse i Redis for at forhindre samtidig duplikatbehandling.",
+        "Streng validering på serversiden: forud for bekræftelse af ethvert abonnement, adgangspas eller koordinattildeling verificerer backenden direkte hos Stripe, at PaymentIntent er i statussen succeeded, denomineret i USD, lyder på det nøjagtige beløb og stemmer overens med det autentificerede kontoejerskab."
+      ],
+      "paragraphs": [
+        "Enhver økonomisk transaktion valideres fuldt ud på serversiden over for Stripe før tildeling af koordinater eller medlemskaber:"
+      ],
+      "title": "5. Betalingsintegritet og Sikkerhed"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Rollebaseret adgangskontrol (RBAC) og revisionsspor: administrative handlinger kræver granulære tilladelser afgrænset til applikationsniveau, detaljeret revisionslogning og øjeblikkelig cache-invalidering ved tilbagekaldelse.",
+        "Krypterede sikkerhedskopier med verificeret integritet: databasesikkerhedskopier administreret gennem administrationen krypteres ved hjælp af AES-256-GCM med SHA-256-integritetsverifikation og lagres i en isoleret privat bucket på Cloudflare R2.",
+        "Tilgængelighedsovervågning og ordnet nedlukning: Platformen udstiller uafhængige sonder for liveness (/api/health) og reel MySQL/Redis-readiness (/api/ready) og udfører ordnet tømning af forbindelser og afsendelse af hændelser ved nedlukning."
+      ],
+      "paragraphs": [
+        "Hvis en sikkerhedsforsker eller Bruger identificerer en potentiel sikkerhedssårbarhed i SpriteBoard, skal vedkommende handle i overensstemmelse med principperne for ansvarlig offentliggørelse — afstå fra at tilgå tredjepartsdata, ændre registreringer eller forringe tjenestens tilgængelighed — og indberette reproducerbare tekniske detaljer til Platformens administrationsteam."
+      ],
+      "title": "6. Infrastruktur, Styring, Krypterede Sikkerhedskopier og Ansvarlig Offentliggørelse"
+    }
+  ],
+  "subtitle": "Defensiv arkitektur, kryptografiske kontroller, isolering i Cloudflare R2, betalingsvalidering og realtidssikkerhed implementeret på tværs af SpriteBoard.",
+  "summary": "SpriteBoard implementerer bcrypt-hashing, HMAC-SHA256-sessioner, RFC 6238 2FA, CSRF/XSS-afbødning, binær rensning før lagring i Cloudflare R2, streng Stripe-webhook-verifikation, atomare realtidskvoter og AES-256-GCM-krypterede sikkerhedskopier.",
+  "title": "Sikkerhedspolitik og -praksis",
+  "version": "v3.0 · Gældende"
+}

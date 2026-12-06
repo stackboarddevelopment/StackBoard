@@ -1,0 +1,123 @@
+{
+  "badge": "Cookies & Storage",
+  "effectiveDate": "December 5, 2026",
+  "lastUpdated": "December 5, 2026",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard does not deploy behavioral advertising cookies, social media trackers, commercial profiling, or third-party tracking analytics.",
+        "title": "Zero Advertising Cookies",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "This Cookie Policy details the HTTP cookies and browser local storage mechanisms (localStorage) utilized by SpriteBoard, specifying their origin, exact technical purpose, security attributes, and retention duration.",
+        "The Platform uses exclusively strictly necessary technical and functional cookies required to preserve authenticated sessions, remember the interface language during server-side rendering, prevent CSRF attacks, mitigate automated traffic, and enable secure payment processing through Stripe."
+      ],
+      "title": "1. Policy of Minimal and Strictly Necessary Use"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "Below is the complete inventory of HTTP cookies issued by SpriteBoard and by its essential security and payment providers:"
+      ],
+      "table": {
+        "headers": [
+          "Cookie name",
+          "Origin and classification",
+          "Technical purpose",
+          "Duration and attributes"
+        ],
+        "rows": [
+          [
+            "spriteboard_session (or environment-configured name)",
+            "First-party · Strictly necessary",
+            "Maintains the User's authenticated session and the list of up to 3 linked accounts cryptographically signed with HMAC-SHA256.",
+            "7 days · HttpOnly, SameSite=Lax, Secure over HTTPS"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "First-party · OAuth security",
+            "Cryptographically binds the state parameter of the Google OAuth 2.0 flow to the originating browser to prevent CSRF and replay attacks.",
+            "15 minutes (cleared upon callback completion) · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "First-party · Functional preference",
+            "Persists the selected language code to synchronize initial server-side rendering (SSR) and localized routing.",
+            "1 year (Max-Age=31536000) · Path=/, SameSite=Lax"
+          ],
+          [
+            "Stripe Elements technical cookies",
+            "Third-party (Stripe) · Secure payment",
+            "Fraud prevention, risk assessment, and secure tokenization of payment methods within checkout.",
+            "Per Stripe session lifecycle during checkout"
+          ],
+          [
+            "Cloudflare Turnstile technical cookies",
+            "Third-party (Cloudflare) · Anti-bot security",
+            "Interactive or silent challenge validation against automated traffic on sign-in, registration, and recovery forms.",
+            "Strictly temporary during the security challenge"
+          ]
+        ]
+      },
+      "title": "2. Inventory of HTTP Cookies Used"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "Complementarily, the web application uses specific browser local storage entries (localStorage) to preserve interface preferences and transient technical states without transmitting advertising tracking data:"
+      ],
+      "table": {
+        "headers": [
+          "localStorage key",
+          "Technical purpose",
+          "Persistence"
+        ],
+        "rows": [
+          [
+            "theme",
+            "Retains the visual theme selected by the User (light, dark, or system).",
+            "Persistent until manual change or browser storage clearance"
+          ],
+          [
+            "app_language",
+            "Retains the selected interface language on the client side.",
+            "Persistent in the browser"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "Locally stores language, theme, high contrast, reduced motion, and extended alert preferences in guest mode.",
+            "Persistent in the browser"
+          ],
+          [
+            "spriteboard_cached_session",
+            "Lightweight visual session cache to prevent sidebar UI flickering during initial page load.",
+            "Updated or cleared upon sign-out"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Temporary communication channel between the Google OAuth 2.0 verification popup and the primary settings tab.",
+            "Temporary during the verification flow"
+          ]
+        ]
+      },
+      "title": "3. Browser Local Storage Usage (localStorage)"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "Strictly necessary and functional cookies: because they are indispensable to maintain the HttpOnly session, preserve OAuth/anti-bot security, remember rendering language, and process Stripe payments, blocking or deleting them will prevent signing in, completing security checks, or executing purchases on the Platform.",
+        "Browser-level management: the User may inspect, restrict, or delete cookies and localStorage data at any time through the privacy settings of their browser (Chrome, Firefox, Safari, Edge, or Brave)."
+      ],
+      "paragraphs": [
+        "The User retains direct technical control over storage within their browser at all times."
+      ],
+      "title": "4. User Control, Management, and Restriction"
+    }
+  ],
+  "subtitle": "Detailed technical inventory of HTTP cookies and local storage (localStorage) entries used by SpriteBoard.",
+  "summary": "SpriteBoard utilizes solely technical and functional cookies for session management, OAuth security, language preference, Stripe, and Cloudflare Turnstile, together with local entries for interface preferences.",
+  "title": "Cookies and Local Storage Policy",
+  "version": "v3.0 · Active"
+}

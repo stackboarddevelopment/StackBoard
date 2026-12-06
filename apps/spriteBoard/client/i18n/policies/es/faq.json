@@ -1,0 +1,126 @@
+{
+  "badge": "Centro de Ayuda",
+  "effectiveDate": "05 de diciembre de 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard opera tres modalidades diferenciadas de espacios interactivos según la configuración de cada lienzo: (1) espacios gráficos dedicados de pago, donde se publican piezas PNG o SVG sobre regiones libres de coordenadas; (2) espacios de publicaciones textuales vinculadas a coordenadas de pago, donde se adquiere una coordenada individual acompañada de un mensaje y metadatos opcionales; y (3) espacios colaborativos abiertos en tiempo real, de participación gratuita autenticada por lotes de píxeles con paleta configurable y recarga progresiva por cuenta.",
+          "id": "canvas-modalities-overview",
+          "question": "¿Qué modalidades de lienzos interactivos ofrece la plataforma SpriteBoard?"
+        },
+        {
+          "answer": "En los espacios gráficos dedicados se admiten archivos PNG o SVG de hasta 5 MB y un máximo de 100,000 píxeles ocupados por colocación, con título o lema y URL de destino HTTP/HTTPS opcionales. En las publicaciones textuales vinculadas a coordenadas se adquiere un píxel individual con un mensaje de hasta 500 caracteres en cuentas estándar (o hasta 2,500 caracteres con SpriteBoard Pro) y metadatos opcionales de autoría, anonimato o país. En ambas modalidades de pago el importe se calcula conforme a la tarifa del lienzo en USD, sujeto al cargo mínimo procesable de $0.50 USD en Stripe.",
+          "id": "how-paid-spaces-work",
+          "question": "¿Cómo funcionan las modalidades de pago y cuáles son sus límites técnicos?"
+        },
+        {
+          "answer": "La participación en espacios colaborativos abiertos en tiempo real requiere contar con una sesión autenticada y utiliza una conexión WebSocket respaldada por un token efímero firmado con HMAC-SHA256 (vigencia de 2 horas) y la paleta de colores configurada en el lienzo (entre 2 y 32 colores). Las cuentas estándar disponen de un máximo de 5 píxeles por lote con recarga de 1 carga cada 45 segundos, mientras que las cuentas SpriteBoard Pro disponen de hasta 15 píxeles por lote con recarga cada 15 segundos. Estas aportaciones no son exclusivas ni garantizan permanencia.",
+          "id": "how-live-collaborative-works",
+          "question": "¿Cómo operan los espacios colaborativos abiertos en tiempo real y qué cuotas aplican?"
+        },
+        {
+          "answer": "Al iniciar el proceso de checkout en una modalidad de pago, las coordenadas seleccionadas quedan bloqueadas bajo una reserva temporal de diez (10) minutos para evitar adquisiciones simultáneas sobre el mismo espacio. Si el pago no se confirma en ese plazo, la reserva expira y las tareas automáticas de depuración eliminan las colocaciones pendientes tras treinta (30) minutos —o tras quince (15) minutos si fueron canceladas o fallaron—, removiendo igualmente los archivos temporales asociados en Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "¿Qué sucede con las coordenadas seleccionadas durante el proceso de pago?"
+        },
+        {
+          "answer": "Las publicaciones de pago válidas permanecen visibles mientras el lienzo correspondiente permanezca activo y el contenido cumpla íntegramente los Términos y Condiciones. Si el lienzo es cerrado administrativamente, no admite nuevas colocaciones ni ediciones pero conserva las existentes válidas. Desde la sección «Mis publicaciones», el Titular puede eliminar voluntariamente sus publicaciones de pago; dicha acción es irreversible, libera las coordenadas ocupadas, suprime los archivos asociados en Cloudflare R2 cuando corresponda y no genera reembolso ni crédito.",
+          "id": "publication-lifecycle-deletion",
+          "question": "¿Cuál es la vigencia de una publicación de pago y qué efectos produce su eliminación?"
+        }
+      ],
+      "title": "Modalidades de lienzos interactivos y participación"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro habilita métricas analíticas en tiempo real por publicación (visualizaciones al pasar el cursor, clics y redirecciones) con exportación de reportes en PDF; permite la edición posterior de metadatos permitidos en publicaciones visibles; amplía la extensión máxima en publicaciones textuales vinculadas a coordenadas de 500 a 2,500 caracteres; y eleva la cuota en espacios colaborativos en tiempo real a 15 píxeles por lote con recarga cada 15 segundos. Se ofrece mediante suscripción recurrente mensual ($9.99 USD/mes) o anual ($7.99 USD/mes facturados en un único cargo de $95.88 USD/año), así como en pases de pago único de 1 mes ($9.99 USD), 6 meses ($49.99 USD) o 12 meses ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "¿Qué prestaciones incorpora SpriteBoard Pro y qué modalidades de contratación existen?"
+        },
+        {
+          "answer": "Todos los cargos por adquisición de espacio en lienzos, suscripciones recurrentes y pases SpriteBoard Pro se procesan exclusivamente en dólares estadounidenses (USD) mediante Stripe. SpriteBoard no recibe ni almacena en sus servidores números completos de tarjeta ni códigos CVV. En caso de fallo de un cobro recurrente de suscripción, el sistema remite un aviso transaccional por correo electrónico para la actualización del método de pago.",
+          "id": "payment-methods-and-currency",
+          "question": "¿En qué divisa y mediante qué pasarela se procesan los pagos?"
+        },
+        {
+          "answer": "La renovación automática de una suscripción mensual o anual puede cancelarse en cualquier momento desde Configuración → Facturación. La cancelación detiene cobros periódicos futuros manteniendo los beneficios Pro activos hasta la fecha de finalización del período ya abonado, sin reembolsos prorrateados. Los pases temporales de pago único de 1, 6 o 12 meses vencen automáticamente al concluir el plazo contratado.",
+          "id": "cancel-pro-renewal",
+          "question": "¿Cómo se gestiona la cancelación de la renovación automática de SpriteBoard Pro?"
+        },
+        {
+          "answer": "Tras confirmarse una operación de pago, la Plataforma envía un comprobante transaccional al correo electrónico registrado. Adicionalmente, el Titular puede consultar su historial completo de transacciones y facturas internas (formato INV-AAAA-NNNNNN) en cualquier momento desde Configuración → Historial de compras.",
+          "id": "receipts-and-history",
+          "question": "¿Dónde pueden consultarse los comprobantes de pago y el historial de facturación?"
+        }
+      ],
+      "title": "SpriteBoard Pro, facturación y pagos"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Todo archivo y metadato enviado se somete a sanitización binaria previa a Cloudflare R2, validación contra listas locales de bloqueo y evaluación automatizada mediante modelos de inteligencia artificial (Google Gemini), tanto al publicarse como al editarse. Si una publicación infringe los Términos o es sancionada por administración, puede ocultarse de la vista pública —manteniendo la reserva técnica de coordenadas cuando corresponda—, bloquearse su edición y notificarse el motivo al Titular por correo electrónico.",
+          "id": "how-moderation-works",
+          "question": "¿Cómo opera el sistema de moderación y qué consecuencias conlleva el ocultamiento de una publicación?"
+        },
+        {
+          "answer": "Las publicaciones en modalidades habilitadas admiten reacciones o votaciones por parte de usuarios autenticados (una votación activa por cuenta y publicación), así como el envío de reportes por contenido presuntamente infractor por parte de usuarios o visitantes. Los reportes son evaluados por el equipo administrador y queda estrictamente prohibido utilizar múltiples cuentas o automatización para manipular votaciones o enviar reportes de mala fe.",
+          "id": "community-reports-and-votes",
+          "question": "¿Cómo funcionan las votaciones comunitarias y los reportes de contenido?"
+        },
+        {
+          "answer": "Para proteger la estabilidad de la Plataforma frente a envíos reiterados rechazados por moderación (3 o más rechazos) o acumulación de checkouts abandonados (4 o más intentos) dentro de una ventana de treinta (30) minutos, el sistema aplica bloqueos temporales progresivos que oscilan entre 15 y 60 minutos antes de autorizar nuevos intentos.",
+          "id": "upload-cooldowns",
+          "question": "¿Por qué motivos puede aplicarse un bloqueo temporal preventivo al intentar publicar?"
+        },
+        {
+          "answer": "Por tratarse de contenidos y servicios digitales de ejecución inmediata, no proceden reembolsos tras confirmarse una compra en los lienzos ni tras activarse suscripciones o pases Pro. Las únicas excepciones son los reembolsos técnicos automáticos en Stripe ante colisión concurrente de coordenadas (PIXEL_OVERLAP_REFUNDED) o cierre del lienzo durante el pago (CANVAS_CLOSED_REFUNDED), cobros duplicados debidamente acreditados y los derechos irrenunciables previstos por legislación imperativa de consumo (como UE/EEE, Reino Unido o Brasil).",
+          "id": "refund-policy-summary",
+          "question": "¿En qué supuestos específicos procede un reembolso?"
+        },
+        {
+          "answer": "Al recibirse la notificación oficial de una disputa bancaria desde Stripe (charge.dispute.created), las publicaciones asociadas se ocultan de inmediato y los beneficios Pro vinculados quedan suspendidos preventivamente. Si la resolución bancaria resulta desfavorable para la Plataforma, se revocan definitivamente las coordenadas asignadas, se suprimen los archivos en Cloudflare R2 cuando corresponda y la cuenta infractora podrá ser suspendida de forma permanente.",
+          "id": "chargebacks-and-disputes",
+          "question": "¿Qué medidas técnicas se ejecutan ante un contracargo o disputa bancaria?"
+        }
+      ],
+      "title": "Moderación, integridad comunitaria, reembolsos y disputas"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "El acceso puede efectuarse mediante correo electrónico con contraseña protegida por bcrypt o mediante Google OAuth 2.0. Desde Configuración → Seguridad es posible habilitar la autenticación en dos pasos (2FA TOTP conforme al estándar RFC 6238) con códigos de respaldo de un solo uso. Los formularios críticos integran Cloudflare Turnstile y las sesiones utilizan cookies HttpOnly firmadas con HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "¿Qué mecanismos de autenticación y protección de cuenta implementa SpriteBoard?"
+        },
+        {
+          "answer": "Una misma sesión de navegador admite mantener vinculadas hasta un máximo de tres (3) cuentas activas de forma simultánea para alternar entre ellas desde el menú de usuario. No obstante, queda estrictamente prohibido utilizar múltiples cuentas para evadir cuotas, temporizadores de recarga en tiempo real, restricciones de moderación o integridad de votaciones.",
+          "id": "multi-account-limit",
+          "question": "¿Cuál es el límite de cuentas vinculadas simultáneamente en un navegador?"
+        },
+        {
+          "answer": "Tanto los avatares de perfil (PNG, JPEG o WEBP de hasta 2 MB) como las piezas gráficas de los lienzos (PNG o SVG de hasta 5 MB) se almacenan exclusivamente en Cloudflare R2 tras superar verificación de firmas binarias (magic bytes) y sanitización contra código malicioso, sin escribir archivos subidos por usuarios en el disco local del servidor.",
+          "id": "file-storage-location",
+          "question": "¿Dónde y bajo qué controles se almacenan las imágenes y avatares cargados?"
+        },
+        {
+          "answer": "El Titular puede actualizar sus datos de perfil, modificar su correo electrónico, descargar reportes PDF de sus publicaciones o ejecutar la eliminación permanente de su cuenta desde Configuración → Cuenta, así como ejercer los derechos de acceso, rectificación, supresión, oposición y limitación descritos en la Política de Privacidad.",
+          "id": "privacy-rights-requests",
+          "question": "¿Cómo puede el Titular actualizar, exportar o solicitar la supresión de sus datos personales?"
+        }
+      ],
+      "title": "Cuenta, almacenamiento y protección de datos"
+    }
+  ],
+  "lastUpdated": "05 de diciembre de 2026",
+  "sections": [],
+  "subtitle": "Compendio informativo formal sobre el funcionamiento de las tres modalidades de lienzos interactivos, la contratación de espacios y SpriteBoard Pro, la moderación automatizada, los pagos y la seguridad técnica.",
+  "summary": "",
+  "title": "Preguntas Frecuentes",
+  "version": "v3.0 · Vigente"
+}

@@ -1,0 +1,126 @@
+{
+  "badge": "Centre d'Ajuda",
+  "effectiveDate": "05 de desembre de 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard opera tres modalitats diferenciades d'espais interactius segons la configuració de cada llenç: (1) espais gràfics dedicats de pagament, on es publiquen peces PNG o SVG sobre regions lliures de coordenades; (2) espais de publicacions textuals vinculades a coordenades de pagament, on s'adquireix una coordenada individual acompanyada d'un missatge i metadades opcionals; i (3) espais col·laboratius oberts en temps real, de participació gratuïta autenticada per lots de píxels amb paleta configurable i recàrrega progressiva per compte.",
+          "id": "canvas-modalities-overview",
+          "question": "Quines modalitats de llenços interactius ofereix la plataforma SpriteBoard?"
+        },
+        {
+          "answer": "Als espais gràfics dedicats s'admeten fitxers PNG o SVG de fins a 5 MB i un màxim de 100,000 píxels ocupats per col·locació, amb títol o lema i URL de destinació HTTP/HTTPS opcionals. A les publicacions textuals vinculades a coordenades s'adquireix un píxel individual amb un missatge de fins a 500 caràcters en comptes estàndard (o fins a 2,500 caràcters amb SpriteBoard Pro) i metadades opcionals d'autoria, anonimat o país. En ambdues modalitats de pagament l'import es calcula conforme a la tarifa del llenç en USD, subjecte al càrrec mínim processable de $0.50 USD a Stripe.",
+          "id": "how-paid-spaces-work",
+          "question": "Com funcionen les modalitats de pagament i quins són els seus límits tècnics?"
+        },
+        {
+          "answer": "La participació en espais col·laboratius oberts en temps real requereix disposar d'una sessió autenticada i utilitza una connexió WebSocket recolzada per un token efímer signat amb HMAC-SHA256 (vigència de 2 hores) i la paleta de colors configurada al llenç (entre 2 i 32 colors). Els comptes estàndard disposen d'un màxim de 5 píxels per lot amb recàrrega d'1 càrrega cada 45 segons, mentre que els comptes SpriteBoard Pro disposen de fins a 15 píxels per lot amb recàrrega cada 15 segons. Aquestes aportacions no són exclusives ni garanteixen permanència.",
+          "id": "how-live-collaborative-works",
+          "question": "Com operen els espais col·laboratius oberts en temps real i quines quotes s'apliquen?"
+        },
+        {
+          "answer": "En iniciar el procés de checkout en una modalitat de pagament, les coordenades seleccionades queden bloquejades sota una reserva temporal de deu (10) minuts per evitar adquisicions simultànies sobre el mateix espai. Si el pagament no es confirma en aquest termini, la reserva expira i les tasques automàtiques de depuració eliminen les col·locacions pendents al cap de trenta (30) minuts —o al cap de quinze (15) minuts si van ser cancel·lades o van fallar—, suprimint igualment els fitxers temporals associats a Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "Què succeeix amb les coordenades seleccionades durant el procés de pagament?"
+        },
+        {
+          "answer": "Les publicacions de pagament vàlides romanen visibles mentre el llenç corresponent romangui actiu i el contingut compleixi íntegrament els Termes i Condicions. Si el llenç és tancat administrativament, no admet noves col·locacions ni edicions però conserva les existents vàlides. Des de la secció «Les meves publicacions», el Titular pot eliminar voluntàriament les seves publicacions de pagament; aquesta acció és irreversible, allibera les coordenades ocupades, suprimeix els fitxers associats a Cloudflare R2 quan correspongui i no genera reemborsament ni crèdit.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Quina és la vigència d'una publicació de pagament i quins efectes produeix la seva eliminació?"
+        }
+      ],
+      "title": "Modalitats de llenços interactius i participació"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro habilita mètriques analítiques en temps real per publicació (visualitzacions en passar el cursor, clics i redireccions) amb exportació d'informes en PDF; permet l'edició posterior de metadades permeses en publicacions visibles; amplia l'extensió màxima en publicacions textuals vinculades a coordenades de 500 a 2,500 caràcters; i eleva la quota en espais col·laboratius en temps real a 15 píxels per lot amb recàrrega cada 15 segons. S'ofereix mitjançant subscripció recurrent mensual ($9.99 USD/mes) o anual ($7.99 USD/mes facturats en un únic càrrec de $95.88 USD/any), així com en passis de pagament únic d'1 mes ($9.99 USD), 6 mesos ($49.99 USD) o 12 mesos ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Quines prestacions incorpora SpriteBoard Pro i quines modalitats de contractació existeixen?"
+        },
+        {
+          "answer": "Tots els càrrecs per adquisició d'espai en llenços, subscripcions recurrents i passis SpriteBoard Pro es processen exclusivament en dòlars estatunidencs (USD) mitjançant Stripe. SpriteBoard no rep ni emmagatzema als seus servidors números complets de targeta ni codis CVV. En cas d'error en un cobrament recurrent de subscripció, el sistema remet un avís transaccional per correu electrònic per a l'actualització del mètode de pagament.",
+          "id": "payment-methods-and-currency",
+          "question": "En quina divisa i mitjançant quina passarel·la es processen els pagaments?"
+        },
+        {
+          "answer": "La renovació automàtica d'una subscripció mensual o anual es pot cancel·lar en qualsevol moment des de Configuració → Facturació. La cancel·lació atura cobraments periòdics futurs tot mantenint els beneficis Pro actius fins a la data de finalització del període ja abonat, sense reemborsaments prorratejats. Els passis temporals de pagament únic d'1, 6 o 12 mesos vencen automàticament en concloure el termini contractat.",
+          "id": "cancel-pro-renewal",
+          "question": "Com es gestiona la cancel·lació de la renovació automàtica de SpriteBoard Pro?"
+        },
+        {
+          "answer": "Després de confirmar-se una operació de pagament, la Plataforma envia un comprovant transaccional al correu electrònic registrat. Addicionalment, el Titular pot consultar el seu historial complet de transaccions i factures internes (format INV-AAAA-NNNNNN) en qualsevol moment des de Configuració → Historial de compres.",
+          "id": "receipts-and-history",
+          "question": "On es poden consultar els comprovants de pagament i l'historial de facturació?"
+        }
+      ],
+      "title": "SpriteBoard Pro, facturació i pagaments"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Tot fitxer i metadada enviat se sotmet a sanitització binària prèvia a Cloudflare R2, validació contra llistes locals de bloqueig i avaluació automatitzada mitjançant models d'intel·ligència artificial (Google Gemini), tant en publicar-se com en editar-se. Si una publicació infringeix els Termes o és sancionada per l'administració, es pot ocultar de la vista pública —mantenint la reserva tècnica de coordenades quan correspongui—, bloquejar-ne l'edició i notificar-ne el motiu al Titular per correu electrònic.",
+          "id": "how-moderation-works",
+          "question": "Com opera el sistema de moderació i quines conseqüències comporta l'ocultament d'una publicació?"
+        },
+        {
+          "answer": "Les publicacions en modalitats habilitades admeten reaccions o votacions per part d'usuaris autenticats (una votació activa per compte i publicació), així com l'enviament de denúncies per contingut presumptament infractor per part d'usuaris o visitants. Les denúncies són avaluades per l'equip administrador i queda estrictament prohibit utilitzar múltiples comptes o automatització per manipular votacions o enviar denúncies de mala fe.",
+          "id": "community-reports-and-votes",
+          "question": "Com funcionen les votacions comunitàries i les denúncies de contingut?"
+        },
+        {
+          "answer": "Per protegir l'estabilitat de la Plataforma davant enviaments reiterats rebutjats per moderació (3 o més rebutjos) o acumulació de checkouts abandonats (4 o més intents) dins d'una finestra de trenta (30) minuts, el sistema aplica bloquejos temporals progressius que oscil·len entre 15 i 60 minuts abans d'autoritzar nous intents.",
+          "id": "upload-cooldowns",
+          "question": "Per quins motius es pot aplicar un bloqueig temporal preventiu en intentar publicar?"
+        },
+        {
+          "answer": "Per tractar-se de continguts i serveis digitals d'execució immediata, no procedeixen reemborsaments després de confirmar-se una compra als llenços ni després d'activar-se subscripcions o passis Pro. Les úniques excepcions són els reemborsaments tècnics automàtics a Stripe davant col·lisió concurrent de coordenades (PIXEL_OVERLAP_REFUNDED) o tancament del llenç durant el pagament (CANVAS_CLOSED_REFUNDED), cobraments duplicats degudament acreditats i els drets irrenunciables previstos per legislació imperativa de consum (com UE/EEE, Regne Unit o Brasil).",
+          "id": "refund-policy-summary",
+          "question": "En quins supòsits específics procedeix un reemborsament?"
+        },
+        {
+          "answer": "En rebre's la notificació oficial d'una disputa bancària des de Stripe (charge.dispute.created), les publicacions associades s'oculten immediatament i els beneficis Pro vinculats queden suspesos preventivament. Si la resolució bancària resulta desfavorable per a la Plataforma, es revoquen definitivament les coordenades assignades, se suprimeixen els fitxers a Cloudflare R2 quan correspongui i el compte infractor podrà ser suspès de forma permanent.",
+          "id": "chargebacks-and-disputes",
+          "question": "Quines mesures tècniques s'executen davant un contracàrrec o disputa bancària?"
+        }
+      ],
+      "title": "Moderació, integritat comunitària, reemborsaments i disputes"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "L'accés es pot efectuar mitjançant correu electrònic amb contrasenya protegida per bcrypt o mitjançant Google OAuth 2.0. Des de Configuració → Seguretat és possible habilitar l'autenticació en dos passos (2FA TOTP conforme a l'estàndard RFC 6238) amb codis de seguretat d'un sol ús. Els formularis crítics integren Cloudflare Turnstile i les sessions utilitzen cookies HttpOnly signades amb HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Quins mecanismes d'autenticació i protecció de compte implementa SpriteBoard?"
+        },
+        {
+          "answer": "Una mateixa sessió de navegador admet mantenir vinculats fins a un màxim de tres (3) comptes actius de forma simultània per alternar-hi des del menú d'usuari. Tanmateix, queda estrictament prohibit utilitzar múltiples comptes per evadir quotes, temporitzadors de recàrrega en temps real, restriccions de moderació o integritat de votacions.",
+          "id": "multi-account-limit",
+          "question": "Quin és el límit de comptes vinculats simultàniament en un navegador?"
+        },
+        {
+          "answer": "Tant els avatars de perfil (PNG, JPEG o WEBP de fins a 2 MB) com les peces gràfiques dels llenços (PNG o SVG de fins a 5 MB) s'emmagatzemen exclusivament a Cloudflare R2 després de superar verificació de signatures binàries (magic bytes) i sanitització contra codi maliciós, sense escriure fitxers pujats per usuaris al disc local del servidor.",
+          "id": "file-storage-location",
+          "question": "On i sota quins controls s'emmagatzemen les imatges i avatars carregats?"
+        },
+        {
+          "answer": "El Titular pot actualitzar les seves dades de perfil, modificar el seu correu electrònic, baixar informes PDF de les seves publicacions o executar l'eliminació permanent del seu compte des de Configuració → Compte, així com exercir els drets d'accés, rectificació, supressió, oposició i limitació descrits a la Política de Privacitat.",
+          "id": "privacy-rights-requests",
+          "question": "Com pot el Titular actualitzar, exportar o sol·licitar la supressió de les seves dades personals?"
+        }
+      ],
+      "title": "Compte, emmagatzematge i protecció de dades"
+    }
+  ],
+  "lastUpdated": "05 de desembre de 2026",
+  "sections": [],
+  "subtitle": "Compendi informatiu formal sobre el funcionament de les tres modalitats de llenços interactius, la contractació d'espais i SpriteBoard Pro, la moderació automatitzada, els pagaments i la seguretat tècnica.",
+  "summary": "",
+  "title": "Preguntes Freqüents",
+  "version": "v3.0 · Vigent"
+}

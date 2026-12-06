@@ -1,0 +1,173 @@
+{
+  "badge": "Quadro Contratual",
+  "effectiveDate": "05 de dezembro de 2026",
+  "lastUpdated": "05 de dezembro de 2026",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "Os presentes Termos e Condições de Serviço (doravante, os \"Termos\") regulam o acesso, o cadastro, a navegação, a participação interativa, a publicação de conteúdos e a contratação de funcionalidades digitais dentro da plataforma web SpriteBoard (doravante, a \"Plataforma\").",
+        "A SpriteBoard disponibiliza aos seus usuários espaços digitais interativos estruturados em distintas modalidades gratuitas e pagas — destinadas, conforme a configuração de cada tela, à publicação de peças gráficas dedicadas, à emissão de publicações textuais vinculadas a coordenadas individuais ou à colaboração aberta de pixels em tempo real —, complementadas por ferramentas comunitárias de interação (tais como reações, votações e denúncias de conteúdo) e acesso opcional a recursos avançados por meio da assinatura ou dos passes temporários SpriteBoard Pro.",
+        "O acesso ou uso continuado da Plataforma implica a leitura, a compreensão e a aceitação integral destes Termos, bem como da Política de Privacidade, Política de Cookies, Política de Segurança e Política de Reembolsos vigentes. A SpriteBoard reserva-se a prerrogativa de incorporar, modificar, suspender ou descontinuar modalidades de telas, funcionalidades ou parâmetros técnicos quando necessário para preservar a estabilidade, a segurança ou a evolução operacional do serviço."
+      ],
+      "title": "1. Objeto, Escopo e Aceitação"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Capacidade jurídica: somente poderão criar contas, intervir em espaços autenticados ou efetuar pagamentos pessoas físicas maiores de idade conforme a legislação aplicável em sua jurisdição, bem como representantes devidamente autorizados de pessoas jurídicas.",
+        "Métodos de acesso e autenticação: o cadastro e o início de sessão são realizados por endereço de e-mail e senha verificada ou mediante autenticação federada com Google OAuth 2.0, com suporte opcional à autenticação em dois fatores (2FA) baseada em códigos TOTP (RFC 6238) e códigos de backup de uso único.",
+        "Sessão multiconta e proibição de evasão: o navegador admite manter vinculadas até três (3) contas ativas simultaneamente para alternar entre elas; contudo, é estritamente proibido criar ou utilizar múltiplas contas para evadir cotas, temporizadores de recarga, bloqueios temporários, restrições de moderação, integridade de votações ou suspensões vigentes.",
+        "Custódia de credenciais: o Usuário titular é o exclusivo responsável pela guarda diligente de sua senha, de seus dispositivos autenticadores 2FA e de seus códigos de recuperação, bem como por toda atividade executada a partir de sua sessão.",
+        "Suspensão ou encerramento: a SpriteBoard poderá restringir, suspender ou cancelar contas diante de descumprimentos destes Termos, abuso técnico, fraude, disputas bancárias abusivas ou riscos legais ou de segurança."
+      ],
+      "paragraphs": [
+        "Para publicar conteúdos, participar de espaços interativos que exijam autenticação, emitir votações, adquirir espaços pagos ou contratar planos SpriteBoard Pro é obrigatório dispor de uma conta ativa e verificada na Plataforma."
+      ],
+      "title": "2. Cadastro, Contas de Usuário e Segurança de Acesso"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "Nas modalidades pagas, a reserva temporária gerada durante o processo de checkout mantém validade de dez (10) minutos; caso o pagamento não seja confirmado dentro desse prazo ou outro participante confirme previamente alguma das coordenadas selecionadas, a operação será cancelada ou reembolsada automaticamente se a cobrança já tiver sido processada. Por sua vez, a sincronização em espaços colaborativos abertos em tempo real opera sob disponibilidade técnica razoável (best-effort), sem garantir permanência nem inalterabilidade dos traços individuais.",
+        "title": "Disponibilidade Concorrente e Natureza Digital do Serviço",
+        "tone": "info"
+      },
+      "items": [
+        "Espaços gráficos dedicados (modalidade paga): quando uma tela habilitar a publicação de peças gráficas nos formatos PNG ou SVG (até 5 MB de tamanho e no máximo 100.000 pixels ocupados por colocação), acompanhadas de título ou lema opcional e uma URL de destino HTTP/HTTPS válida, o valor será calculado conforme a tarifa por pixel configurada para tal tela, sujeito à cobrança mínima processável de $0.50 USD na Stripe, sendo o espaço atribuído unicamente após a confirmação do pagamento no status succeeded.",
+        "Publicações textuais vinculadas a coordenadas (modalidade paga): quando uma tela habilitar a aquisição de coordenadas individuais associadas a um texto ou mensagem (até 500 caracteres em contas padrão e até 2.500 caracteres com SpriteBoard Pro) e metadados opcionais (nome ou pseudônimo de autoria, preferência de anonimato ou indicador de país ou região), a tarifa aplicável será aquela definida na tela correspondente (sujeita à cobrança mínima processável de $0.50 USD na Stripe), ficando o conteúdo sujeito a moderação automatizada, reações ou votações comunitárias e mecanismos de denúncia.",
+        "Espaços colaborativos abertos em tempo real (modalidade gratuita / ao vivo): quando uma tela permitir a participação colaborativa ao vivo mediante conexão WebSocket autenticada com tokens efêmeros assinados com HMAC-SHA256 (validade de 2 horas), a intervenção do Usuário será regida pela paleta de cores configurada (de 2 a 32 cores), pelas cotas por conta e pelos intervalos de recarga aplicados pelo servidor (contas padrão: até 5 pixels por lote com recarga de 1 carga a cada 45 segundos; SpriteBoard Pro: até 15 pixels por lote com recarga de 1 carga a cada 15 segundos). As contribuições nesses espaços não são exclusivas, não conferem titularidade nem garantia de permanência e podem ser sobrescritas, modificadas ou depuradas a qualquer momento por outros participantes ou pela administração.",
+        "Governança e ciclo de vida das telas: a administração da Plataforma poderá encerrar, congelar, reiniciar, arquivar ou desativar qualquer tela a qualquer momento em relação a novas contribuições ou aquisições. Em telas encerradas não são admitidas novas colocações nem edições, mantendo-se a exibição das colocações pagas válidas existentes enquanto a tela permanecer ativa, salvo hipóteses de moderação, manutenção técnica ou cumprimento legal.",
+        "Exclusão voluntária: nas modalidades que admitam gerenciamento a partir da seção \"Minhas publicações\", o Usuário poderá excluir suas próprias publicações pagas; tal ação possui caráter irreversível, libera de imediato as coordenadas ocupadas, suprime os arquivos associados no Cloudflare R2 quando aplicável e não gera direito a reembolso nem crédito."
+      ],
+      "paragraphs": [
+        "A SpriteBoard hospeda espaços digitais interativos com regras técnicas, modelos de acesso, características de persistência e mecânicas de participação diferenciadas, conforme os parâmetros exibidos ao Usuário na interface de cada tela antes de interagir ou confirmar um pagamento."
+      ],
+      "title": "3. Modalidades de Telas Interativas, Publicações e Participação"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Modalidades recorrentes: assinatura mensal de $9.99 USD por mês ou assinatura anual equivalente a $7.99 USD por mês, faturada anualmente em cobrança única de $95.88 USD.",
+        "Passes temporários de pagamento único: acesso por prazo determinado sem renovação automática por 1 mês ($9.99 USD), 6 meses ($49.99 USD) ou 12 meses ($89.99 USD).",
+        "Recursos incluídos na Plataforma: acesso a métricas avançadas em tempo real (visualizações ao passar o cursor, cliques e redirecionamentos) com exportação de relatórios analíticos em formato PDF; edição posterior de metadados permitidos (título, URL de destino, mensagem ou atribuição em publicações visíveis); capacidade ampliada para publicações textuais vinculadas a coordenadas (até 2.500 caracteres frente a 500 caracteres em contas padrão); e capacidade ampliada por lote com recarga acelerada em espaços colaborativos em tempo real (até 15 pixels a cada 15 segundos frente a 5 pixels a cada 45 segundos em contas padrão).",
+        "Continuidade, cancelamento e ajustes: os benefícios Pro permanecem ativos exclusivamente durante a vigência da assinatura. As assinaturas recorrentes podem ser canceladas a qualquer momento em Configurações → Faturamento, conservando o acesso até o término do período quitado, e a SpriteBoard poderá ajustar tarifas ou recursos futuros mediante aviso prévio razoável."
+      ],
+      "paragraphs": [
+        "O SpriteBoard Pro constitui uma assinatura paga opcional processada por meio da Stripe em dólares norte-americanos (USD)."
+      ],
+      "table": {
+        "headers": [
+          "Modalidade SpriteBoard Pro",
+          "Tipo de cobrança",
+          "Valor (USD)",
+          "Renovação"
+        ],
+        "rows": [
+          [
+            "Pro Mensal",
+            "Assinatura recorrente",
+            "$9.99 / mês",
+            "Automática todo mês"
+          ],
+          [
+            "Pro Anual",
+            "Assinatura recorrente",
+            "$95.88 / ano ($7.99/mês)",
+            "Automática todo ano"
+          ],
+          [
+            "Passe 1 Mês",
+            "Pagamento único",
+            "$9.99",
+            "Sem renovação automática"
+          ],
+          [
+            "Passe 6 Meses",
+            "Pagamento único",
+            "$49.99",
+            "Sem renovação automática"
+          ],
+          [
+            "Passe 12 Meses",
+            "Pagamento único",
+            "$89.99",
+            "Sem renovação automática"
+          ]
+        ]
+      },
+      "title": "4. Assinatura e Passes SpriteBoard Pro"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Conteúdo estritamente proibido: é vedado publicar, carregar ou transmitir material sexualmente explícito ou pornográfico, abuso ou exploração sexual infantil (CSAM), discursos de ódio, assédio, doxxing, apologia à violência ou simbologia extremista, promoção de drogas ilegais ou autolesão, fraude, links de phishing, malware, scripts incorporados, falsidade ideológica ou violação de marcas, direitos autorais ou privacidade de terceiros, seja mediante gráficos, traços de pixels, textos, títulos, atribuições ou links.",
+        "Proibição de automação e abuso técnico: é proibido o emprego de bots, scripts, macros, clientes automatizados de colocação de pixels, extração massiva de dados (scraping), saturação de conexões WebSocket, ataques de negação de serviço ou engenharia reversa destinados a eludir cotas, temporizadores de recarga, limitadores de taxa (rate limits), verificações Cloudflare Turnstile ou controles de segurança.",
+        "Integridade comunitária: é proibido manipular votações ou reações, remeter denúncias maliciosas ou de má-fé, passar-se por pessoas físicas ou marcas ou organizar vandalismo coordenado com o propósito de deteriorar os espaços ou exibir conteúdo proibido.",
+        "Evasão de limites ou sanções: é proibido criar ou rotacionar múltiplas contas, proxies ou identificadores técnicos para eludir tempos de espera, cotas, limites de tráfego ou suspensões administrativas vigentes."
+      ],
+      "paragraphs": [
+        "Com o objetivo de salvaguardar a estabilidade técnica, a equidade operacional e a segurança jurídica da comunidade e dos visitantes, o Usuário deverá utilizar a Plataforma de maneira lícita, diligente e de boa-fé."
+      ],
+      "title": "5. Regras de Conduta, Integridade Técnica e Uso Proibido"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "O Usuário assume plena e exclusiva responsabilidade jurídica pelas peças gráficas, pixels, textos, atribuições e links externos que publicar ou transmitir. A SpriteBoard poderá ocultar, limpar ou excluir definitivamente qualquer conteúdo infrator ou atender a determinações de autoridade competente sem obrigação de reembolso.",
+        "title": "Poder de Moderação e Ausência de Reembolso por Infração",
+        "tone": "warning"
+      },
+      "items": [
+        "Sanitização prévia e isolamento no Cloudflare R2: todo arquivo gráfico enviado é submetido à verificação rigorosa de assinaturas binárias (magic bytes) e sanitização contra payloads executáveis ou scripts maliciosos antes de seu armazenamento no Cloudflare R2.",
+        "Revisão automatizada: as imagens, gráficos rasterizados, textos, mensagens, títulos, nomes de autoria e URLs de destino são avaliados mediante listas locais de bloqueio e modelos automatizados de inteligência artificial (incluindo Google Gemini) tanto em sua publicação inicial quanto em edições posteriores.",
+        "Denúncias comunitárias e medidas administrativas: os participantes podem denunciar conteúdos supostamente infratores; a equipe administradora poderá ocultar publicações da visualização pública (mantendo a reserva técnica de coordenadas quando aplicável), limpar ou reverter pixels ou áreas em espaços colaborativos, excluir conteúdos definitivamente ou suspender contas, notificando o Titular por e-mail quando cabível.",
+        "Bloqueios progressivos e restrições preventivas: diante de rejeições reiteradas pela moderação (a partir de três rejeições) ou acúmulo de reservas de pagamento abandonadas (a partir de quatro tentativas) dentro de uma janela de trinta (30) minutos, excesso de solicitações ou indícios de automação, a Plataforma aplicará bloqueios temporários progressivos de 15 a 60 minutos, limitação de taxa, desconexão de sessões em tempo real ou restrição definitiva de conta."
+      ],
+      "paragraphs": [
+        "A SpriteBoard executa controles técnicos, automatizados e administrativos de forma contínua sobre os conteúdos publicados e as ações efetuadas na Plataforma:"
+      ],
+      "title": "6. Validação Técnica, Moderação Automatizada e Administrativa"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Titularidade da Plataforma: o código-fonte, motores em tempo real, interfaces, sistema de design, marcas, logotipos e ativos-base fornecidos pela SpriteBoard pertencem exclusivamente ao seu titular ou aos seus licenciantes.",
+        "Garantia e licença sobre conteúdos do Usuário: o Usuário declara e garante ser titular ou licenciado legítimo das peças gráficas, textos e contribuições que publicar, e outorga à SpriteBoard uma licença mundial, não exclusiva, gratuita e sublicenciável para hospedar, processar, rasterizar, armazenar em cache, exibir, difundir em tempo real, gerar pré-visualizações, incluir em capturas ou exportações da tela e apresentar a Plataforma para fins operacionais ou promocionais enquanto o conteúdo permanecer publicado ou arquivado.",
+        "Ausência de propriedade sobre telas coletivas: a aquisição de coordenadas ou a participação em telas confere unicamente um direito limitado de exibição ou intervenção digital conforme estes Termos, sem outorgar propriedade sobre a tela subjacente, a obra coletiva resultante, o software nem os conteúdos de terceiros.",
+        "Links externos: as URLs incorporadas pelos usuários redirecionam sob exclusiva responsabilidade de seu titular e do visitante que decidir acessá-las; a SpriteBoard não endossa, supervisiona nem responde por sites de terceiros."
+      ],
+      "paragraphs": [
+        "Cada parte conserva integralmente os direitos de propriedade intelectual e industrial que legitimamente lhe pertençam."
+      ],
+      "title": "7. Propriedade Intelectual, Licença de Uso e Links Externos"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Todas as cobranças monetárias são processadas em dólares norte-americanos (USD) através da Stripe. As aquisições de espaços pagos em qualquer das modalidades habilitadas, bem como as assinaturas ou passes SpriteBoard Pro, regem-se integralmente pela Política de Reembolsos, Cancelamentos e Chargebacks vigente.",
+        "A abertura de um chargeback ou disputa bancária sobre um pagamento confirmado acarretará a ocultação preventiva imediata do conteúdo publicado associado e a suspensão dos benefícios Pro vinculados; caso a disputa seja resolvida em desfavor da Plataforma, serão revogadas definitivamente as coordenadas ou colocações atribuídas, serão excluídos os arquivos associados no Cloudflare R2 e a SpriteBoard poderá suspender permanentemente a conta por abuso de disputas.",
+        "O Usuário arcará com qualquer imposto aplicável, tarifa bancária ou encargo por conversão de moeda aplicado por sua instituição financeira emissora."
+      ],
+      "title": "8. Pagamentos, Faturamento, Reembolsos e Disputas Bancárias"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Disponibilidade do serviço: a Plataforma é fornecida \"no estado em que se encontra\" e \"conforme disponibilidade\"; embora se busque a máxima continuidade operacional, a SpriteBoard não garante funcionamento ininterrupto ou isento de erros, podendo ocorrer janelas de manutenção, atualizações, picos de demanda ou interrupções imputáveis a provedores externos de nuvem, rede ou processamento de pagamentos.",
+        "Limitação de responsabilidade: na máxima extensão permitida pela legislação aplicável, a SpriteBoard não será responsável por danos indiretos ou consequenciais, lucros cessantes, perda de tráfego ou dados, sobrescrita de pixels por terceiros em espaços colaborativos abertos nem danos decorrentes de conteúdos ou sites externos publicados por outros usuários; em todo caso, a responsabilidade agregada máxima da SpriteBoard ficará limitada ao valor total efetivamente pago pelo Usuário à SpriteBoard durante os doze (12) meses anteriores ao fato que originar a reclamação.",
+        "Indenidade: o Usuário obriga-se a manter a SpriteBoard indene perante reclamações, danos, sanções administrativas ou despesas legais de terceiros decorrentes dos conteúdos que publicar, da violação de direitos de terceiros ou do descumprimento destes Termos.",
+        "Alterações: a SpriteBoard poderá atualizar estes Termos mediante a publicação da versão revisada com sua data de atualização nesta página; o uso continuado após tal publicação implicará a aceitação das alterações.",
+        "Divisibilidade e idioma prevalente: caso alguma disposição seja declarada inválida ou inexequível, o restante dos Termos conservará sua plena vigência; as traduções são fornecidas para conveniência do Usuário e, em caso de divergência interpretativa, prevalecerá a versão em espanhol na medida permitida pela legislação imperativa aplicável."
+      ],
+      "paragraphs": [
+        "Nada do disposto nestes Termos exclui ou limita os direitos irrenunciáveis que correspondam ao Usuário em sua condição de consumidor conforme a legislação imperativa de sua jurisdição."
+      ],
+      "title": "9. Disponibilidade, Indenidade, Limitação de Responsabilidade e Alterações"
+    }
+  ],
+  "subtitle": "Condições gerais de caráter contratual que regulam o acesso à SpriteBoard, a participação em suas três modalidades de telas interativas, as aquisições digitais, a assinatura SpriteBoard Pro e a proteção técnica da Plataforma.",
+  "summary": "Ao cadastrar-se, participar das telas interativas, publicar conteúdos ou efetuar um pagamento na SpriteBoard, o Usuário aceita as condições técnicas, regras de uso justo, controles automatizados e administrativos de moderação, processamento de pagamentos mediante Stripe e disposições de propriedade intelectual aqui estabelecidas.",
+  "title": "Termos e Condições de Serviço",
+  "version": "v3.0 · Vigente"
+}

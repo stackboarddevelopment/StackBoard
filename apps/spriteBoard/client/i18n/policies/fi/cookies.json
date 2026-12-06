@@ -1,0 +1,123 @@
+{
+  "badge": "Evästeet ja Tallennus",
+  "effectiveDate": "5. joulukuuta 2026",
+  "lastUpdated": "5. joulukuuta 2026",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard ei käytä käyttäytymiseen perustuvia mainosevästeitä, sosiaalisen median seuraimia, kaupallista profilointia eikä kolmannen osapuolen seuranta-analytiikkaa.",
+        "title": "Ei Mainosevästeitä",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Tämä Evästekäytäntö kuvaa yksityiskohtaisesti SpriteBoardin käyttämät HTTP-evästeet sekä selaimen paikallisen tallennuksen mekanismit (localStorage) eritellen niiden alkuperän, tarkan teknisen tarkoituksen, suojausattribuutit ja säilytysajan.",
+        "Alusta käyttää yksinomaan ehdottoman välttämättömiä teknisiä ja toiminnallisia evästeitä, jotka ovat tarpeen todennettujen istuntojen ylläpitämiseksi, käyttöliittymäkielen muistamiseksi palvelinpuolen renderöinnissä, CSRF-hyökkäysten estämiseksi, automatisoidun liikenteen torjumiseksi sekä turvallisen maksunkäsittelyn mahdollistamiseksi Stripen kautta."
+      ],
+      "title": "1. Vähimmäiskäytön ja Ehdottoman Välttämättömyyden Periaate"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "Alla esitetään täydellinen luettelo SpriteBoardin sekä sen välttämättömien tietoturva- ja maksupalveluntarjoajien asettamista HTTP-evästeistä:"
+      ],
+      "table": {
+        "headers": [
+          "Evästeen nimi",
+          "Alkuperä ja luokittelu",
+          "Tekninen tarkoitus",
+          "Kesto ja attribuutit"
+        ],
+        "rows": [
+          [
+            "spriteboard_session (tai ympäristökohtaisesti määritetty nimi)",
+            "Ensimmäinen osapuoli · Ehdottoman välttämätön",
+            "Ylläpitää Käyttäjän todennettua istuntoa sekä enintään 3 liitetyn tilin luetteloa, joka on kryptografisesti allekirjoitettu HMAC-SHA256-algoritmilla.",
+            "7 päivää · HttpOnly, SameSite=Lax, Secure HTTPS-yhteydessä"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "Ensimmäinen osapuoli · OAuth-turvallisuus",
+            "Sitoo Google OAuth 2.0 -työnkulun state-parametrin kryptografisesti alkuperäiseen selaimeen CSRF- ja toistohyökkäysten estämiseksi.",
+            "15 minuuttia (poistetaan takaisinkutsun valmistuttua) · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "Ensimmäinen osapuoli · Toiminnallinen valinta",
+            "Tallentaa valitun kielikoodin alustavan palvelinpuolen renderöinnin (SSR) ja lokalisoidun reitityksen synkronoimiseksi.",
+            "1 vuosi (Max-Age=31536000) · Path=/, SameSite=Lax"
+          ],
+          [
+            "Stripe Elements -tekniset evästeet",
+            "Kolmas osapuoli (Stripe) · Turvallinen maksaminen",
+            "Petosten ehkäisy, riskinarviointi ja maksutapojen suojattu tokenisointi kassaprosessin aikana.",
+            "Stripen istunnon elinkaaren mukaisesti maksutapahtuman aikana"
+          ],
+          [
+            "Cloudflare Turnstile -tekniset evästeet",
+            "Kolmas osapuoli (Cloudflare) · Bottisuojaus",
+            "Vuorovaikutteisen tai huomaamattoman haasteen validointi automatisoitua liikennettä vastaan kirjautumis-, rekisteröitymis- ja palautuslomakkeissa.",
+            "Ehdottoman väliaikainen turvahaasteen ajan"
+          ]
+        ]
+      },
+      "title": "2. Käytettyjen HTTP-evästeiden Luettelo"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "Täydentävästi verkkosovellus käyttää tiettyjä selaimen paikallisen tallennuksen merkintöjä (localStorage) käyttöliittymäasetusten ja ohimenevien teknisten tilojen säilyttämiseen välittämättä mainonnan seurantatietoja:"
+      ],
+      "table": {
+        "headers": [
+          "localStorage-avain",
+          "Tekninen tarkoitus",
+          "Säilyvyys"
+        ],
+        "rows": [
+          [
+            "theme",
+            "Säilyttää Käyttäjän valitseman visuaalisen teeman (vaalea, tumma tai järjestelmän mukainen).",
+            "Pysyvä manuaaliseen muutokseen tai selaimen tallennustilan tyhjentämiseen saakka"
+          ],
+          [
+            "app_language",
+            "Säilyttää valitun käyttöliittymäkielen asiakaspuolella.",
+            "Pysyvä selaimessa"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "Tallentaa paikallisesti kieli-, teema-, suuren kontrastin, vähennetyn liikkeen ja pidennettyjen ilmoitusten asetukset vierastilassa.",
+            "Pysyvä selaimessa"
+          ],
+          [
+            "spriteboard_cached_session",
+            "Kevyt visuaalinen istuntovälimuisti sivupalkin käyttöliittymän välkkymisen estämiseksi sivun alkulatauksen aikana.",
+            "Päivitetään tai tyhjennetään uloskirjautumisen yhteydessä"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Väliaikainen viestintäkanava Google OAuth 2.0 -vahvistusponnahdusikkunan ja ensisijaisen asetusvälilehden välillä.",
+            "Väliaikainen vahvistustyönkulun aikana"
+          ]
+        ]
+      },
+      "title": "3. Selaimen Paikallisen Tallennuksen Käyttö (localStorage)"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "Ehdottoman välttämättömät ja toiminnalliset evästeet: koska ne ovat välttämättömiä HttpOnly-istunnon ylläpitämiseksi, OAuth- ja bottiturvallisuuden säilyttämiseksi, renderöintikielen muistamiseksi sekä Stripe-maksujen käsittelemiseksi, niiden estäminen tai poistaminen estää kirjautumisen, turvatarkistusten suorittamisen tai ostosten tekemisen Alustalla.",
+        "Hallinta selaimen kautta: Käyttäjä voi milloin tahansa tarkastella, rajoittaa tai poistaa evästeitä ja localStorage-tietoja selaimensa (Chrome, Firefox, Safari, Edge tai Brave) tietosuoja-asetuksista."
+      ],
+      "paragraphs": [
+        "Käyttäjällä säilyy kaikkina aikoina välitön tekninen hallinta selaimensa tallennustilaan."
+      ],
+      "title": "4. Käyttäjän Hallinta, Ohjaus ja Rajoittaminen"
+    }
+  ],
+  "subtitle": "Yksityiskohtainen tekninen luettelo SpriteBoardin käyttämistä HTTP-evästeistä ja paikallisen tallennuksen (localStorage) merkinnöistä.",
+  "summary": "SpriteBoard käyttää yksinomaan teknisiä ja toiminnallisia evästeitä istunnonhallintaan, OAuth-turvallisuuteen, kieliasetukseen, Stripeen ja Cloudflare Turnstileen sekä paikallisia merkintöjä käyttöliittymäasetuksia varten.",
+  "title": "Eväste- ja Paikallisen Tallennuksen Käytäntö",
+  "version": "v3.0 · Voimassa"
+}

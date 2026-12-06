@@ -1,0 +1,123 @@
+{
+  "badge": "Cookies & Opslag",
+  "effectiveDate": "5 december 2026",
+  "lastUpdated": "5 december 2026",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard maakt geen gebruik van cookies voor gedragsgerichte reclame, sociale media, commerciële profilering of tracking-analyses door derden.",
+        "title": "Geen Enkele Reclamecookie",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Dit Cookiebeleid biedt een gedetailleerd overzicht van de HTTP-cookies en mechanismen voor lokale browseropslag (localStorage) die door SpriteBoard worden gebruikt, met vermelding van hun herkomst, precieze technische doeleinde, beveiligingskenmerken en bewaartermijn.",
+        "Het Platform gebruikt uitsluitend strikt noodzakelijke technische en functionele cookies die vereist zijn om geauthenticeerde sessies te handhaven, de interfacetaal te onthouden tijdens server-side rendering, CSRF-aanvallen te voorkomen, geautomatiseerd verkeer tegen te gaan en veilige betalingsverwerking via Stripe mogelijk te maken."
+      ],
+      "title": "1. Beleid van Minimaal en Strikt Noodzakelijk Gebruik"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "Hieronder volgt de volledige inventarisatie van HTTP-cookies die door SpriteBoard en door zijn essentiële beveiligings- en betalingsaanbieders worden uitgegeven:"
+      ],
+      "table": {
+        "headers": [
+          "Cookienaam",
+          "Herkomst en classificatie",
+          "Technisch doeleinde",
+          "Duur en kenmerken"
+        ],
+        "rows": [
+          [
+            "spriteboard_session (of via omgeving ingestelde naam)",
+            "Eigen domein · Strikt noodzakelijk",
+            "Handhaaft de geauthenticeerde sessie van de Gebruiker en de lijst van maximaal 3 gekoppelde accounts, cryptografisch ondertekend met HMAC-SHA256.",
+            "7 dagen · HttpOnly, SameSite=Lax, Secure via HTTPS"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "Eigen domein · OAuth-beveiliging",
+            "Koppelt de parameter state van de Google OAuth 2.0-stroom cryptografisch aan de oorspronkelijke browser om CSRF- en replay-aanvallen te voorkomen.",
+            "15 minuten (verwijderd na voltooiing callback) · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "Eigen domein · Functionele voorkeur",
+            "Bewaart de geselecteerde taalcode om initiële server-side rendering (SSR) en gelokaliseerde routering te synchroniseren.",
+            "1 jaar (Max-Age=31536000) · Path=/, SameSite=Lax"
+          ],
+          [
+            "Technische cookies van Stripe Elements",
+            "Derde partij (Stripe) · Veilige betaling",
+            "Fraudepreventie, risicobeoordeling en veilige tokenisatie van betaalmethoden binnen het afrekenproces.",
+            "Conform de Stripe-sessiecyclus tijdens het afrekenen"
+          ],
+          [
+            "Technische cookies van Cloudflare Turnstile",
+            "Derde partij (Cloudflare) · Anti-botbeveiliging",
+            "Interactieve of stille challenge-validatie tegen geautomatiseerd verkeer op aanmeldings-, registratie- en herstelformulieren.",
+            "Strikt tijdelijk tijdens de beveiligingscontrole"
+          ]
+        ]
+      },
+      "title": "2. Inventarisatie van Gebruikte HTTP-Cookies"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "Aanvullend maakt de webapplicatie gebruik van specifieke vermeldingen in de lokale browseropslag (localStorage) om interfacevoorkeuren en tijdelijke technische toestanden te bewaren zonder gegevens voor reclametracking door te geven:"
+      ],
+      "table": {
+        "headers": [
+          "localStorage-sleutel",
+          "Technisch doeleinde",
+          "Bewaarduurtijd"
+        ],
+        "rows": [
+          [
+            "theme",
+            "Bewaart het door de Gebruiker geselecteerde visuele thema (licht, donker of systeem).",
+            "Blijvend tot handmatige wijziging of opschoning van browseropslag"
+          ],
+          [
+            "app_language",
+            "Bewaart de geselecteerde interfacetaal aan de clientzijde.",
+            "Blijvend in de browser"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "Slaat in de gastmodus lokaal voorkeuren op voor taal, thema, hoog contrast, verminderde beweging en uitgebreide meldingen.",
+            "Blijvend in de browser"
+          ],
+          [
+            "spriteboard_cached_session",
+            "Lichte visuele sessiecache om UI-flikkering van de zijbalk tijdens het eerste laden van de pagina te voorkomen.",
+            "Bijgewerkt of gewist bij uitloggen"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Tijdelijk communicatiekanaal tussen het verificatiepop-upvenster van Google OAuth 2.0 en het hoofdtabblad voor instellingen.",
+            "Tijdelijk tijdens het verificatieproces"
+          ]
+        ]
+      },
+      "title": "3. Gebruik van Lokale Browseropslag (localStorage)"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "Strikt noodzakelijke en functionele cookies: aangezien deze onmisbaar zijn voor het behoud van de HttpOnly-sessie, het waarborgen van de OAuth-/anti-botbeveiliging, het onthouden van de weergavetaal en het verwerken van Stripe-betalingen, zal het blokkeren of verwijderen ervan het aanmelden, het voltooien van beveiligingscontroles of het uitvoeren van aankopen op het Platform verhinderen.",
+        "Beheer op browserniveau: de Gebruiker kan cookies en localStorage-gegevens te allen tijde inzien, beperken of verwijderen via de privacy-instellingen van zijn browser (Chrome, Firefox, Safari, Edge of Brave)."
+      ],
+      "paragraphs": [
+        "De Gebruiker behoudt te allen tijde rechtstreekse technische zeggenschap over de opslag binnen zijn browser."
+      ],
+      "title": "4. Controle, Beheer en Beperking door de Gebruiker"
+    }
+  ],
+  "subtitle": "Gedetailleerde technische inventarisatie van de HTTP-cookies en lokale opslagvermeldingen (localStorage) die door SpriteBoard worden gebruikt.",
+  "summary": "SpriteBoard gebruikt uitsluitend technische en functionele cookies voor sessiebeheer, OAuth-beveiliging, taalvoorkeur, Stripe en Cloudflare Turnstile, tezamen met lokale vermeldingen voor interfacevoorkeuren.",
+  "title": "Beleid inzake Cookies en Lokale Opslag",
+  "version": "v3.0 · Van kracht"
+}

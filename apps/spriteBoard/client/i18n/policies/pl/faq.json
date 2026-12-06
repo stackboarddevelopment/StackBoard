@@ -1,0 +1,126 @@
+{
+  "badge": "Centrum Pomocy",
+  "effectiveDate": "5 grudnia 2026 r.",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard obsługuje trzy odrębne tryby przestrzeni interaktywnych w zależności od konfiguracji danego płótna: (1) płatne dedykowane przestrzenie graficzne, w których zasoby PNG lub SVG są publikowane na niezajętych obszarach współrzędnych; (2) płatne przestrzenie publikacji tekstowych powiązanych ze współrzędnymi, gdzie nabywa się pojedynczą współrzędną wraz z wiadomością i opcjonalnymi metadanymi; oraz (3) otwarte przestrzenie współpracy w czasie rzeczywistym, umożliwiające bezpłatne uwierzytelnione uczestnictwo w partiach pikseli z konfigurowalną paletą i stopniowym odnawianiem na konto.",
+          "id": "canvas-modalities-overview",
+          "question": "Jakie tryby interaktywnych płócien udostępnia platforma SpriteBoard?"
+        },
+        {
+          "answer": "Dedykowane przestrzenie graficzne akceptują pliki PNG lub SVG o rozmiarze do 5 MB i maksymalnie 100 000 zajętych pikseli na umieszczenie, wraz z opcjonalnym tytułem lub sloganem oraz docelowym adresem URL HTTP/HTTPS. Publikacje tekstowe powiązane ze współrzędnymi przydzielają pojedynczy piksel zawierający wiadomość o długości do 500 znaków na kontach standardowych (lub do 2 500 znaków z SpriteBoard Pro) oraz opcjonalne metadane autorstwa, anonimowości lub kraju. W obu trybach płatnych opłata jest obliczana według stawki danego płótna w USD, z zastrzeżeniem minimalnej przetwarzalnej kwoty obciążenia w systemie Stripe wynoszącej $0.50 USD.",
+          "id": "how-paid-spaces-work",
+          "question": "Jak działają tryby płatne i jakie limity techniczne mają zastosowanie?"
+        },
+        {
+          "answer": "Uczestnictwo w otwartych przestrzeniach współpracy w czasie rzeczywistym wymaga uwierzytelnionej sesji i odbywa się za pośrednictwem połączenia WebSocket opartego na efemerycznym tokenie podpisanym algorytmem HMAC-SHA256 (ważność 2 godziny) oraz skonfigurowanej dla płótna palety barw (od 2 do 32 kolorów). Konta standardowe otrzymują do 5 pikseli na partię z odnowieniem 1 ładunku co 45 sekund, natomiast konta SpriteBoard Pro otrzymują do 15 pikseli na partię z odnowieniem co 15 sekund. Wkłady te nie są wyłączne i nie posiadają gwarancji trwałości.",
+          "id": "how-live-collaborative-works",
+          "question": "Jak funkcjonują otwarte przestrzenie współpracy w czasie rzeczywistym i jakie limity obowiązują?"
+        },
+        {
+          "answer": "Po rozpoczęciu procesu finalizacji zakupu w trybie płatnym wybrane współrzędne zostają zablokowane na mocy dziesięciominutowej (10 minut) rezerwacji tymczasowej w celu zapobieżenia jednoczesnym zakupom tej samej przestrzeni. Jeżeli płatność nie zostanie potwierdzona w tym czasie, rezerwacja wygasa, a zautomatyzowane zadania czyszczące usuwają oczekujące umieszczenia po trzydziestu (30) minutach — lub po piętnastu (15) minutach w przypadku anulowania lub niepowodzenia — usuwając również powiązane pliki tymczasowe z Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "Co dzieje się z wybranymi współrzędnymi w trakcie procesu płatności?"
+        },
+        {
+          "answer": "Ważne płatne publikacje pozostają widoczne tak długo, jak odpowiednie płótno pozostaje aktywne, a treści są w pełni zgodne z Regulaminem. Jeżeli płótno zostanie zamknięte administracyjnie, nie przyjmuje nowych umieszczanych treści ani edycji, zachowując jednak istniejące ważne publikacje. Z poziomu sekcji „Moje publikacje” Posiadacz konta może dobrowolnie usunąć swoje płatne publikacje; działanie to jest nieodwracalne, zwalnia zajęte współrzędne, usuwa powiązane pliki w Cloudflare R2, gdy ma to zastosowanie, i nie uprawnia do zwrotu środków ani kredytu.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Jak długo płatna publikacja pozostaje aktywna i jakie skutki wywołuje jej usunięcie?"
+        }
+      ],
+      "title": "Tryby interaktywnych płócien i uczestnictwo"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro odblokowuje statystyki analityczne w czasie rzeczywistym dla każdej publikacji (wyświetlenia po najechaniu kursorem, kliknięcia i przekierowania) wraz z eksportem raportów PDF; umożliwia edycję po publikacji dozwolonych metadanych w widocznych publikacjach; zwiększa pojemność publikacji tekstowych powiązanych ze współrzędnymi z 500 do 2 500 znaków; oraz podnosi limit w otwartych przestrzeniach współpracy w czasie rzeczywistym do 15 pikseli na partię z odnowieniem co 15 sekund. Oferowany jest jako subskrypcja cykliczna miesięczna ($9.99 USD/miesiąc) lub roczna ($7.99 USD/miesiąc rozliczane jednorazowo w kwocie $95.88 USD/rok), a także jako jednorazowe przepustki na 1 miesiąc ($9.99 USD), 6 miesięcy ($49.99 USD) lub 12 miesięcy ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Jakie funkcje obejmuje SpriteBoard Pro i jakie plany są dostępne?"
+        },
+        {
+          "answer": "Wszelkie opłaty za nabycie przestrzeni na płótnie, subskrypcje cykliczne oraz przepustki Pro są przetwarzane wyłącznie w dolarach amerykańskich (USD) za pośrednictwem Stripe. SpriteBoard nigdy nie otrzymuje ani nie przechowuje na swoich serwerach pełnych numerów kart ani kodów CVV. W przypadku niepowodzenia cyklicznego obciążenia odnowieniowego subskrypcji system wysyła automatyczne transakcyjne powiadomienie e-mail z prośbą o aktualizację metody płatności.",
+          "id": "payment-methods-and-currency",
+          "question": "W jakiej walucie i przez jaką bramkę płatniczą przetwarzane są płatności?"
+        },
+        {
+          "answer": "Automatyczne odnawianie subskrypcji miesięcznej lub rocznej można anulować w dowolnym momencie w sekcji Ustawienia → Płatności i rozliczenia. Anulowanie wstrzymuje przyszłe okresowe obciążenia przy zachowaniu aktywnych korzyści Pro do daty zakończenia już opłaconego okresu, bez proporcjonalnych zwrotów. Jednorazowe przepustki czasowe na 1, 6 lub 12 miesięcy wygasają automatycznie po upływie zamówionego okresu.",
+          "id": "cancel-pro-renewal",
+          "question": "Jak zarządza się anulowaniem automatycznego odnawiania SpriteBoard Pro?"
+        },
+        {
+          "answer": "Po potwierdzeniu transakcji płatniczej Platforma wysyła potwierdzenie transakcyjne na zarejestrowany adres e-mail. Ponadto Posiadacz konta może w każdej chwili sprawdzić pełną historię transakcji oraz wewnętrzne faktury (format INV-YYYY-NNNNNN) w sekcji Ustawienia → Historia zakupów.",
+          "id": "receipts-and-history",
+          "question": "Gdzie można sprawdzić potwierdzenia płatności i historię rozliczeń?"
+        }
+      ],
+      "title": "SpriteBoard Pro, rozliczenia i płatności"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Każdy przesłany plik oraz zestaw metadanych przechodzi sanityzację binarną przed zapisaniem w Cloudflare R2, weryfikację na lokalnych listach blokad oraz zautomatyzowaną ocenę za pomocą modeli sztucznej inteligencji (Google Gemini), zarówno przy publikacji, jak i przy edycji. Jeżeli publikacja narusza Regulamin lub zostanie objęta sankcją administracyjną, może zostać ukryta przed widokiem publicznym — z zachowaniem technicznej rezerwacji współrzędnych, gdy ma to zastosowanie — mieć zablokowaną edycję oraz wywołać powiadomienie e-mail do Posiadacza konta ze wskazaniem przyczyny.",
+          "id": "how-moderation-works",
+          "question": "Jak działa system moderacji i jakie konsekwencje wynikają z ukrycia publikacji?"
+        },
+        {
+          "answer": "Publikacje w włączonych trybach obsługują reakcje lub głosowania uwierzytelnionych Użytkowników (jeden aktywny głos na konto i publikację), a także zgłoszenia treści przesyłane przez Użytkowników lub odwiedzających w odniesieniu do materiałów rzekomo naruszających zasady. Zgłoszenia są rozpatrywane przez zespół administracyjny, a wykorzystywanie wielu kont lub automatyzacji do manipulowania głosowaniami bądź przesyłania zgłoszeń w złej wierze jest surowo zabronione.",
+          "id": "community-reports-and-votes",
+          "question": "Jak działają głosowania społecznościowe i zgłoszenia treści?"
+        },
+        {
+          "answer": "W celu ochrony stabilności Platformy przed powtarzającymi się zgłoszeniami odrzuconymi przez moderację (3 lub więcej odrzuceń) albo nagromadzeniem porzuconych procesów płatności (4 lub więcej prób) w oknie trzydziestu (30) minut, system nakłada stopniowe tymczasowe blokady czasowe (cooldown) w przedziale od 15 do 60 minut przed dopuszczeniem kolejnych prób.",
+          "id": "upload-cooldowns",
+          "question": "Z jakich przyczyn może zostać nałożona zapobiegawcza blokada czasowa przy próbie publikacji?"
+        },
+        {
+          "answer": "Ponieważ stanowią one treści cyfrowe oraz usługi wykonywane natychmiastowo, po potwierdzeniu zakupów na płótnach lub aktywacji subskrypcji bądź przepustek Pro nie dokonuje się zwrotów. Jedynymi wyjątkami są automatyczne zwroty techniczne w Stripe w przypadku współbieżnego nałożenia współrzędnych (PIXEL_OVERLAP_REFUNDED) lub zamknięcia płótna w trakcie płatności (CANVAS_CLOSED_REFUNDED), zweryfikowane podwójne obciążenia oraz niezbywalne ustawowe prawa konsumentów wynikające z przepisów bezwzględnie obowiązujących (takich jak UE/EOG, Zjednoczone Królestwo czy Brazylia).",
+          "id": "refund-policy-summary",
+          "question": "W jakich konkretnych okolicznościach przysługuje zwrot środków?"
+        },
+        {
+          "answer": "Po otrzymaniu ze Stripe oficjalnego powiadomienia o sporze bankowym (charge.dispute.created) powiązane publikacje zostają natychmiast ukryte, a powiązane korzyści Pro zostają zapobiegawczo zawieszone. Jeżeli rozstrzygnięcie bankowe jest niekorzystne dla Platformy, przydzielone współrzędne zostają trwale cofnięte, powiązane pliki w Cloudflare R2 zostają usunięte, gdy ma to zastosowanie, a konto dopuszczające się naruszenia może zostać trwale zawieszone.",
+          "id": "chargebacks-and-disputes",
+          "question": "Jakie środki techniczne są uruchamiane w razie obciążenia zwrotnego lub sporu bankowego?"
+        }
+      ],
+      "title": "Moderacja, integralność społeczności, zwroty i spory"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Logowanie może odbywać się za pomocą adresu e-mail z hasłem chronionym algorytmem bcrypt lub poprzez Google OAuth 2.0. W sekcji Ustawienia → Bezpieczeństwo można włączyć uwierzytelnianie dwuskładnikowe (2FA TOTP zgodne ze standardem RFC 6238) z jednorazowymi kodami zapasowymi. Krytyczne formularze integrują Cloudflare Turnstile, a sesje opierają się na plikach cookie HttpOnly podpisanych algorytmem HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Jakie mechanizmy uwierzytelniania i ochrony konta wdraża SpriteBoard?"
+        },
+        {
+          "answer": "Jedna sesja przeglądarki umożliwia jednoczesne powiązanie maksymalnie trzech (3) aktywnych kont w celu przełączania się między nimi z menu użytkownika. Jednakże wykorzystywanie wielu kont do omijania limitów, liczników odnawiania w czasie rzeczywistym, ograniczeń moderacyjnych lub integralności głosowań jest surowo zabronione.",
+          "id": "multi-account-limit",
+          "question": "Jaki jest limit kont powiązanych jednocześnie w jednej przeglądarce?"
+        },
+        {
+          "answer": "Zarówno awatary profilowe (PNG, JPEG lub WEBP do 2 MB), jak i zasoby graficzne na płótna (PNG lub SVG do 5 MB) są przechowywane wyłącznie w Cloudflare R2 po przejściu weryfikacji sygnatur binarnych (magic bytes) oraz sanityzacji chroniącej przed złośliwym kodem, bez zapisywania plików przesłanych przez użytkowników na lokalnym dysku serwera.",
+          "id": "file-storage-location",
+          "question": "Gdzie i pod jakimi zabezpieczeniami przechowywane są przesłane obrazy i awatary?"
+        },
+        {
+          "answer": "Posiadacz konta może aktualizować dane profilu, zmienić adres e-mail, pobierać raporty PDF swoich publikacji lub dokonać trwałego usunięcia konta w sekcji Ustawienia → Konto, a także realizować prawa dostępu, sprostowania, usunięcia, sprzeciwu i ograniczenia określone w Polityce prywatności.",
+          "id": "privacy-rights-requests",
+          "question": "W jaki sposób Posiadacz konta może aktualizować, eksportować lub żądać usunięcia swoich danych osobowych?"
+        }
+      ],
+      "title": "Konto, przechowywanie i ochrona danych"
+    }
+  ],
+  "lastUpdated": "5 grudnia 2026 r.",
+  "sections": [],
+  "subtitle": "Formalne kompendium informacyjne obejmujące działanie trzech trybów interaktywnych płócien, nabywanie przestrzeni i SpriteBoard Pro, zautomatyzowaną moderację, płatności oraz bezpieczeństwo techniczne.",
+  "summary": "",
+  "title": "Najczęściej Zadawane Pytania",
+  "version": "v3.0 · Obowiązujące"
+}

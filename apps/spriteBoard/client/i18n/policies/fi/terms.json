@@ -1,0 +1,173 @@
+{
+  "badge": "Sopimuskehys",
+  "effectiveDate": "5. joulukuuta 2026",
+  "lastUpdated": "5. joulukuuta 2026",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "Nämä Palvelun käyttöehdot (jäljempänä \"Ehdot\") sääntelevät pääsyä, rekisteröitymistä, selaamista, vuorovaikutteista osallistumista, sisällön julkaisemista sekä digitaalisten toimintojen hankintaa SpriteBoard-verkkoalustalla (jäljempänä \"Alusta\").",
+        "SpriteBoard tarjoaa Käyttäjille vuorovaikutteisia digitaalisia tiloja, jotka on jäsennelty eri maksuttomiin ja maksullisiin toimintamuotoihin — jotka on kunkin piirtoalustan määrityksen mukaisesti suunniteltu erillisten grafiikoiden julkaisemiseen, koordinaatteihin sidottujen tekstijulkaisujen lähettämiseen tai avoimeen reaaliaikaiseen pikseliyhteistyöhön — täydennettyinä yhteisöllisen vuorovaikutuksen työkaluilla (kuten reaktioilla, äänestyksillä ja sisällön ilmiannoilla) sekä valinnaisella pääsyllä edistyneisiin ominaisuuksiin SpriteBoard Pro -jäsenyyden tai määräaikaisten passien kautta.",
+        "Alustan jatkuva käyttö tai käyttäminen merkitsee näiden Ehtojen sekä voimassa olevien Tietosuojakäytännön, Evästekäytännön, Turvallisuuskäytännön ja Palautuskäytännön lukemista, ymmärtämistä ja täysimääräistä hyväksymistä. SpriteBoard pidättää toimivallan ottaa käyttöön, muuttaa, keskeyttää tai lakkauttaa piirtoalustojen toimintamuotoja, ominaisuuksia tai teknisiä parametreja aina, kun se on tarpeen palvelun vakauden, turvallisuuden tai toiminnallisen kehityksen turvaamiseksi."
+      ],
+      "title": "1. Kohde, Soveltamisala ja Hyväksyminen"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Oikeustoimikelpoisuus: ainoastaan lainkäyttöalueensa sovellettavan lainsäädännön mukaan täysi-ikäiset luonnolliset henkilöt sekä oikeushenkilöiden asianmukaisesti valtuutetut edustajat voivat luoda tilejä, osallistua todentamista edellyttäviin tiloihin tai suorittaa maksuja.",
+        "Pääsy- ja todentamismenetelmät: rekisteröityminen ja kirjautuminen tapahtuvat vahvistetulla sähköpostiosoitteella ja salasanalla tai Google OAuth 2.0 -liitetyn todentamisen kautta, ja käytettävissä on valinnainen tuki kaksivaiheiselle tunnistautumiselle (2FA), joka perustuu TOTP-koodeihin (RFC 6238) sekä kertakäyttöisiin varapalautuskoodeihin.",
+        "Usean tilin istunto ja kiertämiskielto: selain tukee enintään kolmen (3) aktiivisen tilin samanaikaista liittämistä niiden välillä vaihtamiseksi; useiden tilien luominen tai käyttäminen kiintiöiden, latausajastimien, tilapäisten estoaikojen, moderointirajoitusten, äänestyseheyden tai voimassa olevien tilien jäädytysten kiertämiseksi on kuitenkin ehdottomasti kielletty.",
+        "Tunnistetietojen säilyttäminen: Tilinhaltija kantaa yksinomaisen vastuun salasanansa, 2FA-todennuslaitteidensa ja palautuskoodiensa huolellisesta säilyttämisestä sekä kaikesta istunnostaan käsin suoritetusta toiminnasta.",
+        "Keskeyttäminen tai päättäminen: SpriteBoard voi rajoittaa, keskeyttää tai päättää tilejä näiden Ehtojen rikkomisen, teknisen väärinkäytön, petoksen, vilpillisten pankkikiistojen tai oikeudellisten taikka turvallisuusriskien johdosta."
+      ],
+      "paragraphs": [
+        "Aktiivisen ja vahvistetun Alustatilin ylläpitäminen on pakollista sisällön julkaisemiseksi, todentamista vaativiin vuorovaikutteisiin tiloihin osallistumiseksi, äänestämiseksi, maksullisten tilojen hankkimiseksi tai SpriteBoard Pro -suunnitelmien tilaamiseksi."
+      ],
+      "title": "2. Rekisteröityminen, Käyttäjätilit ja Pääsyturvallisuus"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "Maksullisissa toimintamuodoissa maksutapahtuman (checkout) aikana luotu väliaikainen varaus pysyy voimassa kymmenen (10) minuuttia; mikäli maksua ei vahvisteta kyseisen määräajan kuluessa tai toinen osallistuja vahvistaa jonkin valituista koordinaateista sitä ennen, maksutapahtuma peruutetaan tai hyvitetään automaattisesti, jos veloitus on jo käsitelty. Avoimissa reaaliaikaisissa yhteistyötiloissa synkronointi toimii puolestaan kohtuullisen parhaan pyrkimyksen (best-effort) teknisen periaatteen mukaisesti ilman takuuta yksittäisten vetojen pysyvyydestä tai muuttumattomuudesta.",
+        "title": "Samanaikainen Saatavuus ja Palvelun Digitaalinen Luonne",
+        "tone": "info"
+      },
+      "items": [
+        "Erilliset grafiikkatilat (maksullinen toimintamuoto): kun piirtoalusta mahdollistaa graafisten aineistojen julkaisemisen PNG- tai SVG-muodossa (enintään 5 MB tiedostokooltaan ja enintään 100 000 varattua pikseliä sijoitusta kohden), varustettuna valinnaisella otsikolla tai iskulauseella sekä kelvollisella HTTP/HTTPS-kohdeosoitteella, maksu lasketaan kyseiselle piirtoalustalle määritetyn pikselikohtaisen hinnan mukaisesti noudattaen Stripen $0.50 USD vähimmäiskäsittelyveloitusta, ja tila varataan yksinomaan maksun vahvistuttua tilaan succeeded.",
+        "Koordinaatteihin sidotut tekstijulkaisut (maksullinen toimintamuoto): kun piirtoalusta mahdollistaa tekstiin tai viestiin yhdistettyjen yksittäisten koordinaattien hankkimisen (enintään 500 merkkiä vakiotileillä ja enintään 2 500 merkkiä SpriteBoard Pro -tilillä) sekä valinnaisten metatietojen liittämisen (tekijän nimi tai nimimerkki, anonymiteettivalinta tai maa- taikka aluetunnus), sovellettava maksu määräytyy kyseisen piirtoalustan mukaisesti (noudattaen Stripen $0.50 USD vähimmäiskäsittelyveloitusta), ja lähetettyyn sisältöön sovelletaan automatisoitua moderointia, yhteisön reaktioita tai äänestyksiä sekä ilmiantomekanismeja.",
+        "Avoimet reaaliaikaiset yhteistyötilat (maksuton / reaaliaikainen toimintamuoto): kun piirtoalusta sallii reaaliaikaisen yhteistyöosallistumisen todennetun WebSocket-yhteyden kautta käyttäen HMAC-SHA256-allekirjoitettuja lyhytikäisiä tunnisteita (voimassa 2 tuntia), Käyttäjän osallistumista säätelevät määritetty väripaletti (2–32 väriä), tilikohtaiset kiintiöt sekä palvelimen pakottamat latausvälit (vakiotilit: enintään 5 pikseliä erää kohden ja 1 lataus 45 sekunnin välein; SpriteBoard Pro: enintään 15 pikseliä erää kohden ja 1 lataus 15 sekunnin välein). Näihin tiloihin tehdyt lisäykset eivät ole yksinoikeudellisia, eivät perusta omistusoikeutta tai pysyvyystakuuta, ja muut osallistujat tai ylläpito voivat korvata, muokata tai tyhjentää ne milloin tahansa.",
+        "Piirtoalustojen hallinta ja elinkaari: Alustan hallinto voi milloin tahansa sulkea, jäädyttää, nollata, arkistoida tai poistaa käytöstä minkä tahansa piirtoalustan uusien lisäysten tai hankintojen osalta. Suljetut piirtoalustat eivät ota vastaan uusia sijoituksia tai muokkauksia, kun taas olemassa olevat kelvolliset maksulliset sijoitukset pysyvät esillä niin kauan kuin piirtoalusta pysyy aktiivisena, jollei moderoinnista, teknisestä ylläpidosta tai lainsäädännön noudattamisesta muuta johdu.",
+        "Vapaaehtoinen poistaminen: niissä toimintamuodoissa, jotka tukevat hallintaa osiossa \"Omat julkaisut\", Käyttäjä voi poistaa omat maksulliset julkaisunsa; tämä toimenpide on peruuttamaton, vapauttaa varatut koordinaatit välittömästi, poistaa asiaankuuluvat tiedostot Cloudflare R2 -tallennuksesta soveltuvin osin eikä oikeuta hyvitykseen tai maksuhyvitteeseen."
+      ],
+      "paragraphs": [
+        "SpriteBoard ylläpitää vuorovaikutteisia digitaalisia tiloja, joilla on erilliset tekniset säännöt, pääsymallit, pysyvyysominaisuudet ja osallistumismekaniikat niiden parametrien mukaisesti, jotka näytetään Käyttäjälle kunkin piirtoalustan käyttöliittymässä ennen vuorovaikutusta tai maksun vahvistamista."
+      ],
+      "title": "3. Vuorovaikutteiset Piirtoalustamuodot, Julkaisut ja Osallistuminen"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Toistuvat suunnitelmat: kuukausitilaus hintaan $9.99 USD kuukaudessa tai vuositilaus, joka vastaa $7.99 USD kuukaudessa ja laskutetaan vuosittain yhdellä $95.88 USD veloituksella.",
+        "Kertamaksulliset määräaikaiset passit: määräaikainen pääsy ilman automaattista uusimista 1 kuukaudeksi ($9.99 USD), 6 kuukaudeksi ($49.99 USD) tai 12 kuukaudeksi ($89.99 USD).",
+        "Alustan sisältämät ominaisuudet: pääsy edistyneisiin reaaliaikaisiin analytiikkamittareihin (hiiren kohdistusnäyttökerrat, napsautukset ja uudelleenohjaukset) sekä analyyttisten raporttien vientiin PDF-muodossa; sallittujen metatietojen jälkikäteinen muokkaus (otsikko, kohde-URL, viesti tai tekijätieto näkyvissä julkaisuissa); laajennettu kapasiteetti koordinaatteihin sidotuille tekstijulkaisuille (enintään 2 500 merkkiä verrattuna vakiotilien 500 merkkiin); sekä laajennettu eräkapasiteetti nopeutetulla latauksella reaaliaikaisissa yhteistyötiloissa (enintään 15 pikseliä 15 sekunnin välein verrattuna vakiotilien 5 pikseliin 45 sekunnin välein).",
+        "Jatkuvuus, peruuttaminen ja mukautukset: Pro-edut pysyvät voimassa yksinomaan jäsenyyden voimassaoloajan. Toistuvat tilaukset voidaan peruuttaa milloin tahansa polusta Asetukset → Laskutus säilyttäen pääsyn maksetun kauden loppuun saakka, ja SpriteBoard voi mukauttaa tulevia hintoja tai ominaisuuksia kohtuullisella ennakkoilmoituksella."
+      ],
+      "paragraphs": [
+        "SpriteBoard Pro on valinnainen maksullinen jäsenyys, joka käsitellään Stripen kautta Yhdysvaltain dollareissa (USD)."
+      ],
+      "table": {
+        "headers": [
+          "SpriteBoard Pro -suunnitelma",
+          "Laskutustyyppi",
+          "Summa (USD)",
+          "Uusiminen"
+        ],
+        "rows": [
+          [
+            "Pro Kuukausittainen",
+            "Toistuva tilaus",
+            "$9.99 / kuukausi",
+            "Automaattinen kuukausittain"
+          ],
+          [
+            "Pro Vuosittainen",
+            "Toistuva tilaus",
+            "$95.88 / vuosi ($7.99/kk)",
+            "Automaattinen vuosittain"
+          ],
+          [
+            "1 kuukauden passi",
+            "Kertamaksu",
+            "$9.99",
+            "Ei automaattista uusimista"
+          ],
+          [
+            "6 kuukauden passi",
+            "Kertamaksu",
+            "$49.99",
+            "Ei automaattista uusimista"
+          ],
+          [
+            "12 kuukauden passi",
+            "Kertamaksu",
+            "$89.99",
+            "Ei automaattista uusimista"
+          ]
+        ]
+      },
+      "title": "4. SpriteBoard Pro -tilaus ja Passit"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Ehdottomasti kielletty sisältö: seksuaalisesti eksplisiittisen tai pornografisen materiaalin, lasten seksuaalisen hyväksikäytön tai riiston materiaalin (CSAM), vihapuheen, häirinnän, doxxauksen, väkivallan tai ääriliikkeiden symboliikan edistämisen, laittomien huumeiden tai itsetuhoisuuden edistämisen, petosten, tietojenkalastelulinkkien, haittaohjelmien, upotettujen skriptien, identiteettivarkauksien taikka kolmansien osapuolten tavaramerkkien, tekijänoikeuksien tai yksityisyydensuojan loukkausten julkaiseminen, lataaminen tai välittäminen — joko grafiikan, pikselivetojen, tekstin, otsikoiden, tekijätietojen tai linkkien kautta — on ehdottomasti kielletty.",
+        "Automaation ja teknisen väärinkäytön kielto: bottien, skriptien, makrojen, automatisoitujen pikselinsijoitusasiakkaiden, laajamittaisen tiedonkeruun (scraping), WebSocket-yhteyksien kuormitustulvan, palvelunestohyökkäysten tai takaisinmallinnuksen käyttäminen kiintiöiden, latausajastimien, pyyntörajoitusten (rate limits), Cloudflare Turnstile -tarkistusten tai turvakontrollien ohittamiseksi on kielletty.",
+        "Yhteisön eheys: äänestysten tai reaktioiden manipulointi, pahantahtoisten tai vilpillisten ilmiantojen lähettäminen, luonnollisten henkilöiden tai brändien tekeytyminen taikka koordinoidun vandalismin järjestäminen tilojen turmelemiseksi tai kielletyn sisällön esittämiseksi on kielletty.",
+        "Rajoitusten tai seuraamusten kiertäminen: useiden tilien, välityspalvelinten tai teknisten tunnisteiden luominen tai kierrättäminen estoaikojen, kiintiöiden, liikennerajojen tai voimassa olevien hallinnollisten jäädytysten kiertämiseksi on kielletty."
+      ],
+      "paragraphs": [
+        "Teknisen vakauden, toiminnallisen tasapuolisuuden sekä yhteisön ja vierailijoiden oikeudellisen turvallisuuden takaamiseksi Käyttäjän tulee käyttää Alustaa lainmukaisesti, huolellisesti ja vilpittömässä mielessä."
+      ],
+      "title": "5. Käyttäytymissäännöt, Tekninen Eheys ja Kielletty Käyttö"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "Käyttäjä kantaa täyden ja yksinomaisen oikeudellisen vastuun julkaisemistaan tai välittämistään graafisista aineistoista, pikseleistä, teksteistä, tekijätiedoista ja ulkoisista linkeistä. SpriteBoard voi piilottaa, tyhjentää tai poistaa pysyvästi minkä tahansa sääntöjenvastaisen sisällön taikka noudattaa toimivaltaisten viranomaisten määräyksiä ilman velvollisuutta myöntää hyvitystä.",
+        "title": "Moderointitoimivalta ja Hyvityksen Poissulkeminen Rikkomustapauksissa",
+        "tone": "warning"
+      },
+      "items": [
+        "Latausta edeltävä puhdistus ja eristäminen Cloudflare R2 -tallennukseen: jokainen lähetetty graafinen tiedosto käy läpi tiukan binääritunnisteen tarkistuksen (magic bytes) sekä puhdistuksen suoritettavia hyötykuormia tai haitallisia skriptejä vastaan ennen tallentamista Cloudflare R2 -palveluun.",
+        "Automatisoitu tarkastus: kuvat, rasteroidut grafiikat, tekstit, viestit, otsikot, tekijänimet ja kohde-URL-osoitteet arvioidaan paikallisten estolistojen sekä automatisoitujen tekoälymallien (mukaan lukien Google Gemini) avulla sekä ensimmäisen julkaisun että myöhempien muokkausten yhteydessä.",
+        "Yhteisön ilmiannot ja hallinnolliset toimenpiteet: osallistujat voivat ilmiantaa väitetysti sääntöjenvastaista sisältöä; hallintatiimi voi piilottaa julkaisuja julkisesta näkymästä (säilyttäen teknisen koordinaattivarauksen soveltuvin osin), tyhjentää tai palauttaa pikseleitä tai alueita yhteistyötiloissa, poistaa sisältöä pysyvästi tai jäädyttää tilejä ilmoittaen asiasta Tilinhaltijalle sähköpostitse silloin kun se on asianmukaista.",
+        "Asteittaiset estoajat ja ennaltaehkäisevät rajoitukset: toistuvien moderoinnin hylkäysten (alkaen kolmesta hylkäyksestä) tai kertyneiden hylättyjen maksuvarausten (alkaen neljästä yrityksestä) ilmetessä kolmenkymmenen (30) minuutin aikaikkunassa, liiallisten pyyntömäärien tai automaatioon viittaavien merkkien johdosta Alusta soveltaa asteittaisia 15–60 minuutin väliaikaisia estoja, pyyntörajoituksia, reaaliaikaisten istuntojen katkaisua tai pysyvää tilin rajoitusta."
+      ],
+      "paragraphs": [
+        "SpriteBoard suorittaa jatkuvaa teknistä, automatisoitua ja hallinnollista valvontaa julkaistuille sisällöille ja Alustalla suoritetuille toimille:"
+      ],
+      "title": "6. Tekninen Validointi sekä Automatisoitu ja Hallinnollinen Moderointi"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Alustan omistusoikeus: SpriteBoardin tarjoamat lähdekoodi, reaaliaikaiset moottorit, käyttöliittymät, muotoilujärjestelmä, tavaramerkit, logot ja perusaineistot kuuluvat yksinomaan sen omistajalle tai lisenssinantajille.",
+        "Käyttäjän sisällön takuu ja lisenssi: Käyttäjä vakuuttaa ja takaa olevansa julkaisemiensa graafisten aineistojen, tekstien ja panosten laillinen omistaja tai lisenssinhaltija ja myöntää SpriteBoardille maailmanlaajuisen, ei-yksinomaisen, maksuttoman ja alilisensoitavan lisenssin isännöidä, käsitellä, rasteroida, välimuistiin tallentaa, esittää, lähettää reaaliaikaisesti, tuottaa esikatseluja, sisällyttää piirtoalustan kaappauksiin tai vientitiedostoihin sekä esitellä Alustaa toiminnallisissa tai markkinointitarkoituksissa niin kauan kuin sisältö pysyy julkaistuna tai arkistoituna.",
+        "Omistusoikeuden puuttuminen kollektiivisiin piirtoalustoihin: koordinaattien hankkiminen tai piirtoalustoihin osallistuminen antaa ainoastaan näiden Ehtojen mukaisen rajoitetun digitaalisen esitys- tai osallistumisoikeuden ilman omistusoikeutta taustalla olevaan piirtoalustaan, syntyvään kollektiiviseen teokseen, ohjelmistoon tai kolmansien osapuolten sisältöön.",
+        "Ulkoiset linkit: Käyttäjien upottamat URL-osoitteet ohjaavat edelleen niiden haltijan ja niihin siirtyvän vierailijan yksinomaisella vastuulla; SpriteBoard ei tue, valvo tai vastaa kolmansien osapuolten verkkosivustoista."
+      ],
+      "paragraphs": [
+        "Kumpikin osapuoli säilyttää täysimääräisesti itselleen laillisesti kuuluvat immateriaali- ja teollisoikeudet."
+      ],
+      "title": "7. Immateriaalioikeudet, Käyttölisenssi ja Ulkoiset Linkit"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Kaikki rahalliset veloitukset käsitellään Yhdysvaltain dollareissa (USD) Stripen kautta. Maksullisten tilojen hankintoihin missä tahansa käytössä olevassa toimintamuodossa sekä SpriteBoard Pro -tilauksiin tai -passeihin sovelletaan kokonaisuudessaan voimassa olevaa Palautus-, Peruutus- ja Takaisinveloituskäytäntöä.",
+        "Takaisinveloituksen (chargeback) tai pankkikiistan käynnistäminen vahvistetusta maksusta johtaa välittömään liittyvän julkaistun sisällön ennaltaehkäisevään piilottamiseen ja liitettyjen Pro-etujen keskeyttämiseen; mikäli kiista ratkaistaan Alustan tappioksi, varatut koordinaatit tai sijoitukset peruutetaan pysyvästi, niihin liittyvät tiedostot Cloudflare R2 -tallennuksessa poistetaan ja SpriteBoard voi jäädyttää tilin pysyvästi kiistamekanismin väärinkäytön perusteella.",
+        "Käyttäjä vastaa kaikista sovellettavista veroista, pankkipalkkioista tai valuutanvaihtokuluista, joita hänen korttinsa tai maksutapansa myöntänyt rahoituslaitos perii."
+      ],
+      "title": "8. Maksut, Laskutus, Palautukset ja Pankkikiistat"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Palvelun saatavuus: Alusta tarjotaan \"sellaisena kuin se on\" ja \"sellaisena kuin se on saatavilla\"; vaikka mahdollisimman korkeaa toiminnallista jatkuvuutta tavoitellaan, SpriteBoard ei takaa keskeytymätöntä tai virheetöntä toimintaa, ja huoltoikkunoita, päivityksiä, liikennepiikkejä tai kolmansien osapuolten pilvi-, verkko- tai maksunkäsittelypalveluntarjoajista johtuvia katkoksia voi esiintyä.",
+        "Vastuunrajoitus: sovellettavan lain sallimassa enimmäislaajuudessa SpriteBoard ei vastaa välillisistä tai seurannaisvahingoista, saamatta jääneestä voitosta, liikenteen tai tietojen menetyksestä, kolmansien osapuolten suorittamasta pikselien päällekirjoittamisesta avoimissa yhteistyötiloissa tai vahingoista, jotka aiheutuvat muiden Käyttäjien julkaisemasta sisällöstä tai ulkoisista sivustoista; kaikissa tapauksissa SpriteBoardin yhteenlaskettu enimmäisvastuu rajoittuu siihen kokonaissummaan, jonka Käyttäjä on tosiasiallisesti maksanut SpriteBoardille vaatimuksen perusteena olevaa tapahtumaa edeltäneiden kahdentoista (12) kuukauden aikana.",
+        "Vastuuvapautus (Indemniteetti): Käyttäjä sitoutuu suojaamaan SpriteBoardia ja pitämään sen vahingoittumattomana kolmansien osapuolten vaatimuksilta, vahingonkorvauksilta, hallinnollisilta seuraamuksilta tai oikeudenkäyntikuluilta, jotka johtuvat Käyttäjän julkaisemasta sisällöstä, kolmansien osapuolten oikeuksien loukkauksesta tai näiden Ehtojen rikkomisesta.",
+        "Muutokset: SpriteBoard voi päivittää näitä Ehtoja julkaisemalla tarkistetun version päivityspäivämäärineen tällä sivulla; palvelun jatkuva käyttö tällaisen julkaisemisen jälkeen merkitsee muutosten hyväksymistä.",
+        "Erotettavuus ja ensisijainen kieli: mikäli jokin määräys todetaan pätemättömäksi tai täytäntöönpanokelvottomaksi, näiden Ehtojen muut osat pysyvät täysin voimassa; käännökset tarjotaan Käyttäjän avuksi, ja tulkintaerimielisyyksien ilmetessä espanjankielinen versio on ensisijainen pakottavan sovellettavan lain sallimissa rajoissa."
+      ],
+      "paragraphs": [
+        "Mikään näissä Ehdoissa ei sulje pois tai rajoita luopumattomia lakisääteisiä oikeuksia, jotka kuuluvat Käyttäjälle kuluttajan asemassa hänen lainkäyttöalueensa pakottavan lainsäädännön nojalla."
+      ],
+      "title": "9. Saatavuus, Korvausvastuu, Vastuunrajoitus ja Muutokset"
+    }
+  ],
+  "subtitle": "Yleiset sopimusehdot, jotka sääntelevät pääsyä SpriteBoardiin, osallistumista sen kolmeen vuorovaikutteiseen piirtoalustamuotoon, digitaalisia hankintoja, SpriteBoard Pro -jäsenyyttä sekä Alustan teknistä suojaamista.",
+  "summary": "Rekisteröitymällä, osallistumalla vuorovaikutteisiin piirtoalustoihin, julkaisemalla sisältöä tai suorittamalla maksun SpriteBoardissa Käyttäjä hyväksyy tässä asiakirjassa vahvistetut tekniset ehdot, reilun käytön säännöt, automatisoidut ja hallinnolliset moderointikontrollit, Stripen kautta tapahtuvan maksujen käsittelyn sekä immateriaalioikeusmääräykset.",
+  "title": "Palvelun Käyttöehdot",
+  "version": "v3.0 · Voimassa"
+}

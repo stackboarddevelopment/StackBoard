@@ -1,0 +1,128 @@
+{
+  "badge": "Datuen Babesa",
+  "effectiveDate": "2026ko abenduaren 5a",
+  "lastUpdated": "2026ko abenduaren 5a",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "Pribatutasun Politika honek modu gardenean deskribatzen du nola biltzen, erabiltzen, gordetzen eta babesten dituen SpriteBoard-ek Erabiltzailea web-aplikaziora sartzen denean, kontu bat sortzen duenean, denbora errealeko espazio kolaboratiboetan parte hartzen duenean, koordenatuei lotutako pieza grafikoak edo testu-edukiak argitaratzen dituenean edo SpriteBoard Pro kontratatzen duenean tratatutako datu pertsonalak.",
+        "Informazioaren tratamendua datuak minimizatzeko, konfidentzialtasunerako, diseinutik segurtasun teknikorako eta dokumentu honetan zehaztutako helburu legitimoetara soilik mugatzeko printzipio zorrotzek arautzen dute."
+      ],
+      "title": "1. Irismena eta Tratamendu-printzipioak"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Identifikazio- eta kontu-profileko datuak: erabiltzaile-izena, posta elektronikoko helbidea, posta egiaztapen-egoera, interfaze-lehentasunak (hizkuntza, gai bisuala, kontraste handia, mugimendu-murrizketa eta alerta zabalduak) eta Cloudflare R2-n gordetako edo profil bidez esleitutako avatarraren URLa.",
+        "Kredentzialak eta segurtasun-kontrolak: pasahitza bcrypt bidez sortutako hash kriptografiko gisa soilik gordea, bi urratseko autentifikazioko (2FA TOTP) sekretua, erabilera bakarreko babes-kodeen hash-ak eta, Google OAuth 2.0 erabiltzen denean, Google kontuaren identifikatzaile federatua.",
+        "Fakturazio- eta transakzio-datuak: Stripe-ko bezero-identifikatzailea, harpidetza-identifikatzailea, PaymentIntent, ordainketa- edo gatazka-egoera, moneta (USD), zenbatekoak eta barneko erosketa- edo faktura-egiaztagiriak. SpriteBoard-ek ez ditu inoiz txartel-zenbaki osoak edo CVV kodeak jasotzen edo gordetzen.",
+        "Argitalpen- eta mihise-jarduerako datuak: Cloudflare R2-n sanitizatutako PNG/SVG fitxategi grafikoak, eskuratutako koordenatuak eta pixelak, izenburuak edo leloak, koordenatuei lotutako testuak edo mezuak, aukerako metadatuak (egiletza-izena, anonimotasun-lehentasuna, herrialde- edo eskualde-kodea eta helmuga-URLa), denbora errealeko espazio kolaboratiboetako pixel-ekarpenak, moderazio-egoera eta ikustaldien (hover), kliken eta birbideratzeen metrika agregatuak.",
+        "Komunitate-interakzioko datuak: argitalpenen gainean egindako bozketen edo erreakzioen erregistroak eta autentifikatutako erabiltzaileek edo bisitariek aurkeztutako eduki-salaketak (salatzailearen kontu-identifikatzailea edo IP helbidearen SHA-256 hash-a, arrazoia eta xehetasunak barne).",
+        "Sare-, moderazio- eta ikuskaritza-erregistro teknikoak: konexioko IP helbidea (eta haren SHA-256 hash-a Redis-eko moderazio- eta tasa-mugaketako kontagailu banatuetan), erabiltzaile-agentea (User-Agent), HTTP trazak, SHA-256 hash-ak eta moderazio automatizatuko irizpenak, baita ekintza kritikoen aurreko administrazio-ikuskaritzako erregistroak ere."
+      ],
+      "paragraphs": [
+        "SpriteBoard-ek Plataformaren modalitate guztiak modu seguru eta egiaztagarrian ustiatzeko guztiz beharrezkoa den informazioa soilik biltzen du:"
+      ],
+      "title": "2. Tratamenduaren Xede diren Datu-kategoriak"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Zerbitzu-kontratua gauzatzea: kontua sortzea eta kudeatzea, autentifikazioa, kontu anitzeko lotura (gehienez 3 kontu aktibo saioan), ordainpeko modalitateetako erosketak prozesatzea, denbora errealeko saio kolaboratiboak gaitzea, SpriteBoard Pro aktibatzea eta mihiseetan argitalpenak erakustea.",
+        "Segurtasuna, iruzurraren prebentzioa eta moderazioa (interes legitimoa): Cloudflare Turnstile bidezko bot-en aurkako egiaztapena, malware-aren edo script maltzurren aurkako fitxategien sanitizazio bitarra, WebSocket-en kuotak aplikatzea eta eskaeren mugaketa banatua (rate limiting), legez kanpoko edukiaren ebaluazio automatizatua eta banku-gatazken kudeaketa.",
+        "Legezko eta zerga-betebeharrak betetzea: transakzio-egiaztagiriak, barne-fakturak, itzulketa- edo kontrakargu-erregistroak gordetzea eta agintari eskudunen errekerimendu legitimoei erantzutea.",
+        "Nahitaezko transakzio-komunikazioak: egiaztapen-kodeak, pasahitza berrezartzeko estekak, posta aldatzeko baimenak, erosketa-ordainagiriak, Pro berritzeetako hutsegiteen jakinarazpenak eta moderazio-neurriei buruzko abisuak bidaltzea."
+      ],
+      "paragraphs": [
+        "SpriteBoard-ek ez ditu datu pertsonalak hirugarrenei merkaturatzen edo saltzen, eta ez du portaera-jarraipeneko publizitate-profilik sortzen."
+      ],
+      "title": "3. Tratamenduaren Helburuak eta Oinarri Juridikoak"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "Erabilgarritasun operatiboa, segurtasun kriptografikoa eta ordainketen prozesamendua bermatzeko, SpriteBoard-ek ezinbesteko datuak soilik partekatzen ditu tratamendu-arduradun edo pasabide espezializatu gisa jarduten duten honako hornitzaile teknologiko hauekin:"
+      ],
+      "table": {
+        "headers": [
+          "Hornitzailea / Zerbitzua",
+          "Helburu espezifikoa",
+          "Tratatutako datuak"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Ordainketak, harpidetzak, txartelak, itzulketak prozesatzea eta gatazkak kudeatzea",
+            "Posta elektronikoko helbidea, erabiltzaile-izena, bezero-IDa, USD zenbatekoak eta aginduaren metadatuak"
+          ],
+          [
+            "Cloudflare R2",
+            "Avatarren, sanitizatutako pieza grafikoen eta zifratutako babeskopien ostatatze isolatua",
+            "Sanitizatutako irudiak (PNG, JPEG, WEBP, SVG) eta AES-256-GCM bidez zifratutako babeskopiak"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 eta Gemini API)",
+            "Aukerako saio-hasiera federatua eta grafikoen, testuen eta metadatuen moderazio automatizatua",
+            "OAuth-en baimendutako oinarrizko profila; irudi rasterizatua, testua, izenburua, egiletza eta URLa moderazioan"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Bot-en aurkako babesa autentifikazio-, erregistro- eta segurtasun-formularioetan",
+            "Erronka-tokena eta nabigatzailearen seinale teknikoak"
+          ],
+          [
+            "Transakziozko SMTP zerbitzua",
+            "Segurtasun-kodeak, ordainagiriak eta kontu-jakinarazpenak bidaltzea",
+            "Posta elektronikoko helbidea, erabiltzaile-izena eta abisuaren transakzio-edukia"
+          ]
+        ]
+      },
+      "title": "4. Hartzaileak eta Tratamendu-arduradunak"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Token eta saio iragankorrak: egiaztapen-kodeak (10 minutu), berrezartze-estekak, 2FA autentifikazio-tiketak, Google OAuth nonce-ak (15 minutu) eta WebSocket saio kolaboratiboko tokenak (2 ordu) automatikoki iraungitzen dira eta garbitu egiten dira.",
+        "Moderazio-epaien cacheak: SHA-256 hash-ak eta moderazio automatizatuko epaiak zazpi (7) egunez gordetzen dira cachean onartuak direnean eta hogeita hamar (30) egunez ukatuak direnean, gehiegizko saiakera errepikatuak eragozteko.",
+        "Utzitako checkout-ak eta zaharkitutako artefaktuak: checkout-eko aldi baterako erreserbek hamar (10) minutu irauten dute; hogeita hamar (30) minuturen buruan iraungitako zain dauden kokapenak eta hamabost (15) minuturen buruan ezeztatutakoak edo huts egindakoak aldizka garbitzen dira Cloudflare R2-n lotutako fitxategiak ezabatuz, eta zaharkitutako erregistroak behin betiko ezabatzen dira zazpi (7) egun igarotakoan.",
+        "Kontua behin betiko ezabatzea: Ezarpenak → Kontua ataletik behin betiko baja gauzatzean, identifikazio-datuak, lehentasunak, saio aktiboak eta Cloudflare R2-ko avatarrak behin betiko ezabatzen edo anonimizatzen dira, dagozkion legezko epeetan zerga- edo kontabilitate-legedi aplikagarriak eskatzen duen gutxieneko informazioa soilik gordez."
+      ],
+      "paragraphs": [
+        "SpriteBoard-ek deskribatutako helburuak eta legezko betebehar aplikagarriak betetzeko beharrezkoa den aldian soilik gordetzen ditu datu pertsonalak:"
+      ],
+      "title": "5. Kontserbazio-epeak eta Garbiketa Automatikoa"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "Ezarpenak → Kontua ataletik, Titularrak bere profila egunera dezake, bere posta elektronikoko helbidea alda dezake bi urratseko egiaztapenaren bidez, bere 2FA segurtasuna kudea dezake eta bere kontuaren behin betiko ezabatzea gauza dezake. Era berean, bere argitalpenen PDF analisi-txostena esporta dezake «Nire argitalpenak» ikuspegitik.",
+        "title": "Plataforman Bertan Zuzeneko Egikaritza",
+        "tone": "info"
+      },
+      "items": [
+        "Sarbidea eta eramangarritasuna: profilaren datuak, transakzioen eta fakturen historia osoa Ezarpenak → Erosketen historia atalean eta bere argitalpenen errendimendu-metrikak kontsultatzea.",
+        "Zuzenketa: erabiltzaile-izena, egiaztatutako posta, avatarra, lehentasunak eta ikusgai dauden argitalpenetan baimendutako metadatu editagarriak eguneratzea.",
+        "Ezabatzea: norberaren argitalpenak modu itzulezinean ezabatzea edo zerga-kontserbazioko legezko mugen barruan kontuaren behin betiko baja eskatzea.",
+        "Aurka egitea, mugatzea eta giza berrikuspena: interes legitimoan oinarritutako tratamenduen aurka egitea edo moderazio automatizatuko irizpenen inguruan administraziozko giza berrikuspena eskatzea.",
+        "Kontrol-agintaritzaren aurreko erreklamazioa: Europako Esparru Ekonomikoan edo datuak babesteko agintaritza duten jurisdikzioetan bizi den Titularrak uneoro gordetzen du agintaritza eskudunarengana jotzeko eskubidea."
+      ],
+      "paragraphs": [
+        "RGPD (Europar Batasuna), LFPDPPP (Mexiko), LGPD (Brasil) eta antzeko legedien moduko nazioarteko arau-esparruen arabera, Titularrak honako eskubide hauek erabili ahal izango ditu:"
+      ],
+      "title": "6. Titularraren Eskubideak bere Datu Pertsonalen gainean"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Stripe, Google eta Cloudflare bezalako hornitzaile teknologikoen azpiegitura banatua dela eta, zenbait datu tekniko edo transakzional Titularraren bizileku-herrialdetik kanpo prozesa daitezke kontratu-klausula estandarren, isolamendu-neurri teknikoen eta TLS/SSL bidezko zifratzearen babespean.",
+        "SpriteBoard ez dago zuzenduta beren jurisdikzioko araudiaren arabera kontratatzeko gaitasun legalik ez duten adingabeei, eta ez ditu nahita adingabeen datu pertsonalak biltzen haien legezko ordezkaritza dutenen baliozko baimenik gabe."
+      ],
+      "title": "7. Nazioarteko Transferentziak eta Adingabeen Babesa"
+    }
+  ],
+  "subtitle": "SpriteBoard-en tratatutako datu pertsonalen kategoriei, baimendutako arduradun teknologikoei, kontserbazio-epeei eta Titularraren eskubideen egikaritzari buruzko adierazpen instituzionala.",
+  "summary": "SpriteBoard-ek kontuak kudeatzeko, sanitizatutako fitxategiak Cloudflare R2-n balidatzeko eta ostatatzeko, denbora errealeko saioak ustiatzeko, legez kanpoko edukia moderatzeko eta Stripe bidez ordainketak prozesatzeko beharrezkoak diren datuak soilik tratatzen ditu, daturik saldu gabe eta publizitate-jarraitzailerik erabili gabe.",
+  "title": "Pribatutasun eta Datuen Babeserako Politika",
+  "version": "v3.0 · Indarrean"
+}

@@ -1,0 +1,126 @@
+{
+  "badge": "Helpcentrum",
+  "effectiveDate": "5 december 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard exploiteert afhankelijk van de configuratie van elk canvas drie onderscheiden modaliteiten voor interactieve ruimten: (1) betaalde specifieke grafische ruimten, waarin PNG- of SVG-bestanden op vrije coördinatengebieden worden gepubliceerd; (2) betaalde ruimten voor aan coördinaten gekoppelde tekstuele publicaties, waarin een afzonderlijke coördinaat wordt verworven samen met een bericht en optionele metadata; en (3) open collaboratieve ruimten in realtime, die kosteloze geauthenticeerde deelname per pixelbatch mogelijk maken met een instelbaar kleurenpalet en progressieve oplading per account.",
+          "id": "canvas-modalities-overview",
+          "question": "Welke interactieve canvasmodaliteiten biedt het SpriteBoard-platform?"
+        },
+        {
+          "answer": "Specifieke grafische ruimten accepteren PNG- of SVG-bestanden tot 5 MB en maximaal 100.000 bezette pixels per plaatsing, met een optionele titel of slogan en een HTTP/HTTPS-bestemmings-URL. Aan coördinaten gekoppelde tekstuele publicaties wijzen een afzonderlijke pixel toe met een bericht van maximaal 500 tekens bij standaardaccounts (of maximaal 2.500 tekens met SpriteBoard Pro) en optionele metadata inzake auteurschap, anonimiteit of land. In beide betaalde modaliteiten wordt het tarief berekend volgens het canvastarief in USD, onder voorbehoud van het door Stripe verwerkbare minimumbedrag van $0.50 USD.",
+          "id": "how-paid-spaces-work",
+          "question": "Hoe werken de betaalde modaliteiten en welke technische limieten zijn van toepassing?"
+        },
+        {
+          "answer": "Deelname aan open collaboratieve ruimten in realtime vereist een geauthenticeerde sessie en verloopt via een WebSocket-verbinding op basis van een kortstondig token ondertekend met HMAC-SHA256 (geldigheid 2 uur) en het voor het canvas ingestelde kleurenpalet (2 tot 32 kleuren). Standaardaccounts ontvangen tot 5 pixels per batch waarbij 1 eenheid elke 45 seconden wordt opgeladen, terwijl SpriteBoard Pro-accounts tot 15 pixels per batch ontvangen waarbij elke 15 seconden wordt opgeladen. Deze bijdragen zijn niet-exclusief en bieden geen garantie op bestendigheid.",
+          "id": "how-live-collaborative-works",
+          "question": "Hoe werken open collaboratieve ruimten in realtime en welke quota gelden er?"
+        },
+        {
+          "answer": "Bij het starten van het afrekenproces onder een betaalde modaliteit worden de geselecteerde coördinaten geblokkeerd onder een tijdelijke reservering van tien (10) minuten om gelijktijdige aankopen van dezelfde ruimte te voorkomen. Indien de betaling niet binnen dat tijdsbestek wordt bevestigd, vervalt de reservering en wissen geautomatiseerde opschoontaken openstaande plaatsingen na dertig (30) minuten — of na vijftien (15) minuten indien geannuleerd of mislukt — waarbij tevens bijbehorende tijdelijke bestanden in Cloudflare R2 worden verwijderd.",
+          "id": "temporary-reservation-checkout",
+          "question": "Wat gebeurt er met de geselecteerde coördinaten tijdens het betalingsproces?"
+        },
+        {
+          "answer": "Geldige betaalde publicaties blijven zichtbaar zolang het desbetreffende canvas actief blijft en de inhoud volledig voldoet aan de Servicevoorwaarden. Indien een canvas administratief wordt gesloten, aanvaardt het geen nieuwe plaatsingen of bewerkingen maar behoudt het bestaande geldige plaatsingen. Vanuit de sectie \"Mijn publicaties\" kan de Accounthouder zijn betaalde publicaties vrijwillig verwijderen; deze handeling is onomkeerbaar, geeft de bezette coördinaten vrij, verwijdert waar van toepassing bijbehorende bestanden in Cloudflare R2 en geeft geen recht op terugbetaling of tegoed.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Hoe lang blijft een betaalde publicatie actief en welke gevolgen heeft verwijdering?"
+        }
+      ],
+      "title": "Interactieve canvasmodaliteiten en deelname"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro ontgrendelt realtime analytische statistieken per publicatie (hover-weergaven, klikken en doorverwijzingen) met export van PDF-rapporten; maakt bewerking achteraf mogelijk van toegestane metadata op zichtbare publicaties; vergroot de capaciteit van aan coördinaten gekoppelde tekstuele publicaties van 500 naar 2.500 tekens; en verhoogt het quotum in open collaboratieve ruimten in realtime naar 15 pixels per batch met oplading elke 15 seconden. Het wordt aangeboden als een terugkerend maandelijks ($9.99 USD/maand) of jaarlijks ($7.99 USD/maand, gefactureerd als één enkele afschrijving van $95.88 USD/jaar) abonnement, dan wel als eenmalige passen voor 1 maand ($9.99 USD), 6 maanden ($49.99 USD) of 12 maanden ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Welke mogelijkheden zijn inbegrepen in SpriteBoard Pro en welke abonnementen zijn beschikbaar?"
+        },
+        {
+          "answer": "Alle kosten voor de verwerving van canvasruimte, terugkerende abonnementen en Pro-passen worden uitsluitend in Amerikaanse dollars (USD) verwerkt via Stripe. SpriteBoard ontvangt of bewaart nimmer volledige kaartnummers of CVV-codes op zijn servers. Indien een terugkerende abonnementsbetaling mislukt, verzendt het systeem een automatische transactionele e-mailmelding om de betaalmethode bij te werken.",
+          "id": "payment-methods-and-currency",
+          "question": "In welke valuta en via welke betaalgateway worden betalingen verwerkt?"
+        },
+        {
+          "answer": "De automatische verlenging van een maand- of jaarabonnement kan te allen tijde worden opgezegd via Instellingen → Facturering. Opzegging stopt toekomstige periodieke afschrijvingen met behoud van actieve Pro-voordelen tot de einddatum van de reeds vereffende periode, zonder pro-rata terugbetalingen. Eenmalige tijdelijke passen van 1, 6 of 12 maanden vervallen automatisch aan het einde van de gecontracteerde looptijd.",
+          "id": "cancel-pro-renewal",
+          "question": "Hoe wordt de opzegging van de automatische verlenging van SpriteBoard Pro beheerd?"
+        },
+        {
+          "answer": "Na bevestiging van een betalingstransactie verzendt het Platform een transactioneel betalingsbewijs naar het geregistreerde e-mailadres. Daarnaast kan de Accounthouder zijn volledige transactiegeschiedenis en interne facturen (formaat INV-YYYY-NNNNNN) te allen tijde raadplegen onder Instellingen → Aankoopgeschiedenis.",
+          "id": "receipts-and-history",
+          "question": "Waar kunnen betalingsbewijzen en de factureringsgeschiedenis worden geraadpleegd?"
+        }
+      ],
+      "title": "SpriteBoard Pro, facturering en betalingen"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Elk ingediend bestand en elke metadatapayload ondergaat binaire sanering voorafgaand aan opslag in Cloudflare R2, controle tegen lokale blokkeerlijsten en geautomatiseerde beoordeling via modellen voor kunstmatige intelligentie (Google Gemini), zowel bij publicatie als bij bewerking. Indien een publicatie in strijd is met de Voorwaarden of door het beheer wordt gesanctioneerd, kan deze voor het publiek worden verborgen — met behoud van de technische coördinatenreservering waar van toepassing —, kan bewerking ervan worden vergrendeld en ontvangt de Accounthouder een e-mailmelding met vermelding van de reden.",
+          "id": "how-moderation-works",
+          "question": "Hoe werkt het moderatiesysteem en welke gevolgen heeft het verbergen van een publicatie?"
+        },
+        {
+          "answer": "Publicaties in geactiveerde modaliteiten ondersteunen reacties of stemmingen door geauthenticeerde Gebruikers (één actieve stem per account en publicatie), alsmede inhoudsmeldingen ingediend door Gebruikers of bezoekers wegens vermeend inbreukmakend materiaal. Meldingen worden beoordeeld door het beheerteam en het gebruiken van meerdere accounts of automatisering om stemmingen te manipuleren of meldingen te kwader trouw in te dienen is strikt verboden.",
+          "id": "community-reports-and-votes",
+          "question": "Hoe functioneren community-stemmingen en inhoudsmeldingen?"
+        },
+        {
+          "answer": "Ter bescherming van de Platformstabiliteit tegen herhaalde door moderatie afgewezen inzendingen (3 of meer afwijzingen) of opeenstapeling van afgebroken checkouts (4 of meer pogingen) binnen een tijdvak van dertig (30) minuten legt het systeem progressieve tijdelijke afkoelblokkades op van 15 tot 60 minuten alvorens volgende pogingen toe te staan.",
+          "id": "upload-cooldowns",
+          "question": "Om welke redenen kan een preventieve tijdelijke afkoelperiode worden opgelegd bij een poging tot publiceren?"
+        },
+        {
+          "answer": "Omdat het digitale inhoud en diensten van onmiddellijke uitvoering betreft, worden na bevestiging van canvasaankopen of activering van Pro-abonnementen of -passen geen terugbetalingen verleend. De enige uitzonderingen zijn automatische technische terugbetalingen in Stripe bij gelijktijdige coördinatenoverlap (PIXEL_OVERLAP_REFUNDED) of sluiting van het canvas tijdens het afrekenen (CANVAS_CLOSED_REFUNDED), geverifieerde dubbele afschrijvingen en niet-afstandbare wettelijke consumentenrechten onder dwingend recht (zoals EU/EER, Verenigd Koninkrijk of Brazilië).",
+          "id": "refund-policy-summary",
+          "question": "Onder welke specifieke omstandigheden wordt een terugbetaling verleend?"
+        },
+        {
+          "answer": "Na ontvangst van een officiële melding van een bankgeschil via Stripe (charge.dispute.created) worden bijbehorende publicaties onmiddellijk verborgen en gekoppelde Pro-voordelen preventief opgeschort. Indien de bancaire beslissing nadelig uitvalt voor het Platform, worden toegewezen coördinaten definitief ingetrokken, worden bijbehorende bestanden in Cloudflare R2 waar van toepassing verwijderd en kan het overtredende account permanent worden geschorst.",
+          "id": "chargebacks-and-disputes",
+          "question": "Welke technische maatregelen worden geactiveerd door een terugboeking of bankgeschil?"
+        }
+      ],
+      "title": "Moderatie, community-integriteit, terugbetalingen en geschillen"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Aanmelding kan plaatsvinden met een e-mailadres en een door bcrypt beschermd wachtwoord dan wel via Google OAuth 2.0. Via Instellingen → Beveiliging kan tweefactorauthenticatie (2FA TOTP conform RFC 6238) met eenmalige herstelcodes worden ingeschakeld. Kritieke formulieren integreren Cloudflare Turnstile en sessies maken gebruik van HttpOnly-cookies ondertekend met HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Welke authenticatie- en accountbeschermingsmechanismen past SpriteBoard toe?"
+        },
+        {
+          "answer": "Één enkele browsersessie ondersteunt het gelijktijdig koppelen van maximaal drie (3) actieve accounts om ertussen te wisselen via het gebruikersmenu. Het gebruik van meerdere accounts om quota, realtime oplaadtimers, moderatiebeperkingen of stemintegriteit te omzeilen is echter strikt verboden.",
+          "id": "multi-account-limit",
+          "question": "Wat is de limiet voor gelijktijdig gekoppelde accounts binnen één browser?"
+        },
+        {
+          "answer": "Zowel profielavatars (PNG, JPEG of WEBP tot 2 MB) als grafische canvasbestanden (PNG of SVG tot 5 MB) worden na het doorlopen van verificatie van binaire handtekeningen (magic bytes) en sanering tegen kwaadaardige code uitsluitend opgeslagen in Cloudflare R2, zonder door gebruikers geüploade bestanden naar de lokale schijf van de server te schrijven.",
+          "id": "file-storage-location",
+          "question": "Waar en onder welke controles worden geüploade afbeeldingen en avatars opgeslagen?"
+        },
+        {
+          "answer": "De Accounthouder kan profielgegevens bijwerken, zijn e-mailadres wijzigen, PDF-rapporten van zijn publicaties downloaden of permanente accountverwijdering uitvoeren vanuit Instellingen → Account, alsmede de in het Privacybeleid uiteengezette rechten van inzage, rectificatie, wissing, bezwaar en beperking uitoefenen.",
+          "id": "privacy-rights-requests",
+          "question": "Hoe kan de Accounthouder zijn persoonsgegevens bijwerken, exporteren of om wissing ervan verzoeken?"
+        }
+      ],
+      "title": "Account, opslag en gegevensbescherming"
+    }
+  ],
+  "lastUpdated": "5 december 2026",
+  "sections": [],
+  "subtitle": "Formeel informatief overzicht betreffende de werking van de drie interactieve canvasmodaliteiten, de verwerving van ruimten en SpriteBoard Pro, geautomatiseerde moderatie, betalingen en technische beveiliging.",
+  "summary": "",
+  "title": "Veelgestelde vragen",
+  "version": "v3.0 · Van kracht"
+}

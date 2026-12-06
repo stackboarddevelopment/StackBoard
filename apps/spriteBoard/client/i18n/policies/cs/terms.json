@@ -1,0 +1,173 @@
+{
+  "badge": "Smluvní Rámec",
+  "effectiveDate": "5. prosince 2026",
+  "lastUpdated": "5. prosince 2026",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "Tyto Podmínky používání služby (dále jen „Podmínky“) upravují přístup, registraci, prohlížení, interaktivní účast, zveřejňování obsahu a sjednávání digitálních funkcí v rámci webové platformy SpriteBoard (dále jen „Platforma“).",
+        "SpriteBoard poskytuje Uživatelům interaktivní digitální prostory strukturované do odlišných bezplatných a placených režimů — navržených podle konfigurace každého plátna pro zveřejňování vyhrazených grafických podkladů, vkládání textových publikací navázaných na jednotlivé souřadnice nebo otevřenou pixelovou spolupráci v reálném čase — doplněných o komunitní nástroje interakce (jako jsou reakce, hlasování a nahlašování obsahu) a volitelný přístup k pokročilým funkcím prostřednictvím členství nebo dočasných průkazů SpriteBoard Pro.",
+        "Pokračující přístup na Platformu nebo její používání zakládá plné přečtení, porozumění a přijetí těchto Podmínek, jakož i platných Zásad ochrany osobních údajů, Zásad používání souborů cookie, Bezpečnostních zásad a Zásad vracení plateb. SpriteBoard si vyhrazuje právo zavádět, upravovat, pozastavovat nebo ukončovat režimy pláten, funkce či technické parametry, kdykoli je to nezbytné k zachování stability, bezpečnosti nebo provozního vývoje služby."
+      ],
+      "title": "1. Předmět, Rozsah a Přijetí"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Právní způsobilost: vytvářet účty, účastnit se autentizovaných prostorů nebo provádět platby mohou výhradně zletilé fyzické osoby způsobilé k právním jednáním podle platných právních předpisů své jurisdikce, jakož i řádně zmocnění zástupci právnických osob.",
+        "Způsoby přístupu a autentizace: registrace a přihlášení probíhají prostřednictvím ověřené e-mailové adresy a hesla nebo federované autentizace Google OAuth 2.0, s volitelnou podporou dvoufaktorového ověření (2FA) založeného na kódech TOTP (RFC 6238) a jednorázových záložních obnovovacích kódech.",
+        "Víceúčtová relace a zákaz obcházení omezení: prohlížeč podporuje současné propojení až tří (3) aktivních účtů pro přepínání mezi nimi; vytváření nebo používání více účtů za účelem obcházení kvót, časovačů dobíjení, dočasných omezení, moderačních opatření, integrity hlasování nebo aktivních pozastavení je však přísně zakázáno.",
+        "Úschova přístupových údajů: Držitel účtu nese výhradní odpovědnost za řádné zabezpečení svého hesla, autentizačních zařízení 2FA a obnovovacích kódů, jakož i za veškerou činnost provedenou z jeho relace.",
+        "Pozastavení nebo ukončení účtu: SpriteBoard může omezit, pozastavit nebo ukončit účty v případě porušení těchto Podmínek, technického zneužití, podvodu, zneužívání bankovních sporů nebo právních či bezpečnostních rizik."
+      ],
+      "paragraphs": [
+        "Udržování aktivního a ověřeného účtu na Platformě je povinné pro zveřejňování obsahu, účast v interaktivních prostorech vyžadujících autentizaci, hlasování, pořizování placených prostorů nebo předplácení tarifů SpriteBoard Pro."
+      ],
+      "title": "2. Registrace, Uživatelské Účty a Bezpečnost Přístupu"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "V placených režimech zůstává dočasná rezervace vytvořená během procesu dokončení platby platná po dobu deseti (10) minut; není-li platba v této lhůtě potvrzena nebo potvrdí-li některou z vybraných souřadnic dříve jiný účastník, transakce bude zrušena nebo automaticky vrácena, pokud již bylo inkaso provedeno. Synchronizace v otevřených prostorech spolupráce v reálném čase funguje na technickém principu přiměřeného úsilí (best-effort), aniž by zaručovala trvalost či neměnnost jednotlivých tahů.",
+        "title": "Souběžná Dostupnost a Digitální Povaha Služby",
+        "tone": "info"
+      },
+      "items": [
+        "Vyhrazené grafické prostory (placený režim): umožňuje-li plátno zveřejnění grafických podkladů ve formátu PNG nebo SVG (velikost souboru do 5 MB a nejvýše 100 000 obsazených pixelů na jedno umístění), doprovázených volitelným názvem či sloganem a platnou cílovou adresou URL HTTP/HTTPS, vypočítá se poplatek podle sazby za pixel nastavené pro dané plátno, s výhradou minimální zpracovatelné částky ve službě Stripe ve výši $0.50 USD, přičemž prostor je přidělen výhradně po potvrzení platby ve stavu succeeded.",
+        "Textové publikace navázané na souřadnice (placený režim): umožňuje-li plátno pořízení jednotlivých souřadnic spojených s textem nebo zprávou (až 500 znaků na standardních účtech a až 2 500 znaků s SpriteBoard Pro) a volitelnými metadaty (jméno či alias autora, preference anonymity nebo ukazatel země či regionu), uplatní se poplatek stanovený u příslušného plátna (s výhradou minimální zpracovatelné částky ve službě Stripe ve výši $0.50 USD), přičemž odeslaný obsah podléhá automatizované moderaci, komunitním reakcím či hlasování a mechanismům nahlašování.",
+        "Otevřené prostory spolupráce v reálném čase (bezplatný / živý režim): umožňuje-li plátno živou spolupráci prostřednictvím autentizovaného připojení WebSocket s využitím krátkodobých tokenů podepsaných algoritmem HMAC-SHA256 (platnost 2 hodiny), řídí se účast Uživatele nastavenou paletou barev (od 2 do 32 barev), kvótami na účet a intervaly dobíjení vynucovanými serverem (standardní účty: až 5 pixelů na dávku s dobitím 1 náboje každých 45 sekund; SpriteBoard Pro: až 15 pixelů na dávku s dobitím 1 náboje každých 15 sekund). Příspěvky v těchto prostorech nejsou výhradní, nezakládají vlastnické právo ani záruku trvalosti a mohou být kdykoli přepsány, upraveny nebo vymazány jinými účastníky či správci.",
+        "Správa a životní cyklus pláten: správa Platformy může kdykoli jakékoli plátno uzavřít, zmrazit, resetovat, archivovat nebo deaktivovat, pokud jde o nové příspěvky nebo pořízení. Uzavřená plátna nepřijímají nová umístění ani úpravy, zatímco stávající platná placená umístění zůstávají zobrazena po dobu, po kterou zůstává plátno aktivní, s výhradou moderace, technické údržby nebo plnění právních povinností.",
+        "Dobrovolné odstranění: v režimech podporujících správu ze sekce „Moje publikace“ může Uživatel odstranit své vlastní placené publikace; tato akce je nevratná, okamžitě uvolní obsazené souřadnice, odstraní související soubory ze služby Cloudflare R2, je-li to relevantní, a nezakládá žádný nárok na vrácení platby ani kredit."
+      ],
+      "paragraphs": [
+        "SpriteBoard provozuje interaktivní digitální prostory s odlišnými technickými pravidly, modely přístupu, charakteristikami trvalosti a mechanismy účasti v souladu s parametry zobrazenými Uživateli v rozhraní každého plátna před zahájením interakce nebo potvrzením platby."
+      ],
+      "title": "3. Režimy Interaktivních Pláten, Publikace a Účast"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Opakované tarify: měsíční předplatné za $9.99 USD měsíčně nebo roční předplatné odpovídající $7.99 USD měsíčně, účtované ročně v jedné platbě ve výši $95.88 USD.",
+        "Jednorázové dočasné průkazy: přístup na dobu určitou bez automatického obnovování na 1 měsíc ($9.99 USD), 6 měsíců ($49.99 USD) nebo 12 měsíců ($89.99 USD).",
+        "Zahrnuté funkce Platformy: přístup k pokročilým metrikám v reálném čase (zobrazení při najetí kurzorem, kliknutí a přesměrování) s exportem analytických přehledů ve formátu PDF; úprava povolených metadat po zveřejnění (názvu, cílové adresy URL, zprávy nebo uvedení autorství u viditelných publikací); rozšířená kapacita pro textové publikace navázané na souřadnice (až 2 500 znaků oproti 500 znakům na standardních účtech); a rozšířená kapacita dávky se zrychleným dobíjením v živých prostorech spolupráce (až 15 pixelů každých 15 sekund oproti 5 pixelům každých 45 sekund na standardních účtech).",
+        "Kontinuita, zrušení a úpravy: výhody Pro zůstávají aktivní výhradně po dobu platnosti členství. Opakované předplatné lze kdykoli zrušit v sekci Nastavení → Fakturace při zachování přístupu do konce uhrazeného období a SpriteBoard může budoucí ceny nebo funkce upravit po přiměřeném předchozím oznámení."
+      ],
+      "paragraphs": [
+        "SpriteBoard Pro představuje volitelné placené členství zpracovávané prostřednictvím služby Stripe v amerických dolarech (USD)."
+      ],
+      "table": {
+        "headers": [
+          "Tarif SpriteBoard Pro",
+          "Typ účtování",
+          "Částka (USD)",
+          "Obnovení"
+        ],
+        "rows": [
+          [
+            "Pro Měsíční",
+            "Opakované předplatné",
+            "$9.99 / měsíc",
+            "Automatické každý měsíc"
+          ],
+          [
+            "Pro Roční",
+            "Opakované předplatné",
+            "$95.88 / rok ($7.99/měsíc)",
+            "Automatické každý rok"
+          ],
+          [
+            "Průkaz na 1 měsíc",
+            "Jednorázová platba",
+            "$9.99",
+            "Bez automatického obnovení"
+          ],
+          [
+            "Průkaz na 6 měsíců",
+            "Jednorázová platba",
+            "$49.99",
+            "Bez automatického obnovení"
+          ],
+          [
+            "Průkaz na 12 měsíců",
+            "Jednorázová platba",
+            "$89.99",
+            "Bez automatického obnovení"
+          ]
+        ]
+      },
+      "title": "4. Předplatné a Průkazy SpriteBoard Pro"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Přísně zakázaný obsah: je přísně zakázáno zveřejňovat, nahrávat nebo přenášet sexuálně explicitní či pornografický materiál, materiály týkající se sexuálního zneužívání nebo vykořisťování dětí (CSAM), nenávistné projevy, obtěžování, doxxing, propagaci násilí či extremistické symboliky, propagaci nelegálních drog nebo sebepoškozování, podvody, phishingové odkazy, malware, vložené skripty, vydávání se za cizí identitu nebo porušování ochranných známek, autorských práv či soukromí třetích osob — ať už prostřednictvím grafiky, pixelových tahů, textů, názvů, označení autorství nebo odkazů.",
+        "Zákaz automatizace a technického zneužití: je zakázáno používat boty, skripty, makra, automatizované klienty pro umísťování pixelů, hromadné vytěžování dat (scraping), zahlcování připojení WebSocket, útoky odepření služby (DoS) nebo zpětné inženýrství zaměřené na obcházení kvót, časovačů dobíjení, omezení rychlosti požadavků (rate limits), kontrol Cloudflare Turnstile nebo bezpečnostních opatření.",
+        "Integrita komunity: je zakázáno manipulovat s hlasováním nebo reakcemi, podávat škodolibá či zlovolná hlášení, vydávat se za fyzické osoby či značky nebo organizovat koordinovaný vandalismus za účelem znehodnocení prostorů či zobrazení zakázaného obsahu.",
+        "Obcházení limitů nebo sankcí: je zakázáno vytvářet nebo střídat více účtů, proxy serverů či technických identifikátorů za účelem obcházení ochranných lhůt (cooldown), kvót, limitů provozu nebo aktivních správních pozastavení."
+      ],
+      "paragraphs": [
+        "Za účelem ochrany technické stability, provozní spravedlnosti a právní bezpečnosti komunity i návštěvníků je Uživatel povinen používat Platformu zákonným, pečlivým a poctivým způsobem."
+      ],
+      "title": "5. Pravidla Chování, Technická Integrita a Zakázané Použití"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "Uživatel nese plnou a výhradní právní odpovědnost za grafické podklady, pixely, texty, označení autorství a externí odkazy, které zveřejňuje nebo přenáší. SpriteBoard může skrýt, vyčistit nebo trvale odstranit jakýkoli závadný obsah či vyhovět příkazům příslušných orgánů bez jakékoli povinnosti vrátit platbu.",
+        "title": "Moderační Pravomoc a Vyloučení Vrácení Platby při Porušení",
+        "tone": "warning"
+      },
+      "items": [
+        "Sanitizace před nahráním a izolace v Cloudflare R2: každý odeslaný grafický soubor prochází přísným ověřením binárního podpisu (magic bytes) a sanitizací proti spustitelným datům nebo škodlivým skriptům před uložením ve službě Cloudflare R2.",
+        "Automatizované posuzování: obrázky, rastrovaná grafika, texty, zprávy, názvy, jména autorů a cílové adresy URL jsou vyhodnocovány prostřednictvím lokálních seznamů blokací a automatizovaných modelů umělé inteligence (včetně Google Gemini) jak při prvotním zveřejnění, tak při následných úpravách.",
+        "Komunitní hlášení a správní opatření: účastníci mohou nahlašovat údajně závadný obsah; administrátorský tým může skrýt publikace před veřejným zobrazením (při zachování technické rezervace souřadnic, je-li to relevantní), vyčistit nebo vrátit pixely či oblasti v prostorech spolupráce, trvale odstranit obsah nebo pozastavit účty, přičemž v odůvodněných případech vyrozumí Držitele účtu e-mailem.",
+        "Postupné ochranné lhůty a preventivní omezení: v případě opakovaných moderačních zamítnutí (od tří zamítnutí) nebo nahromadění nedokončených platebních rezervací (od čtyř pokusů) v okně třiceti (30) minut, nadměrného počtu požadavků nebo známek automatizace uplatní Platforma postupné dočasné blokace v trvání 15 až 60 minut, omezení rychlosti požadavků, odpojení relací v reálném čase nebo trvalé omezení účtu."
+      ],
+      "paragraphs": [
+        "SpriteBoard provádí průběžné technické, automatizované a správní kontroly zveřejněného obsahu a úkonů prováděných na Platformě:"
+      ],
+      "title": "6. Technická Validace, Automatizovaná a Správní Moderace"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Vlastnictví Platformy: zdrojový kód, enginy v reálném čase, rozhraní, designový systém, ochranné známky, loga a základní podklady poskytované společností SpriteBoard náleží výhradně jejímu vlastníku nebo poskytovatelům licencí.",
+        "Záruka a licence k uživatelskému obsahu: Uživatel prohlašuje a zaručuje, že je oprávněným vlastníkem nebo držitelem licence ke grafickým podkladům, textům a příspěvkům, které zveřejňuje, a uděluje společnosti SpriteBoard celosvětovou, nevýhradní, bezúplatnou a dále licencovatelnou licenci k hostování, zpracování, rastrování, ukládání do mezipaměti, zobrazování, vysílání v reálném čase, vytváření náhledů, zahrnutí do snímků či exportů plátna a prezentaci Platformy pro provozní nebo propagační účely po dobu, po kterou obsah zůstává zveřejněn nebo archivován.",
+        "Vyloučení vlastnictví ke kolektivním plátnům: pořízení souřadnic nebo účast na plátnech zakládá výhradně omezené právo digitálního zobrazení či zásahu v souladu s těmito Podmínkami, aniž by vznikalo vlastnické právo k podkladovému plátnu, výslednému kolektivnímu dílu, softwaru nebo obsahu třetích osob.",
+        "Externí odkazy: adresy URL vložené Uživateli přesměrovávají na výhradní odpovědnost jejich držitele a návštěvníka, který se rozhodne k nim přistoupit; SpriteBoard neschvaluje, nedohlíží ani nenese odpovědnost za webové stránky třetích osob."
+      ],
+      "paragraphs": [
+        "Každá ze stran si v plném rozsahu ponechává práva duševního a průmyslového vlastnictví, která jí oprávněně náleží."
+      ],
+      "title": "7. Duševní Vlastnictví, Užívací Licence a Externí Odkazy"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Veškeré peněžní platby jsou zpracovávány v amerických dolarech (USD) prostřednictvím služby Stripe. Pořízení placených prostorů v jakémkoli zpřístupněném režimu, jakož i předplatná nebo průkazy SpriteBoard Pro, se v plném rozsahu řídí platnými Zásadami vracení plateb, rušení a zpětných zúčtování.",
+        "Zahájení zpětného zúčtování (chargeback) nebo bankovního sporu ohledně potvrzené platby má za následek okamžité preventivní skrytí souvisejícího zveřejněného obsahu a pozastavení navázaných výhod Pro; je-li spor rozhodnut v neprospěch Platformy, přidělené souřadnice nebo umístění budou trvale odňaty, související soubory ve službě Cloudflare R2 budou odstraněny a SpriteBoard může účet trvale pozastavit pro zneužití sporového řízení.",
+        "Uživatel nese veškeré příslušné daně, bankovní poplatky nebo poplatky za směnu měny účtované vydávající finanční institucí."
+      ],
+      "title": "8. Platby, Fakturace, Vrácení Plateb a Bankovní Spory"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Dostupnost služby: Platforma je poskytována „tak, jak leží a stojí“ („as is“) a „podle dostupnosti“ („as available“); přestože je usilováno o maximální provozní kontinuitu, SpriteBoard nezaručuje nepřetržitý ani bezchybný provoz a mohou nastat okna údržby, aktualizace, špičky provozu nebo výpadky přičitatelné externím poskytovatelům cloudu, sítě či zpracování plateb.",
+        "Omezení odpovědnosti: v maximálním rozsahu povoleném platnými právními předpisy nenese SpriteBoard odpovědnost za nepřímé či následné škody, ušlý zisk, ztrátu návštěvnosti či dat, přepsání pixelů třetími osobami v otevřených prostorech spolupráce ani za škody vzniklé v důsledku obsahu či externích stránek zveřejněných jinými Uživateli; v každém případě je maximální souhrnná odpovědnost společnosti SpriteBoard omezena celkovou částkou skutečně zaplacenou Uživatelem společnosti SpriteBoard během dvanácti (12) měsíců bezprostředně předcházejících události zakládající nárok.",
+        "Odškodnění: Uživatel se zavazuje odškodnit společnost SpriteBoard a zbavit ji odpovědnosti v souvislosti s nároky třetích osob, škodami, správními sankcemi nebo právními náklady vyplývajícími z obsahu, který zveřejňuje, z porušení práv třetích osob nebo z porušení těchto Podmínek.",
+        "Změny Podmínek: SpriteBoard může tyto Podmínky aktualizovat zveřejněním revidovaného znění s datem aktualizace na této stránce; pokračující používání po takovém zveřejnění představuje souhlas se změnami.",
+        "Oddělitelnost a rozhodný jazyk: bude-li jakékoli ustanovení prohlášeno za neplatné nebo nevymahatelné, zbývající část těchto Podmínek zůstává v plné platnosti a účinnosti; překlady jsou poskytovány pro pohodlí Uživatele a v případě výkladového rozporu má přednost španělské znění v rozsahu povoleném kogentními právními předpisy."
+      ],
+      "paragraphs": [
+        "Žádné ustanovení těchto Podmínek nevylučuje ani neomezuje nezadatelná zákonná práva náležející Uživateli v postavení spotřebitele podle kogentních právních předpisů jeho jurisdikce."
+      ],
+      "title": "9. Dostupnost, Odškodnění, Omezení Odpovědnosti a Změny"
+    }
+  ],
+  "subtitle": "Obecné smluvní podmínky upravující přístup k Platformě SpriteBoard, účast v jejích třech režimech interaktivních pláten, digitální pořízení, členství SpriteBoard Pro a technickou ochranu Platformy.",
+  "summary": "Registrací, účastí na interaktivních plátnech, zveřejňováním obsahu nebo provedením platby na Platformě SpriteBoard přijímá Uživatel technické podmínky, pravidla řádného užívání, automatizované i správní moderační kontroly, zpracování plateb prostřednictvím služby Stripe a ustanovení o duševním vlastnictví uvedená v tomto dokumentu.",
+  "title": "Podmínky Používání Služby",
+  "version": "v3.0 · Platné"
+}

@@ -1,0 +1,173 @@
+{
+  "badge": "Kontraktmæssig Ramme",
+  "effectiveDate": "5. december 2026",
+  "lastUpdated": "5. december 2026",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "Disse Servicevilkår og Betingelser (herefter benævnt »Vilkårene«) regulerer adgang, registrering, navigation, interaktiv deltagelse, offentliggørelse af indhold og indgåelse af aftaler om digitale funktioner på webplatformen SpriteBoard (herefter benævnt »Platformen«).",
+        "SpriteBoard stiller interaktive digitale rum til rådighed for Brugerne, struktureret på tværs af særskilte gratis og betalte modaliteter — udformet, alt efter det enkelte lærreds konfiguration, til offentliggørelse af dedikeret grafik, indsendelse af koordinatkoblede tekstpublikationer eller åbent pixelsamarbejde i realtid — suppleret af fællesskabsværktøjer til interaktion (såsom reaktioner, afstemninger og indholdsindberetning) samt valgfri adgang til avancerede funktioner via SpriteBoard Pro-medlemskab eller midlertidige adgangspas.",
+        "Fortsat adgang til eller brug af Platformen udgør fuldstændig gennemlæsning, forståelse og accept af disse Vilkår samt den gældende Privatlivspolitik, Cookiepolitik, Sikkerhedspolitik og Refusionspolitik. SpriteBoard forbeholder sig retten til at indføre, ændre, suspendere eller afvikle lærredsmodaliteter, funktioner eller tekniske parametre, når det er nødvendigt for at opretholde tjenestens stabilitet, sikkerhed eller driftsmæssige udvikling."
+      ],
+      "title": "1. Formål, Anvendelsesområde og Accept"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Retlig handleevne: kun myndige fysiske personer i henhold til gældende lovgivning i deres jurisdiktion samt behørigt bemyndigede repræsentanter for juridiske personer må oprette konti, deltage i autentificerede rum eller gennemføre betalinger.",
+        "Adgangs- og autentificeringsmetoder: registrering og login sker via bekræftet e-mailadresse og adgangskode eller fødereret autentificering med Google OAuth 2.0, med valgfri understøttelse af totrinsgodkendelse (2FA) baseret på TOTP-koder (RFC 6238) og engangsgendannelseskoder.",
+        "Session med flere konti og omgåelsesforbud: browseren understøtter at holde op til tre (3) aktive konti tilknyttet samtidigt for at skifte imellem dem; det er dog strengt forbudt at oprette eller anvende flere konti for at omgå kvoter, genopladningstimere, midlertidige begrænsninger, moderationsrestriktioner, afstemningsintegritet eller aktive suspenderinger.",
+        "Opbevaring af legitimationsoplysninger: Kontoindehaveren bærer eneansvaret for omhyggelig opbevaring af sin adgangskode, 2FA-autentificeringsenheder og gendannelseskoder samt for al aktivitet, der udføres fra vedkommendes session.",
+        "Suspendering eller opsigelse: SpriteBoard kan begrænse, suspendere eller ophæve konti i tilfælde af overtrædelse af disse Vilkår, teknisk misbrug, svig, misbrug af bankindsigelser eller juridiske eller sikkerhedsmæssige risici."
+      ],
+      "paragraphs": [
+        "Det er obligatorisk at opretholde en aktiv og bekræftet Platformskonto for at offentliggøre indhold, deltage i interaktive rum, der kræver autentificering, afgive stemmer, erhverve betalte rum eller abonnere på SpriteBoard Pro-planer."
+      ],
+      "title": "2. Registrering, Brugerkonti og Adgangssikkerhed"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "Under betalte modaliteter forbliver den midlertidige reservation, der genereres under betalingsprocessen, gyldig i ti (10) minutter; hvis betalingen ikke bekræftes inden for denne frist, eller en anden deltager forinden bekræfter nogen af de valgte koordinater, annulleres transaktionen eller refunderes automatisk, hvis opkrævningen allerede er gennemført. Synkronisering i åbne samarbejdsrum i realtid fungerer derimod på et teknisk rimeligt best-effort-grundlag uden garanti for varighed eller uforanderlighed af individuelle strøg.",
+        "title": "Samtidig Tilgængelighed og Tjenestens Digitale Karakter",
+        "tone": "info"
+      },
+      "items": [
+        "Dedikerede grafikrum (betalt modalitet): hvor et lærred muliggør offentliggørelse af grafikfiler i PNG- eller SVG-format (op til 5 MB i filstørrelse og maksimalt 100.000 optagne pixels pr. placering), ledsaget af en valgfri titel eller slogan og en gyldig HTTP/HTTPS-destinations-URL, beregnes gebyret i henhold til den pixelpris, der er konfigureret for det pågældende lærred, underlagt Stripes minimumsbeløb for behandling på $0.50 USD, idet rummet tildeles udelukkende ved bekræftelse af betalingen i statussen succeeded.",
+        "Koordinatkoblede tekstpublikationer (betalt modalitet): hvor et lærred muliggør erhvervelse af individuelle koordinater tilknyttet en tekst eller meddelelse (op til 500 tegn på standardkonti og op til 2.500 tegn med SpriteBoard Pro) samt valgfrie metadata (forfatternavn eller alias, anonymitetspræference eller lande-/regionsindikator), er det gældende gebyr det, der er fastsat på det tilsvarende lærred (underlagt Stripes minimumsbeløb for behandling på $0.50 USD), idet indsendt indhold er underlagt automatiseret moderation, fællesskabsreaktioner eller afstemninger og indberetningsmekanismer.",
+        "Åbne samarbejdsrum i realtid (gratis / live modalitet): hvor et lærred tillader live samarbejdsdeltagelse via en autentificeret WebSocket-forbindelse ved brug af kortlivede tokens signeret med HMAC-SHA256 (2 timers gyldighed), er Brugerens deltagelse underlagt den konfigurerede farvepalet (fra 2 til 32 farver), kontokvoter og serverhåndhævede genopladningsintervaller (standardkonti: op til 5 pixels pr. batch med 1 opladning genopladet hvert 45. sekund; SpriteBoard Pro: op til 15 pixels pr. batch med 1 opladning genopladet hvert 15. sekund). Bidrag i disse rum er ikke-eksklusive, giver ingen ejendomsret eller garanti for varighed og kan til enhver tid overskrives, ændres eller ryddes af andre deltagere eller administratorer.",
+        "Lærredsstyring og livscyklus: Platformens administration kan til enhver tid lukke, fastfryse, nulstille, arkivere eller deaktivere ethvert lærred med hensyn til nye bidrag eller erhvervelser. Lukkede lærreder modtager ikke nye placeringer eller redigeringer, mens eksisterende gyldige betalte placeringer fortsat vises, så længe lærredet forbliver aktivt, med forbehold for moderation, teknisk vedligeholdelse eller lovoverholdelse.",
+        "Frivillig sletning: i modaliteter, der understøtter administration fra sektionen »Mine udgivelser«, kan Brugeren slette sine egne betalte udgivelser; denne handling er uigenkaldelig, frigiver straks de optagne koordinater, sletter tilknyttede filer fra Cloudflare R2, hvor det er relevant, og giver ingen ret til refusion eller kredit."
+      ],
+      "paragraphs": [
+        "SpriteBoard hoster interaktive digitale rum med særskilte tekniske regler, adgangsmodeller, varighedskarakteristika og deltagelsesmekanismer i overensstemmelse med de parametre, der vises til Brugeren i hvert lærreds grænseflade forud for interaktion eller bekræftelse af en betaling."
+      ],
+      "title": "3. Interaktive Lærredsmodaliteter, Publikationer og Deltagelse"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Tilbagevendende planer: månedligt abonnement til $9.99 USD pr. måned eller årligt abonnement svarende til $7.99 USD pr. måned, faktureret årligt i én samlet opkrævning på $95.88 USD.",
+        "Engangs midlertidige adgangspas: tidsbegrænset adgang uden automatisk fornyelse i 1 måned ($9.99 USD), 6 måneder ($49.99 USD) eller 12 måneder ($89.99 USD).",
+        "Inkluderede Platformsfunktioner: adgang til avancerede realtidsmålinger (hover-visninger, klik og omdirigeringer) med eksport af analyserapporter i PDF-format; efterfølgende redigering af tilladte metadata (titel, destinations-URL, meddelelse eller kreditering på synlige publikationer); udvidet kapacitet til koordinatkoblede tekstpublikationer (op til 2.500 tegn sammenlignet med 500 tegn på standardkonti); og udvidet batchkapacitet med accelereret genopladning i live samarbejdsrum (op til 15 pixels hvert 15. sekund sammenlignet med 5 pixels hvert 45. sekund på standardkonti).",
+        "Kontinuitet, opsigelse og justeringer: Pro-fordele forbliver aktive udelukkende i medlemskabets gyldighedsperiode. Tilbagevendende abonnementer kan til enhver tid opsiges fra Indstillinger → Fakturering med bevarelse af adgang indtil udløbet af den betalte periode, og SpriteBoard kan justere fremtidige priser eller funktioner med rimeligt forudgående varsel."
+      ],
+      "paragraphs": [
+        "SpriteBoard Pro udgør et valgfrit betalt medlemskab, der behandles via Stripe i amerikanske dollar (USD)."
+      ],
+      "table": {
+        "headers": [
+          "SpriteBoard Pro-plan",
+          "Faktureringstype",
+          "Beløb (USD)",
+          "Fornyelse"
+        ],
+        "rows": [
+          [
+            "Pro Månedlig",
+            "Tilbagevendende abonnement",
+            "$9.99 / måned",
+            "Automatisk hver måned"
+          ],
+          [
+            "Pro Årlig",
+            "Tilbagevendende abonnement",
+            "$95.88 / år ($7.99/måned)",
+            "Automatisk hvert år"
+          ],
+          [
+            "1-måneds pas",
+            "Engangsbetaling",
+            "$9.99",
+            "Ingen automatisk fornyelse"
+          ],
+          [
+            "6-måneders pas",
+            "Engangsbetaling",
+            "$49.99",
+            "Ingen automatisk fornyelse"
+          ],
+          [
+            "12-måneders pas",
+            "Engangsbetaling",
+            "$89.99",
+            "Ingen automatisk fornyelse"
+          ]
+        ]
+      },
+      "title": "4. SpriteBoard Pro-abonnement og Adgangspas"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Strengt forbudt indhold: det er strengt forbudt at offentliggøre, uploade eller transmittere seksuelt eksplicit eller pornografisk materiale, materiale med seksuelt misbrug eller udnyttelse af børn (CSAM), hadefulde ytringer, chikane, doxxing, fremme af vold eller ekstremistisk symbolik, fremme af ulovlige stoffer eller selvskade, svig, phishing-links, malware, indlejrede scripts, identitetstyveri eller krænkelse af tredjeparters varemærker, ophavsrettigheder eller privatlivsrettigheder — uanset om det sker via grafik, pixelstrøg, tekst, titler, krediteringer eller links.",
+        "Forbud mod automatisering og teknisk misbrug: det er forbudt at anvende bots, scripts, makroer, automatiserede klienter til pixelplacering, masseekstraktion af data (scraping), overbelastning af WebSocket-forbindelser, denial-of-service-angreb eller reverse engineering med henblik på at omgå kvoter, genopladningstimere, hastighedsgrænser (rate limits), Cloudflare Turnstile-kontroller eller sikkerhedsmekanismer.",
+        "Fællesskabets integritet: det er forbudt at manipulere afstemninger eller reaktioner, indsende ondsindede indberetninger i ond tro, udgive sig for at være fysiske personer eller brands eller organisere koordineret hærværk med det formål at forringe rum eller vise forbudt indhold.",
+        "Omgåelse af grænser eller sanktioner: det er forbudt at oprette eller rotere flere konti, proxyer eller tekniske identifikatorer for at omgå nedkølingsperioder (cooldowns), kvoter, trafikgrænser eller aktive administrative suspenderinger."
+      ],
+      "paragraphs": [
+        "For at beskytte den tekniske stabilitet, den driftsmæssige rimelighed og fællesskabets samt besøgendes retlige sikkerhed skal Brugeren anvende Platformen lovligt, omhyggeligt og i god tro."
+      ],
+      "title": "5. Adfærdsregler, Teknisk Integritet og Forbudt Brug"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "Brugeren påtager sig det fulde og udelukkende juridiske ansvar for de grafikfiler, pixels, tekster, krediteringer og eksterne links, som vedkommende offentliggør eller transmitterer. SpriteBoard kan skjule, rydde eller permanent slette ethvert krænkende indhold eller efterkomme pålæg fra kompetente myndigheder uden nogen forpligtelse til at udstede refusion.",
+        "title": "Moderationsbeføjelse og Ingen Refusion ved Overtrædelser",
+        "tone": "warning"
+      },
+      "items": [
+        "Rensning før upload og isolering i Cloudflare R2: enhver indsendt grafikfil gennemgår streng verifikation af binære signaturer (magic bytes) og rensning mod eksekverbare payloads eller ondsindede scripts forud for lagring i Cloudflare R2.",
+        "Automatiseret gennemgang: billeder, rasteriseret grafik, tekster, meddelelser, titler, forfatternavne og destinations-URL'er vurderes via lokale blokeringslister og automatiserede modeller for kunstig intelligens (herunder Google Gemini) både ved første offentliggørelse og ved efterfølgende redigeringer.",
+        "Fællesskabsindberetninger og administrative foranstaltninger: deltagere kan indberette angiveligt krænkende indhold; administrationsteamet kan skjule publikationer fra offentlig visning (med bibeholdelse af den tekniske koordinatreservation, hvor det er relevant), rydde eller tilbageføre pixels eller områder i samarbejdsrum, permanent slette indhold eller suspendere konti, idet Kontoindehaveren underrettes via e-mail, hvor det er relevant.",
+        "Progressive nedkølingsperioder og præventive begrænsninger: i tilfælde af gentagne moderationsafvisninger (fra tre afvisninger) eller akkumulerede afbrudte betalingsreservationer (fra fire forsøg) inden for et vindue på tredive (30) minutter, overdrevne forespørgselsrater eller indikatorer på automatisering håndhæver Platformen progressive midlertidige blokeringer på 15 til 60 minutter, hastighedsbegrænsning, afbrydelse af realtidssessioner eller permanent kontobegrænsning."
+      ],
+      "paragraphs": [
+        "SpriteBoard udfører løbende tekniske, automatiserede og administrative kontroller over offentliggjort indhold og handlinger udført på Platformen:"
+      ],
+      "title": "6. Teknisk Validering, Automatiseret og Administrativ Moderation"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Platformens ejendomsret: kildekoden, realtidsmotorer, grænseflader, designsystem, varemærker, logoer og grundlæggende aktiver leveret af SpriteBoard tilhører udelukkende dennes ejer eller licensgivere.",
+        "Garanti og licens til brugerindhold: Brugeren erklærer og garanterer at være retmæssig ejer eller licenstager af de grafikaktiver, tekster og bidrag, vedkommende offentliggør, og tildeler SpriteBoard en verdensomspændende, ikke-eksklusiv, vederlagsfri og underlicenserbar licens til at hoste, behandle, rasterisere, cache, vise, udsende i realtid, generere forhåndsvisninger, inkludere i lærredsoptak eller -eksporter og fremvise Platformen til driftsmæssige eller salgsfremmende formål, så længe indholdet forbliver offentliggjort eller arkiveret.",
+        "Ingen ejendomsret over kollektive lærreder: erhvervelse af koordinater eller deltagelse i lærreder tildeler udelukkende en begrænset digital visnings- eller interventionsret i overensstemmelse med disse Vilkår uden at tildele ejendomsret over det underliggende lærred, det resulterende kollektive værk, softwaren eller tredjeparters indhold.",
+        "Eksterne links: URL'er indlejret af Brugere omdirigerer på deres indehavers og den besøgendes eneansvar, når denne vælger at tilgå dem; SpriteBoard hverken godkender, overvåger eller påtager sig ansvar for tredjeparters websteder."
+      ],
+      "paragraphs": [
+        "Hver part bevarer fuldt ud de intellektuelle og industrielle ejendomsrettigheder, der retmæssigt tilkommer den."
+      ],
+      "title": "7. Intellektuel Ejendomsret, Brugslicens og Eksterne Links"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Alle monetære opkrævninger behandles i amerikanske dollar (USD) via Stripe. Erhvervelser af betalte rum i enhver aktiveret modalitet samt SpriteBoard Pro-abonnementer eller adgangspas reguleres fuldt ud af den gældende Politik for Refusion, Opsigelse og Tilbageførsler.",
+        "Indledning af en tilbageførsel (chargeback) eller bankindsigelse vedrørende en bekræftet betaling medfører øjeblikkelig præventiv skjulning af det tilknyttede offentliggjorte indhold og suspendering af tilknyttede Pro-fordele; hvis indsigelsen afgøres imod Platformen, tilbagekaldes de tildelte koordinater eller placeringer permanent, tilknyttede filer i Cloudflare R2 slettes, og SpriteBoard kan permanent suspendere kontoen for misbrug af indsigelsesprocedurer.",
+        "Brugeren afholder alle gældende skatter, bankgebyrer eller valutaomregningsomkostninger pålagt af den udstedende finansielle institution."
+      ],
+      "title": "8. Betalinger, Fakturering, Refusioner og Bankindsigelser"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Tjenestens tilgængelighed: Platformen leveres »som den er og forefindes« (»as is«) og »som tilgængelig« (»as available«); selvom der tilstræbes maksimal driftskontinuitet, garanterer SpriteBoard ikke uafbrudt eller fejlfri drift, og vedligeholdelsesvinduer, opdateringer, trafikspidser eller nedetid, der kan henføres til eksterne udbydere af cloud, netværk eller betalingsbehandling, kan forekomme.",
+        "Ansvarsbegrænsning: i det videst mulige omfang tilladt efter gældende lovgivning hæfter SpriteBoard ikke for indirekte skader eller følgeskader, tabt fortjeneste, tab af trafik eller data, tredjeparters overskrivning af pixels i åbne samarbejdsrum eller skader opstået som følge af indhold eller eksterne websteder offentliggjort af andre Brugere; i alle tilfælde er SpriteBoards maksimale samlede erstatningsansvar begrænset til det samlede beløb, som Brugeren faktisk har betalt til SpriteBoard i løbet af de tolv (12) måneder, der går forud for den begivenhed, der giver anledning til kravet.",
+        "Skadesløsholdelse: Brugeren forpligter sig til at skadesløsholde SpriteBoard for tredjepartskrav, erstatningskrav, administrative bøder eller sagsomkostninger, der udspringer af det indhold, vedkommende offentliggør, krænkelse af tredjeparts rettigheder eller misligholdelse af disse Vilkår.",
+        "Ændringer: SpriteBoard kan opdatere disse Vilkår ved at offentliggøre den reviderede version med dens opdateringsdato på denne side; fortsat brug efter en sådan offentliggørelse udgør accept af ændringerne.",
+        "Delvis ugyldighed og gældende sprog: hvis nogen bestemmelse erklæres ugyldig eller ikke kan håndhæves, forbliver resten af disse Vilkår i fuld kraft og virkning; oversættelser stilles til rådighed for Brugerens bekvemmelighed, og i tilfælde af fortolkningsmæssig uoverensstemmelse har den spanske version forrang i det omfang, ufravigelig gældende lovgivning tillader det."
+      ],
+      "paragraphs": [
+        "Intet i disse Vilkår udelukker eller begrænser ufravigelige lovbestemte rettigheder, som tilkommer Brugeren i dennes egenskab af forbruger i henhold til ufravigelig lovgivning i dennes jurisdiktion."
+      ],
+      "title": "9. Tilgængelighed, Skadesløsholdelse, Ansvarsbegrænsning og Ændringer"
+    }
+  ],
+  "subtitle": "Generelle kontraktvilkår, der regulerer adgangen til SpriteBoard, deltagelse på tværs af dens tre interaktive lærredsmodaliteter, digitale erhvervelser, SpriteBoard Pro-medlemskab og teknisk beskyttelse af Platformen.",
+  "summary": "Ved at registrere sig, deltage i interaktive lærreder, offentliggøre indhold eller gennemføre en betaling på SpriteBoard accepterer Brugeren de tekniske betingelser, regler for rimelig brug, automatiserede og administrative moderationskontroller, betalingsbehandling via Stripe samt bestemmelser om intellektuel ejendomsret fastsat heri.",
+  "title": "Servicevilkår og Betingelser",
+  "version": "v3.0 · Gældende"
+}

@@ -1,0 +1,126 @@
+{
+  "badge": "Centre d'Aide",
+  "effectiveDate": "05 décembre 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard exploite trois modalités distinctes d'espaces interactifs selon la configuration de chaque tableau : (1) des espaces graphiques dédiés payants, où des créations PNG ou SVG sont publiées sur des zones libres de coordonnées ; (2) des espaces de publications textuelles liées à des coordonnées payantes, où une coordonnée individuelle est acquise accompagnée d'un message et de métadonnées facultatives ; et (3) des espaces collaboratifs ouverts en temps réel, à participation gratuite authentifiée par lots de pixels avec palette configurable et recharge progressive par compte.",
+          "id": "canvas-modalities-overview",
+          "question": "Quelles modalités de tableaux interactifs la plateforme SpriteBoard propose-t-elle ?"
+        },
+        {
+          "answer": "Dans les espaces graphiques dédiés, les fichiers PNG ou SVG sont admis jusqu'à 5 MB et un maximum de 100 000 pixels occupés par emplacement, avec titre ou slogan et URL de destination HTTP/HTTPS facultatifs. Dans les publications textuelles liées à des coordonnées, un pixel individuel est acquis avec un message pouvant atteindre 500 caractères sur les comptes standard (ou jusqu'à 2 500 caractères avec SpriteBoard Pro) et des métadonnées facultatives d'auteur, d'anonymat ou de pays. Dans les deux modalités payantes, le montant est calculé selon le tarif du tableau en USD, sous réserve du montant minimum traitable de $0.50 USD sur Stripe.",
+          "id": "how-paid-spaces-work",
+          "question": "Comment fonctionnent les modalités payantes et quelles sont leurs limites techniques ?"
+        },
+        {
+          "answer": "La participation aux espaces collaboratifs ouverts en temps réel requiert une session authentifiée et s'appuie sur une connexion WebSocket sécurisée par un jeton éphémère signé avec HMAC-SHA256 (validité de 2 heures) et la palette de couleurs configurée sur le tableau (entre 2 et 32 couleurs). Les comptes standard disposent d'un maximum de 5 pixels par lot avec recharge de 1 charge toutes les 45 secondes, tandis que les comptes SpriteBoard Pro disposent jusqu'à 15 pixels par lot avec recharge toutes les 15 secondes. Ces contributions ne sont pas exclusives et ne garantissent aucune permanence.",
+          "id": "how-live-collaborative-works",
+          "question": "Comment opèrent les espaces collaboratifs ouverts en temps réel et quels quotas s'appliquent ?"
+        },
+        {
+          "answer": "Lors du lancement du processus de checkout dans une modalité payante, les coordonnées sélectionnées sont bloquées sous une réservation temporaire de dix (10) minutes afin d'éviter les acquisitions simultanées sur le même espace. Si le paiement n'est pas confirmé dans ce délai, la réservation expire et les tâches automatiques de purge suppriment les emplacements en attente après trente (30) minutes — ou après quinze (15) minutes s'ils ont été annulés ou ont échoué —, en retirant également les fichiers temporaires associés sur Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "Qu'advient-il des coordonnées sélectionnées durant le processus de paiement ?"
+        },
+        {
+          "answer": "Les publications payantes valides demeurent visibles tant que le tableau correspondant reste actif et que le contenu respecte intégralement les Conditions Générales. Si le tableau est fermé administrativement, il n'admet ni nouveaux emplacements ni modifications tout en conservant les emplacements existants valides. Depuis la section « Mes publications », le Titulaire peut supprimer volontairement ses publications payantes ; cette action est irréversible, libère les coordonnées occupées, supprime les fichiers associés sur Cloudflare R2 le cas échéant et n'ouvre droit à aucun remboursement ni crédit.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Quelle est la durée de validité d'une publication payante et quels effets produit sa suppression ?"
+        }
+      ],
+      "title": "Modalités des tableaux interactifs et participation"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro débloque des métriques analytiques en temps réel par publication (vues au survol, clics et redirections) avec exportation de rapports en PDF ; permet la modification ultérieure des métadonnées autorisées sur les publications visibles ; étend la longueur maximale des publications textuelles liées à des coordonnées de 500 à 2 500 caractères ; et élève le quota dans les espaces collaboratifs en temps réel à 15 pixels par lot avec recharge toutes les 15 secondes. Il est proposé en abonnement récurrent mensuel ($9.99 USD/mois) ou annuel ($7.99 USD/mois facturés en un seul prélèvement de $95.88 USD/an), ainsi qu'en pass à paiement unique de 1 mois ($9.99 USD), 6 mois ($49.99 USD) ou 12 mois ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Quelles fonctionnalités SpriteBoard Pro inclut-il et quelles formules de souscription existent ?"
+        },
+        {
+          "answer": "Tous les règlements pour l'acquisition d'espace sur les tableaux, les abonnements récurrents et les pass SpriteBoard Pro sont traités exclusivement en dollars américains (USD) par l'intermédiaire de Stripe. SpriteBoard ne reçoit ni ne conserve sur ses serveurs les numéros complets de carte ni les codes CVV. En cas d'échec d'un prélèvement récurrent d'abonnement, le système transmet un avis transactionnel par courrier électronique pour la mise à jour du moyen de paiement.",
+          "id": "payment-methods-and-currency",
+          "question": "Dans quelle devise et via quelle passerelle les paiements sont-ils traités ?"
+        },
+        {
+          "answer": "Le renouvellement automatique d'un abonnement mensuel ou annuel peut être résilié à tout moment depuis Paramètres → Facturation. La résiliation interrompt les prélèvements périodiques futurs tout en maintenant les avantages Pro actifs jusqu'à la date d'échéance de la période déjà réglée, sans remboursements au prorata. Les pass temporaires à paiement unique de 1, 6 ou 12 mois expirent automatiquement à l'issue de la durée souscrite.",
+          "id": "cancel-pro-renewal",
+          "question": "Comment se gère l'annulation du renouvellement automatique de SpriteBoard Pro ?"
+        },
+        {
+          "answer": "Une fois l'opération de paiement confirmée, la Plateforme envoie un justificatif transactionnel à l'adresse e-mail enregistrée. De plus, le Titulaire peut consulter son historique complet des transactions et ses factures internes (format INV-AAAA-NNNNNN) à tout moment depuis Paramètres → Historique des achats.",
+          "id": "receipts-and-history",
+          "question": "Où consulter les justificatifs de paiement et l'historique de facturation ?"
+        }
+      ],
+      "title": "SpriteBoard Pro, facturation et paiements"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Tout fichier et toute métadonnée soumis font l'objet d'un assainissement binaire préalable à Cloudflare R2, d'une validation contre des listes locales de blocage et d'une évaluation automatisée par des modèles d'intelligence artificielle (Google Gemini), tant lors de la publication que lors de la modification. Si une publication enfreint les Conditions ou fait l'objet d'une sanction administrative, elle peut être masquée de la vue publique — tout en maintenant la réservation technique des coordonnées le cas échéant —, voir sa modification bloquée et entraîner la notification du motif au Titulaire par courrier électronique.",
+          "id": "how-moderation-works",
+          "question": "Comment fonctionne le système de modération et quelles conséquences entraîne le masquage d'une publication ?"
+        },
+        {
+          "answer": "Les publications dans les modalités activées admettent des réactions ou votes de la part des utilisateurs authentifiés (un vote actif par compte et par publication), ainsi que l'envoi de signalements pour contenu présumé illicite par des utilisateurs ou visiteurs. Les signalements sont examinés par l'équipe d'administration et il est strictement interdit d'utiliser plusieurs comptes ou l'automatisation pour manipuler les votes ou soumettre des signalements de mauvaise foi.",
+          "id": "community-reports-and-votes",
+          "question": "Comment fonctionnent les votes communautaires et les signalements de contenu ?"
+        },
+        {
+          "answer": "Afin de protéger la stabilité de la Plateforme face aux soumissions répétées rejetées par la modération (3 rejets ou plus) ou à l'accumulation de checkouts abandonnés (4 tentatives ou plus) dans une fenêtre de trente (30) minutes, le système applique des blocages temporaires progressifs compris entre 15 et 60 minutes avant d'autoriser de nouvelles tentatives.",
+          "id": "upload-cooldowns",
+          "question": "Pour quels motifs un blocage temporaire préventif peut-il être appliqué lors d'une tentative de publication ?"
+        },
+        {
+          "answer": "S'agissant de contenus et services numériques d'exécution immédiate, aucun remboursement n'est accordé après confirmation d'un achat sur les tableaux ni après activation d'abonnements ou de pass Pro. Les seules exceptions concernent les remboursements techniques automatiques sur Stripe en cas de collision concurrente de coordonnées (PIXEL_OVERLAP_REFUNDED) ou de fermeture du tableau durant le paiement (CANVAS_CLOSED_REFUNDED), les doubles facturations dûment établies et les droits impératifs prévus par les législations obligatoires de protection des consommateurs (telles que UE/EEE, Royaume-Uni ou Brésil).",
+          "id": "refund-policy-summary",
+          "question": "Dans quelles circonstances précises un remboursement est-il accordé ?"
+        },
+        {
+          "answer": "À réception de la notification officielle d'un litige bancaire provenant de Stripe (charge.dispute.created), les publications associées sont immédiatement masquées et les avantages Pro liés demeurent suspendus à titre préventif. Si la résolution bancaire est défavorable à la Plateforme, les coordonnées attribuées sont définitivement révoquées, les fichiers sur Cloudflare R2 sont supprimés le cas échéant et le compte contrevenant pourra être suspendu de manière permanente.",
+          "id": "chargebacks-and-disputes",
+          "question": "Quelles mesures techniques sont exécutées face à une rétrofacturation ou un litige bancaire ?"
+        }
+      ],
+      "title": "Modération, intégrité communautaire, remboursements et litiges"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "L'accès peut s'effectuer par adresse e-mail avec mot de passe protégé par bcrypt ou via Google OAuth 2.0. Depuis Paramètres → Sécurité, il est possible d'activer l'authentification à deux facteurs (2FA TOTP conforme à la norme RFC 6238) avec des codes de secours à usage unique. Les formulaires critiques intègrent Cloudflare Turnstile et les sessions reposent sur des cookies HttpOnly signés avec HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Quels mécanismes d'authentification et de protection de compte SpriteBoard met-il en œuvre ?"
+        },
+        {
+          "answer": "Une même session de navigateur permet de maintenir liés jusqu'à un maximum de trois (3) comptes actifs simultanément afin de basculer entre eux depuis le menu utilisateur. Toutefois, il est strictement interdit d'utiliser plusieurs comptes pour contourner des quotas, des délais de recharge en temps réel, des restrictions de modération ou l'intégrité des votes.",
+          "id": "multi-account-limit",
+          "question": "Quelle est la limite de comptes liés simultanément dans un navigateur ?"
+        },
+        {
+          "answer": "Tant les avatars de profil (PNG, JPEG ou WEBP jusqu'à 2 MB) que les créations graphiques des tableaux (PNG ou SVG jusqu'à 5 MB) sont stockés exclusivement sur Cloudflare R2 après avoir satisfait la vérification des signatures binaires (magic bytes) et l'assainissement contre tout code malveillant, sans écrire de fichiers téléversés par les utilisateurs sur le disque local du serveur.",
+          "id": "file-storage-location",
+          "question": "Où et sous quels contrôles sont stockés les images et avatars téléversés ?"
+        },
+        {
+          "answer": "Le Titulaire peut mettre à jour ses données de profil, modifier son adresse e-mail, télécharger des rapports PDF de ses publications ou exécuter la suppression permanente de son compte depuis Paramètres → Compte, ainsi qu'exercer les droits d'accès, de rectification, d'effacement, d'opposition et de limitation décrits dans la Politique de Confidentialité.",
+          "id": "privacy-rights-requests",
+          "question": "Comment le Titulaire peut-il mettre à jour, exporter ou demander la suppression de ses données personnelles ?"
+        }
+      ],
+      "title": "Compte, stockage et protection des données"
+    }
+  ],
+  "lastUpdated": "05 décembre 2026",
+  "sections": [],
+  "subtitle": "Recueil d'information formel portant sur le fonctionnement des trois modalités de tableaux interactifs, l'acquisition d'espaces et SpriteBoard Pro, la modération automatisée, les paiements et la sécurité technique.",
+  "summary": "",
+  "title": "Questions Fréquentes",
+  "version": "v3.0 · En vigueur"
+}

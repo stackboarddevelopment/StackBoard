@@ -1,0 +1,126 @@
+{
+  "badge": "Hjälpcenter",
+  "effectiveDate": "5 december 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard driver tre skilda modaliteter av interaktiva utrymmen beroende på varje canvas konfiguration: (1) avgiftsbelagda dedikerade grafiska utrymmen, där PNG- eller SVG-filer publiceras över lediga koordinatområden; (2) avgiftsbelagda utrymmen för koordinatkopplade textpubliceringar, där en enskild koordinat förvärvas tillsammans med ett meddelande och valfria metadata; och (3) öppna samarbetsutrymmen i realtid, som möjliggör kostnadsfritt autentiserat deltagande i pixelomgångar med konfigurerbar palett och progressiv uppladdning per konto.",
+          "id": "canvas-modalities-overview",
+          "question": "Vilka interaktiva canvasmodaliteter erbjuder plattformen SpriteBoard?"
+        },
+        {
+          "answer": "Dedikerade grafiska utrymmen tar emot PNG- eller SVG-filer upp till 5 MB och högst 100 000 upptagna pixlar per placering, med en valfri titel eller slogan samt en HTTP/HTTPS-mål-URL. Koordinatkopplade textpubliceringar tilldelar en enskild pixel som bär ett meddelande på upp till 500 tecken för standardkonton (eller upp till 2 500 tecken med SpriteBoard Pro) och valfria metadata för upphovsman, anonymitet eller land. I båda de avgiftsbelagda modaliteterna beräknas avgiften enligt canvasens taxa i USD, med förbehåll för Stripes lägsta behandlingsbara belopp om $0.50 USD.",
+          "id": "how-paid-spaces-work",
+          "question": "Hur fungerar de avgiftsbelagda modaliteterna och vilka tekniska begränsningar gäller?"
+        },
+        {
+          "answer": "Deltagande i öppna samarbetsutrymmen i realtid kräver en autentiserad session och sker över en WebSocket-anslutning som stöds av en kortlivad token signerad med HMAC-SHA256 (2 timmars giltighet) samt den färgpalett som konfigurerats på canvasen (2 till 32 färger). Standardkonton får upp till 5 pixlar per omgång med återladdning av 1 laddning var 45:e sekund, medan SpriteBoard Pro-konton får upp till 15 pixlar per omgång med återladdning var 15:e sekund. Dessa bidrag är icke-exklusiva och saknar beständighetsgaranti.",
+          "id": "how-live-collaborative-works",
+          "question": "Hur fungerar öppna samarbetsutrymmen i realtid och vilka kvoter gäller?"
+        },
+        {
+          "answer": "När betalningsprocessen påbörjas i en avgiftsbelagd modalitet låses de valda koordinaterna under en tillfällig reservation om tio (10) minuter för att förhindra samtidiga köp av samma utrymme. Om betalningen inte bekräftas inom den tidsramen löper reservationen ut och automatiserade rensningsuppgifter raderar väntande placeringar efter trettio (30) minuter — eller efter femton (15) minuter om de annullerats eller misslyckats — samtidigt som tillhörande tillfälliga filer i Cloudflare R2 tas bort.",
+          "id": "temporary-reservation-checkout",
+          "question": "Vad händer med valda koordinater under betalningsprocessen?"
+        },
+        {
+          "answer": "Giltiga avgiftsbelagda publiceringar förblir synliga så länge motsvarande canvas förblir aktiv och innehållet helt uppfyller Användarvillkoren. Om en canvas stängs administrativt tar den inte emot nya placeringar eller redigeringar medan befintliga giltiga placeringar bevaras. Från avsnittet \"Mina publiceringar\" kan Kontoinnehavaren frivilligt radera sina avgiftsbelagda publiceringar; denna åtgärd är oåterkallelig, frigör de upptagna koordinaterna, raderar tillhörande filer i Cloudflare R2 i tillämpliga fall och medför ingen återbetalning eller kreditering.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Hur länge förblir en avgiftsbelagd publicering aktiv och vilka följder får borttagning?"
+        }
+      ],
+      "title": "Interaktiva canvasmodaliteter och deltagande"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro låser upp analysstatistik i realtid per publicering (hovringsvisningar, klick och vidarebefordringar) med export av PDF-rapporter; möjliggör efterhandsredigering av tillåtna metadata på synliga publiceringar; utökar kapaciteten för koordinatkopplade textpubliceringar från 500 till 2 500 tecken; och höjer kvoten i öppna samarbetsutrymmen i realtid till 15 pixlar per omgång med återladdning var 15:e sekund. Tjänsten erbjuds som återkommande månads- ($9.99 USD/månad) eller årsprenumeration ($7.99 USD/månad fakturerad i en engångsdebitering om $95.88 USD/år), eller som engångspass för 1 månad ($9.99 USD), 6 månader ($49.99 USD) eller 12 månader ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Vilka funktioner ingår i SpriteBoard Pro och vilka planer finns tillgängliga?"
+        },
+        {
+          "answer": "Samtliga avgifter för förvärv av canvasutrymme, återkommande prenumerationer och Pro-pass behandlas uteslutande i amerikanska dollar (USD) via Stripe. SpriteBoard mottar eller lagrar aldrig fullständiga kortnummer eller CVV-koder på sina servrar. Skulle en återkommande prenumerationsdebitering misslyckas skickar systemet automatiskt ett transaktionellt e-postmeddelande för uppdatering av betalningsmetoden.",
+          "id": "payment-methods-and-currency",
+          "question": "I vilken valuta och genom vilken betalväxel behandlas betalningar?"
+        },
+        {
+          "answer": "Automatisk förnyelse av en månads- eller årsprenumeration kan när som helst sägas upp under Inställningar → Fakturering. Uppsägningen stoppar framtida periodiska debiteringar samtidigt som aktiva Pro-förmåner bibehålls fram till slutdatumet för den redan betalda perioden, utan proportionella återbetalningar. Tidsbegränsade engångspass på 1, 6 eller 12 månader löper ut automatiskt vid utgången av den avtalade perioden.",
+          "id": "cancel-pro-renewal",
+          "question": "Hur hanteras uppsägning av automatisk förnyelse av SpriteBoard Pro?"
+        },
+        {
+          "answer": "Vid bekräftelse av en betalningstransaktion skickar Plattformen ett transaktionskvitto till den registrerade e-postadressen. Därutöver kan Kontoinnehavaren när som helst granska sin fullständiga transaktionshistorik och interna fakturor (format INV-YYYY-NNNNNN) under Inställningar → Köphistorik.",
+          "id": "receipts-and-history",
+          "question": "Var kan betalningskvitton och faktureringshistorik granskas?"
+        }
+      ],
+      "title": "SpriteBoard Pro, fakturering och betalningar"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Varje inskickad fil och metadatanyttolast genomgår binär sanering före lagring i Cloudflare R2, kontroll mot lokala blockeringslistor samt automatiserad utvärdering via AI-modeller (Google Gemini), både vid publicering och vid redigering. Om en publicering bryter mot Villkoren eller sanktioneras av administrationen kan den döljas från allmän visning — med bibehållande av den tekniska koordinatreservationen där så är tillämpligt — få sin redigering låst och utlösa ett e-postmeddelande till Kontoinnehavaren med angivande av skälet.",
+          "id": "how-moderation-works",
+          "question": "Hur fungerar modereringssystemet och vilka konsekvenser följer av att en publicering döljs?"
+        },
+        {
+          "answer": "Publiceringar i aktiverade modaliteter stöder reaktioner eller omröstningar från autentiserade Användare (en aktiv röst per konto och publicering), samt innehållsrapporter inlämnade av Användare eller besökare avseende påstått regelstridigt material. Rapporter granskas av administrationsteamet, och det är strängt förbjudet att använda flera konton eller automatisering för att manipulera omröstningar eller lämna in rapporter i ond tro.",
+          "id": "community-reports-and-votes",
+          "question": "Hur fungerar gemenskapsomröstningar och innehållsrapporter?"
+        },
+        {
+          "answer": "För att skydda Plattformens stabilitet mot upprepade modereringsavvisade inlämningar (3 eller fler avslag) eller ansamlade övergivna betalningsflöden (4 eller fler försök) inom ett tidsfönster på trettio (30) minuter tillämpar systemet progressiva tillfälliga väntetider mellan 15 och 60 minuter innan efterföljande försök tillåts.",
+          "id": "upload-cooldowns",
+          "question": "Av vilka skäl kan en förebyggande tillfällig väntetid tillämpas vid försök att publicera?"
+        },
+        {
+          "answer": "Eftersom dessa utgör digitalt innehåll och tjänster med omedelbar verkställighet utgår inga återbetalningar efter bekräftelse av canvasköp eller aktivering av Pro-prenumerationer eller -pass. De enda undantagen är automatiska tekniska återbetalningar i Stripe vid samtidig koordinatöverlappning (PIXEL_OVERLAP_REFUNDED) eller stängning av canvas under betalning (CANVAS_CLOSED_REFUNDED), verifierade dubbeldebiteringar samt ofrånkomliga lagstadgade konsumenträttigheter enligt tvingande lag (såsom EU/EES, Förenade kungariket eller Brasilien).",
+          "id": "refund-policy-summary",
+          "question": "Under vilka specifika omständigheter utfärdas en återbetalning?"
+        },
+        {
+          "answer": "Vid mottagande av officiellt meddelande om en banktvist från Stripe (charge.dispute.created) döljs tillhörande publiceringar omedelbart och kopplade Pro-förmåner stängs av förebyggande. Om bankens beslut är ogynnsamt för Plattformen återkallas tilldelade koordinater permanent, tillhörande filer i Cloudflare R2 raderas i tillämpliga fall och det felande kontot kan stängas av permanent.",
+          "id": "chargebacks-and-disputes",
+          "question": "Vilka tekniska åtgärder utlöses av ett återkrav eller en banktvist?"
+        }
+      ],
+      "title": "Moderering, gemenskapsintegritet, återbetalningar och tvister"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Inloggning kan ske med en e-postadress och ett bcrypt-skyddat lösenord eller via Google OAuth 2.0. Från Inställningar → Säkerhet kan tvåfaktorsautentisering (2FA TOTP förenlig med RFC 6238) med återställningskoder för engångsbruk aktiveras. Kritiska formulär integrerar Cloudflare Turnstile och sessioner bygger på HttpOnly-cookies signerade med HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Vilka autentiserings- och kontoskyddsmekanismer tillämpar SpriteBoard?"
+        },
+        {
+          "answer": "En enskild webbläsarsession stöder länkning av upp till högst tre (3) aktiva konton samtidigt för växling dem emellan från användarmenyn. Att använda flera konton för att kringgå kvoter, uppladdningstimers i realtid, modereringsbegränsningar eller röstningsintegritet är dock strängt förbjudet.",
+          "id": "multi-account-limit",
+          "question": "Vad är gränsen för samtidigt länkade konton i en webbläsare?"
+        },
+        {
+          "answer": "Både profilavatarer (PNG, JPEG eller WEBP upp till 2 MB) och canvasgrafik (PNG eller SVG upp till 5 MB) lagras uteslutande i Cloudflare R2 efter att ha passerat verifiering av binär signatur (magic bytes) och sanering mot skadlig kod, utan att användaruppladdade filer skrivs till serverns lokala disk.",
+          "id": "file-storage-location",
+          "question": "Var och under vilka kontroller lagras uppladdade bilder och avatarer?"
+        },
+        {
+          "answer": "Kontoinnehavaren kan uppdatera profiluppgifter, ändra sin e-postadress, ladda ner PDF-rapporter över sina publiceringar eller verkställa permanent kontoradering från Inställningar → Konto, samt utöva rättigheterna till tillgång, rättelse, radering, invändning och begränsning som anges i Integritetspolicyn.",
+          "id": "privacy-rights-requests",
+          "question": "Hur kan Kontoinnehavaren uppdatera, exportera eller begära radering av sina personuppgifter?"
+        }
+      ],
+      "title": "Konto, lagring och dataskydd"
+    }
+  ],
+  "lastUpdated": "5 december 2026",
+  "sections": [],
+  "subtitle": "Formellt informationskompendium som täcker funktionen hos de tre interaktiva canvasmodaliteterna, förvärv av utrymmen och SpriteBoard Pro, automatiserad moderering, betalningar och teknisk säkerhet.",
+  "summary": "",
+  "title": "Vanliga Frågor",
+  "version": "v3.0 · Gällande"
+}

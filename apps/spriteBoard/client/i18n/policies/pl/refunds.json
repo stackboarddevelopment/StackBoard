@@ -1,0 +1,117 @@
+{
+  "badge": "Płatności i Spory",
+  "effectiveDate": "5 grudnia 2026 r.",
+  "lastUpdated": "5 grudnia 2026 r.",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Co do zasady, po potwierdzeniu płatności i wykonaniu cyfrowego przydziału współrzędnych lub przestrzeni na płótnie albo aktywowaniu subskrypcji bądź przepustki SpriteBoard Pro, NIE przysługują żadne pełne ani częściowe zwroty środków.",
+        "title": "Ogólna Zasada Braku Zwrotów",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Niniejsza Polityka zwrotów, anulowania i obciążeń zwrotnych reguluje jednorazowe nabycie przestrzeni na płatnych płótnach cyfrowych (obejmujące zarówno dedykowane umieszczenia graficzne, jak i publikacje tekstowe powiązane ze współrzędnymi), a także subskrypcje cykliczne i przepustki czasowe SpriteBoard Pro przetwarzane w dolarach amerykańskich (USD) przez Stripe.",
+        "Ponieważ zarówno natychmiastowe przydzielenie współrzędnych na interaktywnym płótnie, jak i bezzwłoczna aktywacja funkcji Pro stanowią treści cyfrowe oraz usługi o charakterze niematerialnym wykonywane natychmiastowo, każda potwierdzona transakcja jest ostateczna i niepodlegająca zwrotowi, z wyjątkiem automatycznych scenariuszy technicznych oraz bezwzględnie obowiązujących wyjątków ustawowych wyraźnie określonych w niniejszym dokumencie."
+      ],
+      "title": "1. Ogólna Zasada Ostateczności i Niezwracalności Transakcji Cyfrowych"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Subskrypcje cykliczne SpriteBoard Pro: Posiadacz konta może anulować automatyczne odnawianie w dowolnym momencie w sekcji Ustawienia → Płatności i rozliczenia. Anulowanie wstrzymuje przyszłe okresowe obciążenia, lecz nie skutkuje zwrotem ani proporcjonalnym rozliczeniem za pozostałe dni już zafakturowanego okresu miesięcznego lub rocznego; dostęp Pro pozostaje aktywny do końca opłaconego cyklu.",
+        "Jednorazowe przepustki czasowe (1, 6 lub 12 miesięcy): nie podlegają automatycznemu odnawianiu i po aktywacji nie podlegają zwrotowi.",
+        "Dobrowolne usunięcie publikacji: ręczne usunięcie publikacji z sekcji „Moje publikacje” nieodwracalnie zwalnia zajęte współrzędne i usuwa powiązane pliki z Cloudflare R2, gdy ma to zastosowanie, nie przyznając żadnego prawa do zwrotu ani kredytu.",
+        "Ukrycie lub usunięcie w drodze moderacji: ograniczenie widoczności publicznej lub trwałe usunięcie zasobu graficznego, tekstu, atrybucji, tytułu bądź odnośnika naruszającego Regulamin (z powodu treści zabronionych, oszustwa, phishingu lub naruszenia własności intelektualnej) nie uprawnia do zwrotu środków."
+      ],
+      "paragraphs": [
+        "Należy wyraźnie rozróżnić anulowanie przyszłych odnowień od zwrotu rozliczonych już obciążeń:"
+      ],
+      "title": "2. Anulowanie Odnowień, Dobrowolne Usunięcie i Moderacja"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Współbieżna kolizja współrzędnych (PIXEL_OVERLAP_REFUNDED): jeżeli pomiędzy utworzeniem intencji płatności a jej skutecznym potwierdzeniem inny Użytkownik ważnie nabędzie którąkolwiek z tych samych współrzędnych, serwer wycofuje operację i automatycznie realizuje pełny zwrot za pośrednictwem Stripe.",
+        "Zamknięcie lub wyłączenie płótna w trakcie płatności (CANVAS_CLOSED_REFUNDED): jeżeli płótno zostanie administracyjnie zamknięte lub wyłączone przed potwierdzeniem płatności, Platforma automatycznie dokonuje pełnego zwrotu kwoty.",
+        "Podwójne obciążenie lub weryfikowalny błąd techniczny: jeżeli zostanie potwierdzone niezamierzone wielokrotne obciążenie spowodowane awarią systemu lub bramki płatniczej bez dostarczenia świadczenia cyfrowego, nadpłacona kwota podlega zwrotowi."
+      ],
+      "paragraphs": [
+        "SpriteBoard wykonuje automatyczne pełne zwroty w określonych scenariuszach technicznych, w których system uniemożliwia przydzielenie zamówionej przestrzeni:",
+        "Po zainicjowaniu zwrotu w systemie Stripe uznanie zazwyczaj pojawia się na wyciągu pierwotnej metody płatności w szacowanym terminie od pięciu (5) do dziesięciu (10) dni roboczych, zależnie od terminów rozliczeń instytucji finansowej wydawcy."
+      ],
+      "title": "3. Automatyczne Zwroty z Tytułu Incydentów Technicznych"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Żadne postanowienie niniejszej polityki nie ogranicza ani nie wyłącza niezbywalnych praw ustawowych przyznanych bezwzględnie Użytkownikowi na mocy przepisów o ochronie konsumentów kraju jego zamieszkania, gdy działa on w charakterze konsumenta.",
+        "title": "Pierwszeństwo Przepisów Bezwzględnie Obowiązujących",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Ogólne wyłączenia zwrotu obowiązują w najszerszym zakresie dozwolonym przez prawo; niemniej niektóre jurysdykcje ustanawiają bezwzględnie obowiązujące ustawowe prawo odstąpienia od umowy, okres do namysłu lub ustawową rękojmię z tytułu braku zgodności z umową:"
+      ],
+      "table": {
+        "headers": [
+          "Jurysdykcja",
+          "Właściwe ramy prawne",
+          "Szczegółowa reguła i zakres"
+        ],
+        "rows": [
+          [
+            "Unia Europejska i Europejski Obszar Gospodarczy (EOG)",
+            "Dyrektywa 2011/83/UE (art. 9 i art. 16 lit. m) oraz Dyrektywa (UE) 2019/770",
+            "Konsumentom przysługuje co do zasady 14-dniowe (kalendarzowe) prawo odstąpienia od umów zawieranych na odległość. Jednakże zgodnie z art. 16 lit. m Dyrektywy 2011/83/UE prawo to NIE ma zastosowania do dostarczania treści cyfrowych niedostarczanych na nośniku materialnym, jeżeli spełnianie świadczenia rozpoczęło się za wyraźną uprzednią zgodą konsumenta i po przyjęciu do wiadomości utraty tego prawa (co następuje przy przydzieleniu współrzędnych lub aktywacji funkcji cyfrowych). Środek naprawczy lub zwrot przysługuje w razie nieusuniętego technicznego braku zgodności usługi cyfrowej (Dyrektywa 2019/770)."
+          ],
+          [
+            "Zjednoczone Królestwo",
+            "Consumer Contracts Regulations 2013 (Reg. 29 i 37) oraz Consumer Rights Act 2015",
+            "Obowiązuje 14-dniowy ustawowy termin na odstąpienie, chyba że rozpoczęto natychmiastowe dostarczanie treści cyfrowych za wyraźną zgodą i zrzeczeniem się zgodnie z Regulacją 37. Prawa ustawowe są w pełni respektowane, jeżeli treść cyfrowa jest wadliwa lub niezgodna z umową."
+          ],
+          [
+            "Brazylia",
+            "Código de Defesa do Consumidor (Ustawa nr 8.078/1990, art. 49)",
+            "Konsumentom zawierającym umowę poza lokalem przedsiębiorstwa przysługuje niezbywalne prawo odstąpienia w terminie siedmiu (7) dni kalendarzowych od zawarcia umowy lub otrzymania usługi cyfrowej, uprawniające do żądania anulowania i pełnego zwrotu na mocy prawa brazylijskiego."
+          ],
+          [
+            "Australia, Nowa Zelandia, Quebec i inne jurysdykcje",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act oraz równoważne ustawy lokalne",
+            "Uznaje się niewyłączalne gwarancje ustawowe dotyczące należytej staranności i przydatności do określonego celu; w przypadku poważnej awarii usługi przypisywalnej SpriteBoard Użytkownikowi będącemu konsumentem przysługuje odpowiedni ustawowy środek ochrony prawnej."
+          ]
+        ]
+      },
+      "title": "4. Bezwzględnie Obowiązujące Wyjątki Ustawowe według Jurysdykcji"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "W trakcie otwartego sporu (charge.dispute.created): dana publikacja zostaje natychmiast ukryta przed widokiem publicznym, a korzyści SpriteBoard Pro powiązane z kwestionowanym obciążeniem zostają zapobiegawczo zawieszone.",
+        "Niekorzystne rozstrzygnięcie (spór przegrany): jeżeli instytucja wydająca utrzyma obciążenie zwrotne przeciwko Platformie, przypisane współrzędne zostają trwale cofnięte, powiązane pliki w Cloudflare R2 zostają usunięte, gdy ma to zastosowanie, a SpriteBoard może trwale zawiesić konto z powodu nadużycia procedury spornej.",
+        "Korzystne rozstrzygnięcie (spór wygrany): jeżeli spór zostanie rozstrzygnięty na korzyść SpriteBoard, a publikacja nie została ukryta w wyniku moderacji administracyjnej, jej widoczność zostaje przywrócona."
+      ],
+      "paragraphs": [
+        "Przed wszczęciem obciążenia zwrotnego (chargeback) lub sporu bankowego zaleca się Użytkownikowi uprzednie sprawdzenie transakcji w sekcji Ustawienia → Historia zakupów lub skontaktowanie się najpierw z kanałami wsparcia w sprawie nierozpoznanego obciążenia bądź problemu technicznego.",
+        "W ramach zautomatyzowanego wykonywania powiadomień webhook Stripe otwarcie sporu bankowego uruchamia następujące środki:"
+      ],
+      "title": "5. Obciążenia Zwrotne (Chargeback) i Spory Bankowe"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Adres e-mail powiązany z zarejestrowanym kontem w SpriteBoard.",
+        "Wewnętrzny numer faktury (format INV-YYYY-NNNNNN) lub identyfikator płatności Stripe PaymentIntent dostępny w sekcji Ustawienia → Historia zakupów.",
+        "Dokładna data transakcji oraz kwota w USD.",
+        "Kraj zamieszkania oraz szczegółowe uzasadnienie wniosku (incydent techniczny niezwrócony automatycznie lub wykonanie bezwzględnie obowiązującego prawa ustawowego w jurysdykcji Posiadacza konta)."
+      ],
+      "paragraphs": [
+        "Jeżeli Posiadacz konta uzna, że jego przypadek mieści się w bezwzględnie obowiązującym wyjątku ustawowym lub dotyczy nierozwiązanego incydentu technicznego, składa formalny wniosek zawierający następujące elementy:"
+      ],
+      "title": "6. Formalna Procedura Składania Wniosku w Ramach Wyjątku Ustawowego lub Incydentu Technicznego"
+    }
+  ],
+  "subtitle": "Zasady regulujące ostateczną sprzedaż cyfrową, anulowanie odnowień okresowych, automatyczne zwroty techniczne, bezwzględnie obowiązujące wyjątki ustawowe według jurysdykcji oraz obsługę obciążeń zwrotnych.",
+  "summary": "Nabycie przestrzeni na płótnie oraz subskrypcje lub przepustki SpriteBoard Pro są ostateczne i nie podlegają zwrotowi po wykonaniu cyfrowym, z wyjątkiem automatycznych zwrotów technicznych i niezbywalnych ustawowych praw konsumentów.",
+  "title": "Polityka Zwrotów, Anulowania i Obciążeń Zwrotnych",
+  "version": "v3.0 · Obowiązująca"
+}

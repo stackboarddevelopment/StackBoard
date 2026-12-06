@@ -1,0 +1,90 @@
+{
+  "badge": "Segurtasun Teknikoa",
+  "effectiveDate": "2026ko abenduaren 5a",
+  "lastUpdated": "2026ko abenduaren 5a",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Pasahitzen hashing kriptografikoa: erabiltzaile-pasahitz guztiak kontu bakoitzeko gatz bakarra duen bcrypt bidez gordetzen dira esklusiboki; kredentzialak ez dira inoiz testu lauan gordetzen.",
+        "Denbora konstanteko egiaztapenarekin sinatutako saioak: saio-cookieak (HttpOnly, SameSite=Lax, Secure HTTPS inguruneetan) HMAC-SHA256 bidez sinatzen dira zazpi (7) eguneko iraungitze zorrotzarekin eta denbora konstanteko konparazioa (crypto.timingSafeEqual) erabiliz balidatzen dira.",
+        "Bi urratseko autentifikazioa (2FA): euskarri natiboa TOTP autentifikazio-aplikazioetarako (RFC 6238), hash gisa gordetako erabilera bakarreko babes-kodeetarako eta Redis-en erabilera bakar baten ondoren baliogabetutako 2FA saio-hasierako tiketetarako.",
+        "Segurtasuna Google OAuth 2.0-n eta posta-aldaketan: baimen-fluxuek ausazko nonce bat hamabost (15) minutuko HttpOnly cookie batera lotzen dute eta erabilera bakarreko token iragankorrak egiaztatzen dituzte ordezkapenak edo errepikatze-erasoak (replay) neutralizatzeko.",
+        "Denbora errealeko autentifikazioa: espazio kolaboratibo irekietan parte hartzeak HMAC-SHA256 bidez sinatutako eta gehienez bi (2) orduko indarraldia duten token iragankorrak eskatzen ditu, autentifikatutako kontuari, indarreko kidetza-mailari eta mihise espezifikoari lotuta."
+      ],
+      "paragraphs": [
+        "SpriteBoard-ek kontrol kriptografiko zorrotzak ezartzen ditu nortasun-, autentifikazio- eta saio-kudeaketako geruza guztietan:"
+      ],
+      "title": "1. Autentifikazioa, Saioak eta Nortasunaren Babesa"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "CSRF-ren aurkako babesa: cookie bidez autentifikatutako egoera aldatzen duen eskaera orok jatorriaren bat-etortzea egiaztatzen du Origin, Referer eta Sec-Fetch-Site goiburuen bidez.",
+        "XSS eta SQL injekzioaren prebentzioa: bai zerbitzarian (SSR) bai bezeroan errenderizatutako datu guztiak zorrotz ihesarazten dira, HTTP erantzunek defentsa-goiburuak dituzte (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN eta Referrer-Policy) eta MySQL kontsulta guztiek parametrizatutako sententzia prestatuak erabiltzen dituzte.",
+        "Tasa-mugaketa banatua, kuota atomikoak eta bot-en aurkako babesa: autentifikazio-, karga-, salaketa-, gertaera- eta ordainketa-bide sentikorrek Redis-en mugatzaile banatuak eta Cloudflare Turnstile bidezko bot-en aurkako balidazioa dituzte; bestalde, denbora errealeko WebSocket zerbitzariek kuoten kontrol atomikoa exekutatzen dute Redis-eko Lua script-en bidez."
+      ],
+      "paragraphs": [
+        "Backend zerbitzuek etengabeko balidazio defentsiboa aplikatzen dute HTTP eskaera bakoitzaren eta denbora errealeko konexio bakoitzaren gainean:"
+      ],
+      "title": "2. Web Aplikazioaren, APIaren eta Denbora Errealaren Defentsak"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Erabiltzaileek kargatutako fitxategi bakar bat ere ez da exekutatzen edo gordetzen aplikazio-zerbitzariaren tokiko fitxategi-sisteman. Baliozko fitxategi oro Cloudflare R2-n isolatzen da esklusiboki, ikuskapen bitarra eta sintaktikoa gainditu ondoren.",
+        "title": "Igotako Fitxategien Isolamendu Zorrotza",
+        "tone": "info"
+      },
+      "items": [
+        "Sinadura bitarren egiaztapena (magic bytes): zerbitzariak avatarren (PNG, JPEG edo WEBP, gehienez 2 MB) eta mihise-grafikoen (PNG edo SVG, gehienez 5 MB) benetako goiburu bitarra balidatzen du, PE/DLL exekutagarriak, ELF/Mach-O bitarrak, Java bytecode-a edo shell script-ak baztertuz.",
+        "Eduki-ikuskapena eta blokeo zorrotza SVG-n: buffer osoa eskaneatzen da etiketa aktiboak edo kanpoko erreferentzia arriskutsuak baztertzeko (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, inline gertaera-atributuak eta kodetutako HTML entitateak).",
+        "Entrega segurua Cloudflare R2-n: SVG fitxategiak Content-Disposition: attachment goiburuarekin zerbitzatzen dira jatorri-testuinguruan script-ak exekutatzea eragozteko, eta fitxategi-izenak ausaz eta modu seguruan sortzen dira path traversal-ik gabe."
+      ],
+      "paragraphs": [
+        "Avatarrak eta pieza grafikoak kargatzeak geruza anitzeko sanitizazioaren bidez babestutako azalera kritikoa osatzen du:"
+      ],
+      "title": "3. Fitxategien Sanitizazioa eta Isolamendua Cloudflare R2-n"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Tokiko blokeo-zerrendak eta URLen balidazioa: protokolo ez-seguruak (javascript:, data:, vbscript:, file:), kanpoko esteketako IP helbide literalak eta berariaz debekatutako terminoak blokeatzen dira.",
+        "Cache kriptografikoa eta analisi automatizatua: edukiak eta metadatuak SHA-256 hash-aren bidez identifikatzen dira (onartutako epaien cachearekin 7 egunez eta ukatutakoekin 30 egunez) eta Google Gemini-rekin ebaluatzen dira fail-closed politiken eta segurtasuneko eguneroko etengailuaren pean.",
+        "Euste progresiboa eta aldizkako garbiketa: behin eta berriz ukatzearen edo checkout-ak uztearen aurrean 15 eta 60 minutu arteko aldi baterako hozteak aplikatzen dira, eta zeregin automatikoek iraungitako erreserbak eta Cloudflare R2-n lotutako artefaktuak ezabatzen dituzte."
+      ],
+      "paragraphs": [
+        "Espazio interaktiboen osotasuna moderazio- eta garbiketa-kontrol automatizatuen bidez babesten da:"
+      ],
+      "title": "4. Edukien Segurtasuna eta Moderazio Automatizatua"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "PCI-DSS isolamendua: txartelaren datu sentikorrak ez dira inoiz SpriteBoard-en zerbitzarietatik igarotzen edo haietan gordetzen; Stripe Elements eta Stripe API bidez prozesatzen dira osorik.",
+        "Webhook-en egiaztapena eta blokeo banatuak: Stripe-ren webhook-ek HTTP gorputz gordinaren gainean (express.raw) egiaztatutako baliozko sinadura kriptografikoa, 24 orduko desbikoizketa eta Redis-eko blokeo banatuak eskatzen dituzte aldibereko prozesamendu bikoiztuak saihesteko.",
+        "Balidazio zorrotza zerbitzarian: edozein harpidetza, txartel edo koordenatu-esleipen berretsi aurretik, backend-ak zuzenean egiaztatzen du Stripe-n PaymentIntent-a succeeded egoeran dagoela, USD monetatan, zenbateko zehatzagatik eta autentifikatutako kontuarekin bat datorren titulartasunarekin."
+      ],
+      "paragraphs": [
+        "Eragiketa ekonomiko oro zerbitzarian osorik balidatzen da Stripe-ren aurrean koordenatuak edo kidetzak eman aurretik:"
+      ],
+      "title": "5. Ordainketen Osotasuna eta Segurtasuna"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Roletan oinarritutako sarbide-kontrola (RBAC) eta ikuskaritza: administrazio-eragiketek aplikazioka mugatutako baimen granularrak, ikuskaritza-bitakoran erregistro zehatza eta edozein ezeztapenen aurrean cacheen berehalako baliogabetzea eskatzen dute.",
+        "Osotasun egiaztatua duten zifratutako babeskopiak: administraziotik kudeatutako datu-baseen babeskopiak AES-256-GCM bidez zifratzen dira SHA-256 osotasun-egiaztapenarekin eta Cloudflare R2-ko bucket pribatu independente batean gordetzen dira.",
+        "Erabilgarritasunaren monitorizazioa eta itxiera ordenatua: Plataformak osasun-zunda independenteak (/api/health) eta MySQL nahiz Redis-ekiko benetako prestakuntza-zundak (/api/ready) erakusten ditu, itzaltzean konexioen itxiera ordenatua eta gertaeren hustuketa gauzatuz."
+      ],
+      "paragraphs": [
+        "Ikertzaile edo erabiltzaile batek SpriteBoard-en segurtasun-ahulezia posible bat identifikatzen badu, dibulgazio arduratsuaren printzipioen pean jardun beharko du, hirugarrenen datuetara sartzeari, erregistroak aldatzeari edo zerbitzua hondatzeari uko eginez, eta erreproduzi daitezkeen xehetasun teknikoak Plataformako administrazio-taldeari jakinaraziz."
+      ],
+      "title": "6. Azpiegitura, Gobernantza, Zifratutako Babeskopiak eta Dibulgazio Arduratsua"
+    }
+  ],
+  "subtitle": "SpriteBoard-en ezarritako defentsa-arkitektura, kontrol kriptografikoak, Cloudflare R2-ko isolamendua, ordainketen balidazioa eta denbora errealeko segurtasuna.",
+  "summary": "SpriteBoard-ek bcrypt hashing-a, HMAC-SHA256 saioak, RFC 6238 2FA, CSRF/XSS arintzea, Cloudflare R2 aurreko sanitizazio bitarra, Stripe webhook-en egiaztapen zorrotza, denbora errealeko kuota atomikoak eta AES-256-GCM bidez zifratutako babeskopiak ezartzen ditu.",
+  "title": "Segurtasun Politika eta Praktikak",
+  "version": "v3.0 · Indarrean"
+}

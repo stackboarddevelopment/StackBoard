@@ -1,0 +1,173 @@
+{
+  "badge": "Marc Contractual",
+  "effectiveDate": "05 de desembre de 2026",
+  "lastUpdated": "05 de desembre de 2026",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "Els presents Termes i Condicions del Servei (en endavant, els «Termes») regulen l'accés, el registre, la navegació, la participació interactiva, la publicació de continguts i la contractació de funcionalitats digitals dins la plataforma web SpriteBoard (en endavant, la «Plataforma»).",
+        "SpriteBoard posa a disposició dels seus usuaris espais digitals interactius estructurats en diferents modalitats gratuïtes i de pagament —destinades, segons la configuració de cada llenç, a la publicació de gràfics dedicats, a l'emissió de publicacions textuals vinculades a coordenades individuals o a la col·laboració oberta de píxels en temps real—, complementades amb eines comunitàries d'interacció (com ara reaccions, votacions i denúncies de contingut) i accés opcional a prestacions avançades mitjançant la subscripció o els passis temporals SpriteBoard Pro.",
+        "L'accés o ús continuat de la Plataforma implica la lectura, comprensió i acceptació íntegra d'aquests Termes, així com de la Política de Privacitat, la Política de Cookies, la Política de Seguretat i la Política de Reemborsaments vigents. SpriteBoard es reserva la facultat d'incorporar, modificar, suspendre o discontinuar modalitats de llenços, funcionalitats o paràmetres tècnics quan resulti necessari per preservar l'estabilitat, la seguretat o l'evolució operativa del servei."
+      ],
+      "title": "1. Objecte, Abast i Acceptació"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Capacitat jurídica: únicament podran crear comptes, intervenir en espais autenticats o efectuar pagaments les persones físiques majors d'edat conforme a la legislació aplicable en la seva jurisdicció, així com els representants degudament facultats de persones jurídiques.",
+        "Mètodes d'accés i autenticació: el registre i l'inici de sessió es realitzen mitjançant adreça electrònica i contrasenya verificada o mitjançant autenticació federada amb Google OAuth 2.0, amb suport opcional d'autenticació en dos passos (2FA) basada en codis TOTP (RFC 6238) i codis de seguretat d'un sol ús.",
+        "Sessió multicompte i prohibició d'elusió: el navegador admet mantenir vinculats fins a tres (3) comptes actius de forma simultània per alternar-hi; tanmateix, queda estrictament prohibit crear o utilitzar múltiples comptes per evadir quotes, temporitzadors de recàrrega, bloquejos temporals, restriccions de moderació, integritat de votacions o suspensions vigents.",
+        "Custòdia de credencials: l'Usuari titular és responsable exclusiu de la custòdia diligent de la seva contrasenya, els seus dispositius autenticadors 2FA i els seus codis de recuperació, així com de tota activitat executada des de la seva sessió.",
+        "Suspensió o terminació: SpriteBoard podrà restringir, suspendre o cancel·lar comptes davant incompliments d'aquests Termes, abús tècnic, frau, disputes bancàries abusives o riscos legals o de seguretat."
+      ],
+      "paragraphs": [
+        "Per publicar continguts, participar en espais interactius que requereixin autenticació, emetre votacions, adquirir espais de pagament o contractar plans SpriteBoard Pro resulta obligatori disposar d'un compte actiu i verificat a la Plataforma."
+      ],
+      "title": "2. Registre, Comptes d'Usuari i Seguretat d'Accés"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "En les modalitats de pagament, la reserva temporal generada durant el procés de checkout manté una vigència de deu (10) minuts; si el pagament no es confirma dins d'aquest termini o si un altre participant confirma prèviament alguna de les coordenades seleccionades, l'operació serà cancel·lada o reemborsada automàticament si el càrrec ja hagués estat processat. Per la seva banda, la sincronització en espais col·laboratius oberts en temps real opera sota disponibilitat tècnica raonable (best-effort), sense garantir permanència ni inalterabilitat dels traços individuals.",
+        "title": "Disponibilitat Concurrent i Naturalesa Digital del Servei",
+        "tone": "info"
+      },
+      "items": [
+        "Espais gràfics dedicats (modalitat de pagament): quan un llenç habiliti la publicació de peces gràfiques en format PNG o SVG (fins a 5 MB de pes i un màxim de 100,000 píxels ocupats per col·locació), acompanyades de títol o lema opcional i una URL de destinació HTTP/HTTPS vàlida, l'import es calcularà segons la tarifa per píxel configurada per a aquest llenç, subjecte al càrrec mínim processable de $0.50 USD a Stripe, i l'espai quedarà assignat únicament en confirmar-se el pagament en estat succeeded.",
+        "Publicacions textuals vinculades a coordenades (modalitat de pagament): quan un llenç habiliti l'adquisició de coordenades individuals associades a un text o missatge (fins a 500 caràcters en comptes estàndard i fins a 2,500 caràcters amb SpriteBoard Pro) i metadades opcionals (nom o àlies d'autoria, preferència d'anonimat o indicador de país o regió), la tarifa aplicable serà la definida al llenç corresponent (subjecta al càrrec mínim processable de $0.50 USD a Stripe), i el contingut quedarà subjecte a moderació automatitzada, reaccions o votacions comunitàries i mecanismes de denúncia.",
+        "Espais col·laboratius oberts en temps real (modalitat gratuïta / en directe): quan un llenç permeti la participació col·laborativa en directe mitjançant connexió WebSocket autenticada amb tokens efímers signats amb HMAC-SHA256 (vigència de 2 hores), la intervenció de l'Usuari es regirà per la paleta de colors configurada (de 2 a 32 colors), les quotes per compte i els intervals de recàrrega aplicats pel servidor (comptes estàndard: fins a 5 píxels per lot amb recàrrega d'1 càrrega cada 45 segons; SpriteBoard Pro: fins a 15 píxels per lot amb recàrrega d'1 càrrega cada 15 segons). Les aportacions en aquests espais no són exclusives, no confereixen titularitat ni garantia de permanència i poden ser sobreescrites, modificades o depurades en qualsevol moment per altres participants o per l'administració.",
+        "Governança i cicle de vida dels llenços: l'administració de la Plataforma podrà tancar, congelar, reiniciar, arxivar o desactivar qualsevol llenç en qualsevol moment respecte de noves contribucions o adquisicions. En llenços tancats no s'admeten noves col·locacions ni edicions, i es manté l'exhibició de les col·locacions de pagament vàlides existents mentre el llenç romangui actiu, llevat de supòsits de moderació, manteniment tècnic o compliment legal.",
+        "Eliminació voluntària: en les modalitats que admetin gestió des de la secció «Les meves publicacions», l'Usuari podrà eliminar les seves pròpies publicacions de pagament; aquesta acció té caràcter irreversible, allibera immediatament les coordenades ocupades, suprimeix els fitxers associats a Cloudflare R2 quan correspongui i no genera dret a reemborsament ni crèdit."
+      ],
+      "paragraphs": [
+        "SpriteBoard allotja espais digitals interactius amb regles tècniques, models d'accés, característiques de persistència i mecàniques de participació diferenciades, conforme als paràmetres mostrats a l'Usuari a la interfície de cada llenç abans d'interactuar o confirmar un pagament."
+      ],
+      "title": "3. Modalitats de Llenços Interactius, Publicacions i Participació"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Modalitats recurrents: subscripció mensual de $9.99 USD al mes o subscripció anual equivalent a $7.99 USD al mes, facturada anualment en un únic càrrec de $95.88 USD.",
+        "Passis temporals de pagament únic: accés per termini determinat sense renovació automàtica per 1 mes ($9.99 USD), 6 mesos ($49.99 USD) o 12 mesos ($89.99 USD).",
+        "Prestacions incloses a la Plataforma: accés a mètriques avançades en temps real (visualitzacions en passar el cursor, clics i redireccions) amb exportació d'informes analítics en format PDF; edició posterior de metadades permeses (títol, URL de destinació, missatge o atribució en publicacions visibles); capacitat ampliada per a publicacions textuals vinculades a coordenades (fins a 2,500 caràcters enfront de 500 caràcters en comptes estàndard); i capacitat ampliada per lot amb recàrrega accelerada en espais col·laboratius en temps real (fins a 15 píxels cada 15 segons enfront de 5 píxels cada 45 segons en comptes estàndard).",
+        "Continuïtat, cancel·lació i ajustaments: els beneficis Pro romanen actius exclusivament durant la vigència de la subscripció. Les subscripcions recurrents es poden cancel·lar en qualsevol moment des de Configuració → Facturació conservant l'accés fins al final del període abonat, i SpriteBoard podrà ajustar tarifes o prestacions futures amb avís previ raonable."
+      ],
+      "paragraphs": [
+        "SpriteBoard Pro constitueix una subscripció de pagament opcional processada a través de Stripe en dòlars estatunidencs (USD)."
+      ],
+      "table": {
+        "headers": [
+          "Modalitat SpriteBoard Pro",
+          "Tipus de cobrament",
+          "Import (USD)",
+          "Renovació"
+        ],
+        "rows": [
+          [
+            "Pro Mensual",
+            "Subscripció recurrent",
+            "$9.99 / mes",
+            "Automàtica cada mes"
+          ],
+          [
+            "Pro Anual",
+            "Subscripció recurrent",
+            "$95.88 / any ($7.99/mes)",
+            "Automàtica cada any"
+          ],
+          [
+            "Passi 1 Mes",
+            "Pagament únic",
+            "$9.99",
+            "Sense renovació automàtica"
+          ],
+          [
+            "Passi 6 Mesos",
+            "Pagament únic",
+            "$49.99",
+            "Sense renovació automàtica"
+          ],
+          [
+            "Passi 12 Mesos",
+            "Pagament únic",
+            "$89.99",
+            "Sense renovació automàtica"
+          ]
+        ]
+      },
+      "title": "4. Subscripció i Passis SpriteBoard Pro"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Contingut estrictament prohibit: queda vedat publicar, carregar o transmetre material sexualment explícit o pornogràfic, abús o explotació sexual infantil (CSAM), discursos d'odi, assetjament, doxxing, apologia de la violència o simbologia extremista, promoció de drogues il·legals o autolesions, frau, enllaços de phishing, malware, scripts incrustats, suplantació d'identitat o infracció de marques, drets d'autor o privacitat de tercers, ja sigui mitjançant gràfics, traços de píxels, textos, títols, atribucions o enllaços.",
+        "Prohibició d'automatització i abús tècnic: es prohibeix l'ús de bots, scripts, macros, clients automatitzats de col·locació de píxels, extracció massiva de dades (scraping), saturació de connexions WebSocket, atacs de denegació de servei o enginyeria inversa destinats a eludir quotes, temporitzadors de recàrrega, limitadors de taxa (rate limits), verificacions Cloudflare Turnstile o controls de seguretat.",
+        "Integritat comunitària: queda prohibit manipular votacions o reaccions, remetre denúncies malicioses o de mala fe, suplantar persones físiques o marques o organitzar vandalisme coordinat amb el propòsit de deteriorar els espais o exhibir contingut prohibit.",
+        "Evasió de límits o sancions: es prohibeix crear o rotar múltiples comptes, servidors intermediaris o identificadors tècnics per eludir temps d'espera, quotes, límits de trànsit o suspensions administratives vigents."
+      ],
+      "paragraphs": [
+        "Per tal de salvaguardar l'estabilitat tècnica, l'equitat operativa i la seguretat jurídica de la comunitat i dels visitants, l'Usuari haurà d'utilitzar la Plataforma de manera lícita, diligent i de bona fe."
+      ],
+      "title": "5. Regles de Conducta, Integritat Tècnica i Ús Prohibit"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "L'Usuari assumeix plena i exclusiva responsabilitat jurídica per les peces gràfiques, píxels, textos, atribucions i enllaços externs que publiqui o transmeti. SpriteBoard podrà ocultar, netejar o eliminar definitivament qualsevol contingut infractor o atendre requeriments d'autoritat competent sense obligació de reemborsament.",
+        "title": "Facultat de Moderació i Absència de Reemborsament per Infracció",
+        "tone": "warning"
+      },
+      "items": [
+        "Sanitització prèvia i aïllament a Cloudflare R2: tot fitxer gràfic enviat se sotmet a verificació estricta de signatures binàries (magic bytes) i sanitització contra càrregues executables o scripts maliciosos abans d'emmagatzemar-se a Cloudflare R2.",
+        "Revisió automatitzada: les imatges, gràfics rasteritzats, textos, missatges, títols, noms d'autoria i URLs de destinació són avaluats mitjançant llistes locals de bloqueig i models automatitzats d'intel·ligència artificial (inclòs Google Gemini) tant en la publicació inicial com en edicions posteriors.",
+        "Denúncies comunitàries i mesures administratives: els participants poden denunciar continguts presumptament infractors; l'equip administrador podrà ocultar publicacions de la vista pública (mantenint la reserva tècnica de coordenades quan correspongui), netejar o revertir píxels o àrees en espais col·laboratius, eliminar continguts definitivament o suspendre comptes, notificant-ho al Titular per correu electrònic quan escaigui.",
+        "Bloquejos progressius i restriccions preventives: davant rebutjos reiterats per moderació (a partir de tres rebutjos) o acumulació de reserves de pagament abandonades (a partir de quatre intents) dins d'una finestra de trenta (30) minuts, excés de sol·licituds o indicis d'automatització, la Plataforma aplicarà bloquejos temporals progressius de 15 a 60 minuts, limitació de taxa, desconnexió de sessions en temps real o restricció definitiva de compte."
+      ],
+      "paragraphs": [
+        "SpriteBoard executa controls tècnics, automatitzats i administratius de manera contínua sobre els continguts publicats i les accions efectuades a la Plataforma:"
+      ],
+      "title": "6. Validació Tècnica, Moderació Automatitzada i Administrativa"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Titularitat de la Plataforma: el codi font, els motors en temps real, les interfícies, el sistema de disseny, les marques, els logotips i els actius base proporcionats per SpriteBoard pertanyen exclusivament al seu titular o als seus llicenciants.",
+        "Garantia i llicència sobre continguts de l'Usuari: l'Usuari declara i garanteix ser titular o llicenciatari legítim de les peces gràfiques, textos i aportacions que publiqui, i atorga a SpriteBoard una llicència mundial, no exclusiva, gratuïta i subllicenciable per allotjar, processar, rasteritzar, emmagatzemar en memòria cau, exhibir, difondre en temps real, generar vistes prèvies, incloure en captures o exportacions del llenç i mostrar la Plataforma amb finalitats operatives o promocionals mentre el contingut romangui publicat o arxivat.",
+        "Absència de propietat sobre llenços col·lectius: l'adquisició de coordenades o la participació en llenços confereix únicament un dret limitat d'exhibició o intervenció digital conforme a aquests Termes, sense atorgar propietat sobre el llenç subjacent, l'obra col·lectiva resultant, el programari ni els continguts de tercers.",
+        "Enllaços externs: les URLs incorporades pels usuaris redirigeixen sota exclusiva responsabilitat del seu titular i del visitant que decideixi accedir-hi; SpriteBoard no avala, supervisa ni respon per llocs web de tercers."
+      ],
+      "paragraphs": [
+        "Cada part conserva íntegrament els drets de propietat intel·lectual i industrial que legítimament li corresponguin."
+      ],
+      "title": "7. Propietat Intel·lectual, Llicència d'Ús i Enllaços Externs"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Tots els cobraments monetaris es processen en dòlars estatunidencs (USD) a través de Stripe. Les adquisicions d'espais de pagament en qualsevol de les modalitats habilitades, així com les subscripcions o passis SpriteBoard Pro, es regeixen íntegrament per la Política de Reemborsaments, Cancel·lacions i Contracàrrecs vigent.",
+        "L'obertura d'un contracàrrec o disputa bancària sobre un pagament confirmat comportarà l'ocultament preventiu immediat del contingut publicat associat i la suspensió dels beneficis Pro vinculats; si la disputa es resol en contra de la Plataforma, es revocaran definitivament les coordenades o col·locacions assignades, s'eliminaran els fitxers associats a Cloudflare R2 i SpriteBoard podrà suspendre de manera permanent el compte per abús de disputes.",
+        "L'Usuari assumirà qualsevol impost aplicable, comissió bancària o càrrec per conversió de divisa aplicat per la seva entitat financera emissora."
+      ],
+      "title": "8. Pagaments, Facturació, Reemborsaments i Disputes Bancàries"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Disponibilitat del servei: la Plataforma se subministra «tal qual» i «segons disponibilitat»; tot i que es procura la màxima continuïtat operativa, SpriteBoard no garanteix un funcionament ininterromput o exempt d'errors, i es poden produir finestres de manteniment, actualitzacions, pics de demanda o interrupcions imputables a proveïdors externs de núvol, xarxa o processament de pagaments.",
+        "Limitació de responsabilitat: en la màxima mesura permesa per la legislació aplicable, SpriteBoard no serà responsable per danys indirectes o conseqüencials, lucre cessant, pèrdua de trànsit o dades, sobreescriptura de píxels per tercers en espais col·laboratius oberts ni danys derivats de continguts o llocs externs publicats per altres usuaris; en tot cas, la responsabilitat agregada màxima de SpriteBoard quedarà limitada a l'import total efectivament abonat per l'Usuari a SpriteBoard durant els dotze (12) mesos anteriors al fet que origini la reclamació.",
+        "Indemnitat: l'Usuari s'obliga a mantenir indemne SpriteBoard enfront de reclamacions, danys, sancions administratives o despeses legals de tercers derivades dels continguts que publiqui, de la infracció de drets de tercers o de l'incompliment d'aquests Termes.",
+        "Modificacions: SpriteBoard podrà actualitzar aquests Termes mitjançant la publicació de la versió revisada amb la seva data d'actualització en aquesta pàgina; l'ús continuat després d'aquesta publicació implicarà l'acceptació de les modificacions.",
+        "Divisibilitat i idioma prevalent: si alguna disposició fos declarada invàlida o inaplicable, la resta dels Termes conservarà la seva plena vigència; les traduccions es faciliten per a conveniència de l'Usuari i, en cas de discrepància interpretativa, prevaldrà la versió en espanyol en la mesura permesa per la legislació imperativa aplicable."
+      ],
+      "paragraphs": [
+        "Res del que disposen aquests Termes exclou o limita els drets irrenunciables que corresponguin a l'Usuari en la seva condició de consumidor conforme a la legislació imperativa de la seva jurisdicció."
+      ],
+      "title": "9. Disponibilitat, Indemnitat, Limitació de Responsabilitat i Modificacions"
+    }
+  ],
+  "subtitle": "Condicions generals de caràcter contractual que regulen l'accés a SpriteBoard, la participació en les seves tres modalitats de llenços interactius, les adquisicions digitals, la subscripció SpriteBoard Pro i la protecció tècnica de la Plataforma.",
+  "summary": "En registrar-se, participar en els llenços interactius, publicar continguts o efectuar un pagament a SpriteBoard, l'Usuari accepta les condicions tècniques, regles d'ús just, controls automatitzats i administratius de moderació, processament de pagaments mitjançant Stripe i disposicions de propietat intel·lectual aquí establertes.",
+  "title": "Termes i Condicions del Servei",
+  "version": "v3.0 · Vigent"
+}

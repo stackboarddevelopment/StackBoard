@@ -1,0 +1,117 @@
+{
+  "badge": "Ordainketak eta Gatazkak",
+  "effectiveDate": "2026ko abenduaren 5a",
+  "lastUpdated": "2026ko abenduaren 5a",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Arau orokor gisa, ordainketa berretsi eta mihisean koordenatuen edo espazioaren esleipen digitala gauzatu ondoren, edo SpriteBoard Pro harpidetza edo txartela aktibatu ondoren, EZ da itzulketa osorik edo partzialik egiten.",
+        "title": "Itzulketarik Ezaren Arau Orokorra",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Itzulketa, Ezeztapen eta Kontrakarguen Politika honek ordainpeko mihise digitaletako espazioaren eskuratze bakarrak (bai kokapen grafiko dedikatuak bai koordenatuei lotutako testu-argitalpenak), baita Stripe bidez Estatu Batuetako dolarretan (USD) prozesatutako harpidetza errepikakorren eta SpriteBoard Pro aldi baterako txartelen kontratazioa ere arautzen ditu.",
+        "Mihise interaktibo baten barruko koordenatuen berehalako esleipenak eta Pro funtzionalitateen berehalako gaitzeak berehalako exekuzioko eta izaera ukiezineko eduki eta zerbitzu digitalak osatzen dituztenez, berretsitako transakzio orok behin betiko eta itzulezineko izaera hartzen du, dokumentu honetan berariaz aurreikusitako kasu tekniko automatikoetan eta nahitaezko lege-salbuespenetan izan ezik."
+      ],
+      "title": "1. Behin Betiko eta Itzulezineko Eragiketa Digitalen Arau Orokorra"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "SpriteBoard Pro harpidetza errepikakorrak: Titularrak edozein unetan ezezta dezake berritze automatikoa Ezarpenak → Fakturazioa ataletik. Ezeztapenak etorkizuneko aldizkako kobrantzak gelditzen ditu, baina ez du itzulketarik edo kreditu prorrateaturik sortzen dagoeneko fakturatutako hileko edo urteko aldian geratzen diren egunengatik, eta Pro sarbidea ordaindutako zikloa iraungi arte mantentzen da.",
+        "Ordainketa bakarreko aldi baterako txartelak (1, 6 edo 12 hilabete): ez dute berritze automatikorik eta ez dira itzulgarriak aktibatu ondoren.",
+        "Argitalpenen borondatezko ezabatzea: «Nire argitalpenak» ataletik argitalpen bat eskuz ezabatzeak modu itzulezinean askatzen ditu okupatutako koordenatuak eta dagokionean Cloudflare R2-n lotutako fitxategiak ezabatzen ditu, itzulketa- edo kreditu-eskubiderik sortu gabe.",
+        "Moderazioagatik ezkutatzea edo ezabatzea: Baldintza Orokorrak hausten dituen (debekatutako edukiagatik, iruzurragatik, phishing-agatik edo jabetza intelektualeko arau-hausteagatik) pieza grafiko, testu, atribuzio, izenburu edo esteka bat ikuspegi publikotik mugatzeak edo behin betiko kentzeak ez du itzulketa-eskubiderik ematen."
+      ],
+      "paragraphs": [
+        "Zehaztasunez bereizi behar dira etorkizuneko berritzeen ezeztapena eta dagoeneko likidatutako karguen itzulketa:"
+      ],
+      "title": "2. Berritzeen Ezeztapena, Borondatezko Ezabatzea eta Moderazioa"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Koordenatuen aldibereko talka (PIXEL_OVERLAP_REFUNDED): ordainketa-saiakera sortzearen eta benetako berrespenaren artean beste erabiltzaile batek koordenatu berberetako bat balioz erreklamatzen badu, zerbitzariak eragiketa lehengoratzen du eta automatikoki itzulketa osoa jaulkitzen du Stripe bidez.",
+        "Ordainketan zehar mihisea ixtea edo desaktibatzea (CANVAS_CLOSED_REFUNDED): ordainketa berretsi aurretik mihise bat administratiboki ixten edo desgaitzen bada, Plataformak automatikoki zenbateko osoaren itzulketa gauzatzen du.",
+        "Kobrantza bikoiztua edo akats tekniko egiaztagarria: sistemaren edo pasabidearen gorabehera batetik eratorritako nahi gabeko kargu anitz bat egiaztatzen bada kontraprestazio digitalik entregatu gabe, kobratutako soberakina itzuliko da."
+      ],
+      "paragraphs": [
+        "SpriteBoard-ek itzulketa automatiko eta osoak gauzatzen ditu sistemak kontratatutako espazioa esleitzea eragozten duen kasu tekniko zehatzetan:",
+        "Stripe-n itzulketa bat jaulki ondoren, ordainketa jatorrizko ordainketa-metodoaren kontu-egoeran islatu ohi da bost (5) eta hamar (10) lanegun arteko epe estimatuan, finantza-erakunde jaulkitzailearen konpentsazio-denboren mende."
+      ],
+      "title": "3. Gorabehera Teknikoengatiko Itzulketa Automatikoak"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Politika honetako xedapen batek ere ez ditu murrizten edo baztertzen bizileku-herrialdeko kontsumitzailearen babeserako araudiak Erabiltzaileari kontsumitzaile gisa jarduten duenean nahitaez aitortzen dizkion eskubide uko-ezinak.",
+        "title": "Nahitaezko Legediaren Lehentasuna",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Itzulketaren salbuespen orokorrak legeak baimentzen duen neurri osoan aplikatzen dira; hala ere, zenbait jurisdikziok atzera egiteko, damutzeko edo adostasunik ezagatiko legezko bermerako nahitaezko eskubide legalak ezartzen dituzte:"
+      ],
+      "table": {
+        "headers": [
+          "Jurisdikzioa",
+          "Arau-esparru aplikagarria",
+          "Arau eta irismen espezifikoa"
+        ],
+        "rows": [
+          [
+            "Europar Batasuna eta Europako Esparru Ekonomikoa (EEE)",
+            "2011/83/EB Zuzentaraua (9. eta 16.m art.) eta (EB) 2019/770 Zuzentaraua",
+            "Kontsumitzaileak, oro har, 14 egun naturaleko atzera egiteko eskubidea du urrutiko kontratuetan. Hala ere, 2011/83/EB Zuzentarauaren 16.m art.-aren arabera, eskubide hori EZ da aplikagarria euskarri materialik gabeko eduki digitalaren horniduran, haren exekuzioa aldez aurreko berariazko baimenarekin eta eskubide-galeraren aitorpenarekin hasi ondoren (koordenatuak esleitzean edo onura digitalak aktibatzean gertatzen den bezala). Bai dagokio erremedioa edo itzulketa zuzendu gabeko zerbitzu digitalaren adostasun-falta teknikoaren aurrean (2019/770 Zuzentaraua)."
+          ],
+          [
+            "Erresuma Batua",
+            "Consumer Contracts Regulations 2013 (29. eta 37. erreg.) eta Consumer Rights Act 2015",
+            "14 eguneko legezko ezeztapen-epea dago indarrean, 37. Erregulazioaren arabera berariazko baimenarekin eta uko egitearekin berehalako entrega digitala hasi denean izan ezik. Eduki digital akastunaren edo kontratatutakoarekin bat ez datorrenaren kasuan legezko eskubideak osorik errespetatzen dira."
+          ],
+          [
+            "Brasil",
+            "Código de Defesa do Consumidor (8.078/1990 Legea, 49. art.)",
+            "Merkataritza-establezimendu fisikotik kanpo kontratatzen duen kontsumitzaileak zazpi (7) egun naturaleko epean damutzeko eskubide uko-ezina du kontratazioa edo zerbitzu digitala jaso ondoren, Brasilgo legediaren arabera ezeztapena eta itzulketa osoa eskatu ahal izanik."
+          ],
+          [
+            "Australia, Zeelanda Berria, Quebec eta beste jurisdikzio batzuk",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act eta tokiko lege baliokideak",
+            "Prestazio arduratsuaren eta helbururako egokitzapenaren gaineko baztertu ezinezko legezko bermeak aitortzen dira; SpriteBoard-i egotz dakizkiokeen zerbitzu-hutsegite larri baten aurrean, kontsumitzaile den Erabiltzaileak dagokion legezko erremediorako eskubidea izango du."
+          ]
+        ]
+      },
+      "title": "4. Jurisdikzioaren araberako Nahitaezko Lege-salbuespenak"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Irekita dagoen gatazka batean (charge.dispute.created): eragindako argitalpena berehala ezkutatzen da ikuspegi publikotik eta gatazkan dagoen karguari lotutako SpriteBoard Pro onurak prebentzioz eteten dira.",
+        "Ebazpen desegokia (dispute lost): erakunde jaulkitzaileak kontrakargua Plataformaren aurka ebazten badu, erreklamatutako koordenatuak behin betiko ezeztatzen dira, dagokionean Cloudflare R2-n lotutako fitxategia ezabatzen da eta SpriteBoard-ek kontua behin betiko eten ahal izango du gatazken abusuagatik.",
+        "Ebazpen aldekoa (dispute won): gatazka SpriteBoard-en alde ebazten bada eta argitalpena administrazio-moderazioagatik ezkutatuta ez bazegoen, haren ikusgaitasuna berrezartzen da."
+      ],
+      "paragraphs": [
+        "Kontrakargu edo banku-erreklamazio (chargeback) bat sustatu aurretik, Erabiltzaileari eskatzen zaio bere transakzioa Ezarpenak → Erosketen historia atalean egiaztatzeko edo aldez aurretik laguntza-kanalekin harremanetan jartzeko aitortu gabeko kargu edo gorabehera tekniko ororen aurrean.",
+        "Stripe-ren webhook jakinarazpenen exekuzio automatikoan, banku-gatazka bat irekitzeak honako neurri hauek aktibatzen ditu:"
+      ],
+      "title": "5. Kontrakarguak (Chargebacks) eta Banku-gatazkak"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "SpriteBoard-en erregistratutako kontuari lotutako posta elektronikoko helbidea.",
+        "Barneko faktura-zenbakia (INV-YYYY-NNNNNN formatua) edo Ezarpenak → Erosketen historia atalean eskuragarri dagoen Stripe ordainketa-identifikatzailea (PaymentIntent).",
+        "Transakzioaren data zehatza eta zenbatekoa USD-tan.",
+        "Bizileku-herrialdea eta eskaeraren oinarri zehatza (automatikoki itzuli ez den gorabehera teknikoa edo Titularraren jurisdikzioko nahitaezko legezko eskubidearen egikaritza)."
+      ],
+      "paragraphs": [
+        "Titularrak bere kasua nahitaezko lege-salbuespen batean edo automatikoki konpondu ez den gorabehera tekniko batean sartzen dela uste duenean, eskaera formala aurkeztu beharko du honako elementu hauek emanez:"
+      ],
+      "title": "6. Lege-salbuespenaren edo Gorabehera Teknikoaren peko Eskaera Prozedura Formala"
+    }
+  ],
+  "subtitle": "Behin betiko salmenta digitalei, aldizkako berritzeen ezeztapenari, itzulketa tekniko automatikoei, jurisdikzioaren araberako nahitaezko lege-salbuespenei eta kontrakarguen kudeaketari aplikagarri zaien araubidea.",
+  "summary": "Mihiseetako espazio-eskuratzeak eta SpriteBoard Pro harpidetzak edo txartelak behin betikoak eta itzulezinak dira beren exekuzio digitalaren ondoren, itzulketa tekniko automatikoetan eta kontsumoko nahitaezko legeek aurreikusitako eskubide uko-ezinetan izan ezik.",
+  "title": "Itzulketa, Ezeztapen eta Kontrakarguen Politika",
+  "version": "v3.0 · Indarrean"
+}

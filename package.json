@@ -1,0 +1,33 @@
+{
+  "name": "boardstack-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=board-app-template && npm run build --workspace=spriteboard && npm run build --workspace=board-app-admin",
+    "build:admin": "npm run build --workspace=board-app-admin",
+    "build:client": "npm run build:client --workspace=board-app-template",
+    "build:spriteboard": "npm run build --workspace=spriteboard",
+    "build:server": "npm run build:server --workspace=board-app-template",
+    "build:template": "npm run build --workspace=board-app-template",
+    "dev": "npm run dev --workspace=board-app-template",
+    "dev:admin": "npm run dev --workspace=board-app-admin",
+    "dev:admin:server": "npm run dev:server --workspace=board-app-admin",
+    "dev:spriteboard": "npm run dev --workspace=spriteboard",
+    "dev:spriteboard:server": "npm run dev:server --workspace=spriteboard",
+    "dev:server": "npm run dev:server --workspace=board-app-template",
+    "dev:template": "npm run dev --workspace=board-app-template",
+    "dev:template:server": "npm run dev:server --workspace=board-app-template",
+    "start": "npm run start --workspace=board-app-template",
+    "start:admin": "npm run start --workspace=board-app-admin",
+    "start:spriteboard": "npm run start --workspace=spriteboard",
+    "start:template": "npm run start --workspace=board-app-template",
+    "typecheck": "npm run typecheck --workspace=board-app-template && npm run typecheck --workspace=spriteboard && npm run typecheck --workspace=board-app-admin",
+    "typecheck:admin": "npm run typecheck --workspace=board-app-admin",
+    "typecheck:spriteboard": "npm run typecheck --workspace=spriteboard",
+    "typecheck:template": "npm run typecheck --workspace=board-app-template"
+  }
+}

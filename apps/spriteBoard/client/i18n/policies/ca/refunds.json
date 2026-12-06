@@ -1,0 +1,117 @@
+{
+  "badge": "Pagaments i Disputes",
+  "effectiveDate": "05 de desembre de 2026",
+  "lastUpdated": "05 de desembre de 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Per regla general, un cop confirmat el pagament i executada l'assignació digital de coordenades o espai al llenç, o activada la subscripció o passi SpriteBoard Pro, NO procedeixen reemborsaments totals ni parcials.",
+        "title": "Regla General de No Reemborsament",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "La present Política de Reemborsaments, Cancel·lacions i Contracàrrecs regula les adquisicions úniques d'espai als llenços digitals de pagament (tant col·locacions gràfiques dedicades com publicacions textuals vinculades a coordenades), així com la contractació de subscripcions recurrents i passis temporals SpriteBoard Pro processats en dòlars estatunidencs (USD) mitjançant Stripe.",
+        "Atès que tant l'assignació immediata de coordenades dins d'un llenç interactiu com l'habilitació instantània de funcionalitats Pro constitueixen continguts i serveis digitals d'execució immediata i naturalesa no tangible, tota transacció confirmada adquireix caràcter definitiu i no reemborsable, llevat dels supòsits tècnics automàtics i excepcions legals imperatives expressament previstos en aquest document."
+      ],
+      "title": "1. Regla General d'Operacions Digitals Definitives i No Reemborsables"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Subscripcions recurrents SpriteBoard Pro: el Titular podrà cancel·lar la renovació automàtica en qualsevol moment des de Configuració → Facturació. La cancel·lació atura futurs cobraments periòdics, però no genera reemborsament ni crèdit prorratejat pels dies romanents del període mensual o anual ja facturat, i es conserva l'accés Pro fins a l'expiració del cicle pagat.",
+        "Passis temporals de pagament únic (1, 6 o 12 mesos): no tenen renovació automàtica i no són reemborsables un cop activats.",
+        "Eliminació voluntària de publicacions: suprimir manualment una publicació des de la secció «Les meves publicacions» allibera de forma irreversible les coordenades ocupades i elimina els fitxers associats a Cloudflare R2 quan correspongui, sense generar dret a reemborsament ni crèdit.",
+        "Ocultament o eliminació per moderació: la restricció de visibilitat pública o la retirada definitiva d'una peça gràfica, text, atribució, títol o enllaç que infringeixi els Termes i Condicions (per contingut prohibit, frau, phishing o infracció de propietat intel·lectual) no atorga dret a devolució."
+      ],
+      "paragraphs": [
+        "Cal distingir amb precisió entre la cancel·lació de renovacions futures i la devolució de càrrecs ja liquidats:"
+      ],
+      "title": "2. Cancel·lació de Renovacions, Eliminació Voluntària i Moderació"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Col·lisió concurrent de coordenades (PIXEL_OVERLAP_REFUNDED): si entre la creació de l'intent de pagament i la confirmació efectiva un altre usuari reclama vàlidament alguna de les mateixes coordenades, el servidor reverteix l'operació i emet automàticament un reemborsament íntegre mitjançant Stripe.",
+        "Tancament o desactivació del llenç durant el pagament (CANVAS_CLOSED_REFUNDED): si un llenç és tancat o deshabilitat administrativament abans de confirmar-se el pagament, la Plataforma executa automàticament la devolució total de l'import.",
+        "Cobrament duplicat o error tècnic verificable: si s'acredita un càrrec múltiple involuntari derivat d'una incidència del sistema o de la passarel·la sense contraprestació digital lliurada, es procedirà a la restitució de l'excedent cobrat."
+      ],
+      "paragraphs": [
+        "SpriteBoard executa reemborsaments automàtics i íntegres en els supòsits tècnics puntuals en què el sistema impedeix assignar l'espai contractat:",
+        "Un cop emès un reemborsament a Stripe, l'abonament se sol reflectir en l'extracte del mètode de pagament original dins d'un termini estimat de cinc (5) a deu (10) dies hàbils, subjecte als temps de compensació de l'entitat financera emissora."
+      ],
+      "title": "3. Reemborsaments Automàtics per Incidències Tècniques"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Cap disposició d'aquesta política restringeix ni exclou els drets irrenunciables que la normativa de protecció al consumidor del país de residència reconegui imperativament a l'Usuari quan actuï en qualitat de consumidor.",
+        "title": "Primacia de la Legislació Imperativa",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Les exclusions generals de reemborsament s'apliquen en tota l'extensió permesa per la llei; tanmateix, determinades jurisdiccions estableixen drets legals obligatoris de desistiment, penediment o garantia legal per manca de conformitat:"
+      ],
+      "table": {
+        "headers": [
+          "Jurisdicció",
+          "Marc normatiu aplicable",
+          "Regla i abast específic"
+        ],
+        "rows": [
+          [
+            "Unió Europea i Espai Econòmic Europeu (EEE)",
+            "Directiva 2011/83/UE (Arts. 9 i 16.m) i Directiva (UE) 2019/770",
+            "El consumidor disposa generalment de 14 dies naturals de desistiment en contractes a distància. Tanmateix, conforme a l'Art. 16.m de la Directiva 2011/83/UE, aquest dret NO resulta aplicable al subministrament de contingut digital sense suport material un cop iniciada la seva execució amb consentiment exprés previ i reconeixement de pèrdua del dret (com ocorre en assignar coordenades o activar beneficis digitals). Sí que escau remei o reemborsament davant manca de conformitat tècnica del servei digital no esmenada (Directiva 2019/770)."
+          ],
+          [
+            "Regne Unit",
+            "Consumer Contracts Regulations 2013 (Reg. 29 i 37) i Consumer Rights Act 2015",
+            "Regeix un termini legal de cancel·lació de 14 dies llevat que s'hagi iniciat el lliurament digital immediat amb consentiment i renúncia expressa conforme a la Regulació 37. Es respecten íntegrament els drets legals en cas de contingut digital defectuós o no conforme amb el contractat."
+          ],
+          [
+            "Brasil",
+            "Código de Defesa do Consumidor (Lei nº 8.078/1990, Art. 49)",
+            "El consumidor que contracti fora de l'establiment comercial físic gaudeix del dret irrenunciable de penediment dins dels set (7) dies naturals següents a la contractació o recepció del servei digital, podent sol·licitar la cancel·lació i restitució íntegra conforme a la legislació brasilera."
+          ],
+          [
+            "Austràlia, Nova Zelanda, Quebec i altres jurisdiccions",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act i lleis locals equivalents",
+            "Es reconeixen les garanties legals no excloïbles sobre prestació diligent i adequació al propòsit; davant una fallada greu del servei atribuïble a SpriteBoard, l'Usuari consumidor tindrà dret al remei legal corresponent."
+          ]
+        ]
+      },
+      "title": "4. Excepcions Legals Imperatives per Jurisdicció"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Durant una disputa oberta (charge.dispute.created): la publicació afectada s'oculta immediatament de la vista pública i els beneficis SpriteBoard Pro vinculats al càrrec disputat queden suspesos preventivament.",
+        "Resolució desfavorable (dispute lost): si l'entitat emissora resol el contracàrrec en contra de la Plataforma, es revoquen definitivament les coordenades reclamades, s'elimina el fitxer associat a Cloudflare R2 quan correspongui i SpriteBoard podrà suspendre permanentment el compte per abús de disputes.",
+        "Resolució favorable (dispute won): si la disputa es resol a favor de SpriteBoard i la publicació no havia estat ocultada per moderació administrativa, se'n restableix la visibilitat."
+      ],
+      "paragraphs": [
+        "Abans de promoure un contracàrrec o reclamació bancària (chargeback), s'exhorta l'Usuari a verificar la seva transacció a Configuració → Historial de compres o contactar prèviament amb els canals de suport davant qualsevol càrrec no reconegut o incidència tècnica.",
+        "En execució automàtica de les notificacions webhook de Stripe, l'obertura d'una disputa bancària activa les mesures següents:"
+      ],
+      "title": "5. Contracàrrecs (Chargebacks) i Disputes Bancàries"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Adreça de correu electrònic associada al compte registrat a SpriteBoard.",
+        "Número de factura interna (format INV-AAAA-NNNNNN) o identificador de pagament Stripe (PaymentIntent) disponible a Configuració → Historial de compres.",
+        "Data exacta i import de la transacció en USD.",
+        "País de residència i fonament detallat de la sol·licitud (incidència tècnica no reemborsada automàticament o exercici d'un dret legal imperatiu en la jurisdicció del Titular)."
+      ],
+      "paragraphs": [
+        "Quan el Titular consideri que el seu cas s'enquadra en una excepció legal obligatòria o en una incidència tècnica no resolta de manera automàtica, haurà de presentar la seva sol·licitud formal aportant els elements següents:"
+      ],
+      "title": "6. Procediment Formal de Sol·licitud sota Excepció Legal o Incidència Tècnica"
+    }
+  ],
+  "subtitle": "Règim aplicable a vendes digitals definitives, cancel·lació de renovacions periòdiques, reemborsaments tècnics automàtics, excepcions legals imperatives per jurisdicció i gestió de contracàrrecs.",
+  "summary": "Les adquisicions d'espai en llenços i les subscripcions o passis SpriteBoard Pro són definitives i no reemborsables després de la seva execució digital, llevat de reemborsaments tècnics automàtics i drets irrenunciables previstos per lleis imperatives de consum.",
+  "title": "Política de Reemborsaments, Cancel·lacions i Contracàrrecs",
+  "version": "v3.0 · Vigent"
+}

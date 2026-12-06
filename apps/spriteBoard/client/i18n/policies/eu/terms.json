@@ -1,0 +1,173 @@
+{
+  "badge": "Kontratu-esparrua",
+  "effectiveDate": "2026ko abenduaren 5a",
+  "lastUpdated": "2026ko abenduaren 5a",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "Zerbitzuaren Baldintza Orokor hauek (aurrerantzean, «Baldintzak») SpriteBoard web-plataformaren (aurrerantzean, «Plataforma») barruko sarbidea, erregistroa, nabigazioa, parte-hartze interaktiboa, edukien argitalpena eta funtzionalitate digitalen kontratazioa arautzen dituzte.",
+        "SpriteBoard-ek espazio digital interaktiboak jartzen ditu bere erabiltzaileen eskura, doako eta ordainpeko modalitate desberdinetan egituratuak —mihise bakoitzaren konfigurazioaren arabera, grafiko dedikatuak argitaratzera, koordenatu indibidualei lotutako testu-argitalpenak jaulkitzera edo denbora errealeko pixelen lankidetza irekira bideratuak—, komunitate-interakziorako tresnekin (hala nola erreakzioak, bozketak eta eduki-salaketak) eta SpriteBoard Pro kidetzaren edo aldi baterako txartelen bidezko funtzio aurreratuetarako aukerako sarbidearekin osatuak.",
+        "Plataformara sartzeak edo hura etengabe erabiltzeak Baldintza hauek eta indarrean dauden Pribatutasun Politika, Cookie Politika, Segurtasun Politika eta Itzulketa Politika osorik irakurri, ulertu eta onartu izana dakar. SpriteBoard-ek beretzat gordetzen du mihise-modalitateak, funtzionalitateak edo parametro teknikoak gehitzeko, aldatzeko, eteteko edo bertan behera uzteko ahalmena, zerbitzuaren egonkortasuna, segurtasuna edo bilakaera operatiboa zaintzeko beharrezkoa denean."
+      ],
+      "title": "1. Xedea, Irismena eta Onarpena"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Gaitasun juridikoa: beren jurisdikzioko legedi aplikagarriaren arabera adinez nagusi diren pertsona fisikoek eta pertsona juridikoen behar bezala ahalordetutako ordezkariek soilik sortu ahal izango dituzte kontuak, esku hartu autentifikatutako espazioetan edo egin ordainketak.",
+        "Sarbide- eta autentifikazio-metodoak: erregistroa eta saio-hasiera egiaztatutako posta elektroniko eta pasahitzaren bidez edo Google OAuth 2.0 bidezko autentifikazio federatuaren bidez egiten dira, TOTP kodeetan (RFC 6238) eta erabilera bakarreko babes-kodeetan oinarritutako bi urratseko autentifikazioaren (2FA) aukerako euskarriarekin.",
+        "Kontu anitzeko saioa eta saihestea debekatzea: nabigatzaileak aldi berean gehienez hiru (3) kontu aktibo lotuta edukitzea onartzen du haien artean txandakatzeko; hala ere, erabat debekatuta dago hainbat kontu sortzea edo erabiltzea kuotak, birkarga-tenporizadoreak, aldi baterako blokeoak, moderazio-murrizketak, bozketen osotasuna edo indarreko etendurak saihesteko.",
+        "Kredentzialen zaintza: Erabiltzaile titularra da bere pasahitza, 2FA autentifikazio-gailuak eta berreskuratze-kodeak arduraz zaintzearen erantzule bakarra, baita bere saiotik gauzatutako jarduera guztiaren erantzulea ere.",
+        "Etetea edo amaiera: SpriteBoard-ek kontuak mugatu, eten edo ezeztatu ahal izango ditu Baldintza hauek hausteagatik, abusu teknikoagatik, iruzurragatik, banku-gatazka abusiboengatik edo lege- nahiz segurtasun-arriskuengatik."
+      ],
+      "paragraphs": [
+        "Edukiak argitaratzeko, autentifikazioa eskatzen duten espazio interaktiboetan parte hartzeko, bozkatzeko, ordainpeko espazioak eskuratzeko edo SpriteBoard Pro planak kontratatzeko nahitaezkoa da Plataforman kontu aktibo eta egiaztatu bat izatea."
+      ],
+      "title": "2. Erregistroa, Erabiltzaile-kontuak eta Sarbide-segurtasuna"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "Ordainpeko modalitateetan, checkout prozesuan sortutako aldi baterako erreserbak hamar (10) minutuko indarraldia du; epe horretan ordainketa berresten ez bada edo beste parte-hartzaile batek hautatutako koordenatuetako bat aldez aurretik berresten badu, eragiketa bertan behera utziko da edo automatikoki itzuliko da kargua dagoeneko prozesatuta bazegoen. Bestalde, denbora errealeko espazio kolaboratibo irekietako sinkronizazioak arrazoizko erabilgarritasun teknikoaren pean (best-effort) jarduten du, banakako trazuen iraunkortasuna edo aldaezintasuna bermatu gabe.",
+        "title": "Aldibereko Erabilgarritasuna eta Zerbitzuaren Izaera Digitala",
+        "tone": "info"
+      },
+      "items": [
+        "Espazio grafiko dedikatuak (ordainpeko modalitatea): mihise batek PNG edo SVG formatuko pieza grafikoak argitaratzea gaitzen duenean (gehienez 5 MB-ko pisua eta kokapen bakoitzeko gehienez 100,000 pixel okupatu), aukerako izenburu edo lelo batekin eta baliozko HTTP/HTTPS helmuga-URL batekin lagunduta, zenbatekoa mihise horretarako konfiguratutako pixel bakoitzeko tarifaren arabera kalkulatuko da, Stripe-n prozesa daitekeen $0.50 USD-ko gutxieneko karguaren mende, eta espazioa ordainketa succeeded egoeran berresten denean soilik esleituko da.",
+        "Koordenatuei lotutako testu-argitalpenak (ordainpeko modalitatea): mihise batek testu edo mezu bati lotutako koordenatu indibidualak eskuratzea gaitzen duenean (gehienez 500 karaktere kontu estandarretan eta gehienez 2,500 karaktere SpriteBoard Pro-rekin) eta aukerako metadatuak (egiletza-izena edo ezizena, anonimotasun-lehentasuna edo herrialde- zein eskualde-adierazlea), dagokion mihisean definitutako tarifa aplikatuko da (Stripe-n prozesa daitekeen $0.50 USD-ko gutxieneko karguaren mende), eta edukia moderazio automatizatuaren, komunitate-erreakzioen edo bozketen eta salaketa-mekanismoen mende geratuko da.",
+        "Denbora errealeko espazio kolaboratibo irekiak (doako / zuzeneko modalitatea): mihise batek HMAC-SHA256 bidez sinatutako token iragankorrekin (2 orduko indarraldia) autentifikatutako WebSocket konexio bidezko zuzeneko partaidetza kolaboratiboa baimentzen duenean, Erabiltzailearen esku-hartzea konfiguratutako kolore-paletak (2 eta 32 kolore artean), kontu bakoitzeko kuotek eta zerbitzariak aplikatutako birkarga-tarteek arautuko dute (kontu estandarrak: gehienez 5 pixel multzoko, 45 segundoz behin karga 1eko birkargarekin; SpriteBoard Pro: gehienez 15 pixel multzoko, 15 segundoz behin karga 1eko birkargarekin). Espazio horietako ekarpenak ez dira esklusiboak, ez dute titulartasunik edo iraunkortasun-bermerik ematen, eta beste parte-hartzaileek edo administrazioak edozein unetan gainidatzi, aldatu edo garbitu ditzakete.",
+        "Mihiseen gobernantza eta bizi-zikloa: Plataformaren administrazioak edozein mihise itxi, izoztu, berrabiarazi, artxibatu edo desaktibatu ahal izango du edozein unetan ekarpen edo eskuratze berriei dagokienez. Itxitako mihiseetan ez dira kokapen berririk edo ediziorik onartzen, eta lehendik dauden baliozko ordainpeko kokapenen erakusketa mantentzen da mihisea aktibo dagoen bitartean, moderazio-, mantentze-lan tekniko- edo lege-betetze-kasuetan izan ezik.",
+        "Borondatezko ezabatzea: «Nire argitalpenak» ataletik kudeaketa onartzen duten modalitateetan, Erabiltzaileak bere ordainpeko argitalpenak ezabatu ahal izango ditu; ekintza horrek izaera itzulezina du, berehala askatzen ditu okupatutako koordenatuak, dagokionean Cloudflare R2-n lotutako fitxategiak ezabatzen ditu eta ez du itzulketa- edo kreditu-eskubiderik sortzen."
+      ],
+      "paragraphs": [
+        "SpriteBoard-ek arau tekniko, sarbide-eredu, iraunkortasun-ezaugarri eta partaidetza-mekanika bereiziak dituzten espazio digital interaktiboak ostatatzen ditu, elkarrekintzan aritu edo ordainketa bat berretsi aurretik mihise bakoitzaren interfazean Erabiltzaileari erakutsitako parametroen arabera."
+      ],
+      "title": "3. Mihise Interaktiboen Modalitateak, Argitalpenak eta Partaidetza"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Modalitate errepikakorrak: hileko harpidetza hilean $9.99 USD-koa edo urteko harpidetza hilean $7.99 USD-ren baliokidea, urtero $95.88 USD-ko kargu bakar batean fakturatua.",
+        "Ordainketa bakarreko aldi baterako txartelak: epe jakin baterako sarbidea berritze automatikorik gabe, hilabete 1erako ($9.99 USD), 6 hilabeterako ($49.99 USD) edo 12 hilabeterako ($89.99 USD).",
+        "Plataforman barne hartutako prestazioak: denbora errealeko metrika aurreratuetarako sarbidea (kurtsorea gainetik pasatzean ikustaldiak, klikak eta birbideratzeak) PDF formatuko analisi-txostenen esportazioarekin; baimendutako metadatuen ondorengo edizioa (izenburua, helmuga-URLa, mezua edo atribuzioa ikusgai dauden argitalpenetan); koordenatuei lotutako testu-argitalpenetarako gaitasun handitua (gehienez 2,500 karaktere kontu estandarretako 500 karaktereen aldean); eta denbora errealeko espazio kolaboratiboetan birkarga bizkortuko multzo bakoitzeko gaitasun handitua (gehienez 15 pixel 15 segundoz behin, kontu estandarretako 5 pixel 45 segundoz behin-en aldean).",
+        "Jarraitutasuna, ezeztapena eta doikuntzak: Pro onurak kidetzaren indarraldian soilik mantentzen dira aktibo. Harpidetza errepikakorrak edozein unetan ezezta daitezke Ezarpenak → Fakturazioa ataletik ordaindutako epearen amaierara arte sarbidea mantenduz, eta SpriteBoard-ek etorkizuneko tarifak edo prestazioak doitu ahal izango ditu arrazoizko aurretiazko abisua emanez."
+      ],
+      "paragraphs": [
+        "SpriteBoard Pro Stripe bidez Estatu Batuetako dolarretan (USD) prozesatutako aukerako ordainpeko kidetza bat da."
+      ],
+      "table": {
+        "headers": [
+          "SpriteBoard Pro modalitatea",
+          "Kobrantza-mota",
+          "Zenbatekoa (USD)",
+          "Berritzea"
+        ],
+        "rows": [
+          [
+            "Pro Hilekoa",
+            "Harpidetza errepikakorra",
+            "$9.99 / hilean",
+            "Automatikoa hilero"
+          ],
+          [
+            "Pro Urtekoa",
+            "Harpidetza errepikakorra",
+            "$95.88 / urtean ($7.99/hilean)",
+            "Automatikoa urtero"
+          ],
+          [
+            "1 Hilabeteko Txartela",
+            "Ordainketa bakarra",
+            "$9.99",
+            "Berritze automatikorik gabe"
+          ],
+          [
+            "6 Hilabeteko Txartela",
+            "Ordainketa bakarra",
+            "$49.99",
+            "Berritze automatikorik gabe"
+          ],
+          [
+            "12 Hilabeteko Txartela",
+            "Ordainketa bakarra",
+            "$89.99",
+            "Berritze automatikorik gabe"
+          ]
+        ]
+      },
+      "title": "4. SpriteBoard Pro Harpidetza eta Txartelak"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Erabat debekatutako edukia: debekatuta dago material sexualki esplizitua edo pornografikoa, haurren sexu-abusu edo -esplotazioa (CSAM), gorroto-diskurtsoak, jazarpena, doxxing-a, indarkeriaren edo sinbologia ekstremistaren apologia, legez kanpoko drogen edo autolesioen sustapena, iruzurra, phishing estekak, malware-a, txertatutako script-ak, nortasun-ordezkapena edo hirugarrenen marken, egile-eskubideen edo pribatutasunaren urraketa argitaratzea, kargatzea edo transmititzea, bai grafikoen, pixel-trazuen, testuen, izenburuen, atribuzioen nahiz esteken bidez.",
+        "Automatizazioaren eta abusu teknikoaren debekua: debekatuta dago bot-ak, script-ak, makroak, pixelak kokatzeko bezero automatizatuak, datu-erauzketa masiboa (scraping), WebSocket konexioen saturazioa, zerbitzua ukatzeko erasoak edo alderantzizko ingeniaritza erabiltzea kuotak, birkarga-tenporizadoreak, tasa-mugatzaileak (rate limits), Cloudflare Turnstile egiaztapenak edo segurtasun-kontrolak saihesteko.",
+        "Komunitatearen osotasuna: debekatuta dago bozketak edo erreakzioak manipulatzea, asmo txarreko salaketak bidaltzea, pertsona fisikoak edo markak ordezkatzea edo espazioak hondatzeko zein debekatutako edukia erakusteko bandalismo koordinatua antolatzea.",
+        "Mugen edo zigorren saihestea: debekatuta dago hainbat kontu, proxy edo identifikatzaile tekniko sortzea edo txandakatzea itxarote-denborak, kuotak, trafiko-mugak edo indarreko administrazio-etendurak saihesteko."
+      ],
+      "paragraphs": [
+        "Komunitatearen eta bisitarien egonkortasun teknikoa, ekitate operatiboa eta segurtasun juridikoa babesteko helburuarekin, Erabiltzaileak Plataforma modu zilegian, arduratsuan eta fede onez erabili beharko du."
+      ],
+      "title": "5. Jokabide-arauak, Osotasun Teknikoa eta Debekatutako Erabilera"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "Erabiltzaileak erantzukizun juridiko osoa eta esklusiboa hartzen du argitaratzen edo transmititzen dituen pieza grafiko, pixel, testu, atribuzio eta kanpoko estekengatik. SpriteBoard-ek arau-hauslea den edozein eduki ezkutatu, garbitu edo behin betiko ezabatu ahal izango du edo agintari eskudunaren errekerimenduei erantzun ahal izango die itzulketa-betebeharrik gabe.",
+        "title": "Moderazio-ahalmena eta Arau-hausteagatiko Itzulketarik Eza",
+        "tone": "warning"
+      },
+      "items": [
+        "Aldez aurreko sanitizazioa eta isolamendua Cloudflare R2-n: bidalitako fitxategi grafiko orok sinadura bitarren egiaztapen zorrotza (magic bytes) eta karga exekutagarrien edo script maltzurren aurkako sanitizazioa jasaten ditu Cloudflare R2-n gorde aurretik.",
+        "Berrikuspen automatizatua: irudiak, grafiko rasterizatuak, testuak, mezuak, izenburuak, egiletza-izenak eta helmuga-URLak tokiko blokeo-zerrenden eta adimen artifizialeko eredu automatizatuen bidez (Google Gemini barne) ebaluatzen dira, bai hasierako argitalpenean bai ondorengo edizioetan.",
+        "Komunitate-salaketak eta administrazio-neurriak: parte-hartzaileek ustez arau-hausleak diren edukiak sala ditzakete; administrazio-taldeak argitalpenak ikuspegi publikotik ezkutatu ahal izango ditu (dagokionean koordenatuen erreserba teknikoa mantenduz), espazio kolaboratiboetako pixelak edo eremuak garbitu edo lehengoratu, edukiak behin betiko ezabatu edo kontuak eten, dagokionean Titularrari posta elektronikoz jakinaraziz.",
+        "Blokeo progresiboak eta prebentzio-murrizketak: hogeita hamar (30) minutuko tartean moderazioagatik behin eta berriz ukatzearen (hiru ukapenetik aurrera) edo utzitako ordainketa-erreserbak pilatzearen (lau saiakeratik aurrera), gehiegizko eskaeren edo automatizazio-zantzuen aurrean, Plataformak 15 eta 60 minutu arteko aldi baterako blokeo progresiboak, tasa-mugaketa, denbora errealeko saioen deskonexioa edo kontuaren behin betiko murrizketa aplikatuko ditu."
+      ],
+      "paragraphs": [
+        "SpriteBoard-ek kontrol teknikoak, automatizatuak eta administratiboak gauzatzen ditu etengabe Plataforman argitaratutako edukien eta egindako ekintzen gainean:"
+      ],
+      "title": "6. Balidazio Teknikoa, Moderazio Automatizatua eta Administratiboa"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Plataformaren titulartasuna: SpriteBoard-ek emandako iturburu-kodea, denbora errealeko motorrak, interfazeak, diseinu-sistema, markak, logotipoak eta oinarrizko aktiboak bere titularrarenak edo lizentzia-emaileenak dira esklusiboki.",
+        "Erabiltzailearen edukien gaineko bermea eta lizentzia: Erabiltzaileak adierazten eta bermatzen du argitaratzen dituen pieza grafiko, testu eta ekarpenen titular edo lizentziadun legitimoa dela, eta mundu mailako lizentzia ez-esklusibo, doako eta azpilizentziagarria ematen dio SpriteBoard-i ostatatzeko, prozesatzeko, rasterizatzeko, cachean gordetzeko, erakusteko, denbora errealean zabaltzeko, aurrebistak sortzeko, mihisearen kaptura edo esportazioetan sartzeko eta Plataforma erakusteko helburu operatibo edo sustapen-helburuekin, edukia argitaratuta edo artxibatuta dagoen bitartean.",
+        "Mihise kolektiboen gaineko jabetzarik eza: koordenatuak eskuratzeak edo mihiseetan parte hartzeak Baldintza hauen araberako erakusketa- edo esku-hartze digitalerako eskubide mugatu bat soilik ematen du, azpiko mihisearen, sortutako obra kolektiboaren, softwarearen edo hirugarrenen edukien gaineko jabetzarik eman gabe.",
+        "Kanpoko estekak: erabiltzaileek txertatutako URLek beren titularraren eta haietara sartzea erabakitzen duen bisitariaren erantzukizun esklusiboaren pean birbideratzen dute; SpriteBoard-ek ez ditu hirugarrenen webguneak bermatzen, gainbegiratzen ezta haiengatik erantzuten ere."
+      ],
+      "paragraphs": [
+        "Alderdi bakoitzak osorik gordetzen ditu legez dagozkion jabetza intelektualeko eta industrialeko eskubideak."
+      ],
+      "title": "7. Jabetza Intelektuala, Erabilera-lizentzia eta Kanpoko Estekak"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Diru-kobrantza guztiak Estatu Batuetako dolarretan (USD) prozesatzen dira Stripe bidez. Gaitutako modalitateetako edozeinetan ordainpeko espazioak eskuratzea, baita SpriteBoard Pro harpidetzak edo txartelak ere, indarrean dagoen Itzulketa, Ezeztapen eta Kontrakarguen Politikak arautzen ditu osorik.",
+        "Berretsitako ordainketa baten gaineko kontrakargu edo banku-gatazka bat irekitzeak lotutako argitalpenaren berehalako prebentzio-ezkutatzea eta lotutako Pro onuren etendura ekarriko ditu; gatazka Plataformaren aurka ebazten bada, esleitutako koordenatuak edo kokapenak behin betiko ezeztatuko dira, Cloudflare R2-n lotutako fitxategiak ezabatuko dira eta SpriteBoard-ek kontua behin betiko eten ahal izango du gatazken abusuagatik.",
+        "Erabiltzaileak bere gain hartuko ditu bere finantza-erakunde jaulkitzaileak aplikatutako zerga aplikagarri, banku-komisio edo dibisa-bihurketagatiko kargu guztiak."
+      ],
+      "title": "8. Ordainketak, Fakturazioa, Itzulketak eta Banku-gatazkak"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Zerbitzuaren erabilgarritasuna: Plataforma «dagoen-dagoenean» eta «erabilgarritasunaren arabera» hornitzen da; jarraitutasun operatibo handiena bilatzen den arren, SpriteBoard-ek ez du etenik gabeko edo akatsik gabeko funtzionamendua bermatzen, eta mantentze-leihoak, eguneratzeak, eskari-gailurrak edo hodeiko, sareko edo ordainketa-prozesamenduko kanpoko hornitzaileei egotz dakizkiekeen etenaldiak gerta daitezke.",
+        "Erantzukizun-mugaketa: legedi aplikagarriak baimentzen duen neurri handienean, SpriteBoard ez da erantzule izango zeharkako kalteengatik edo ondoriozko kalteengatik, lortu gabeko irabaziengatik, trafiko- edo datu-galeragatik, espazio kolaboratibo irekietan hirugarrenek pixelak gainidazteagatik edo beste erabiltzaile batzuek argitaratutako edukietatik edo kanpoko guneetatik eratorritako kalteengatik; edozein kasutan, SpriteBoard-en gehieneko erantzukizun metatua erreklamazioa eragin duen gertakariaren aurreko hamabi (12) hilabeteetan Erabiltzaileak SpriteBoard-i benetan ordaindutako zenbateko osora mugatuta geratuko da.",
+        "Kalte-ordaina: Erabiltzaileak konpromisoa hartzen du SpriteBoard kalterik gabe mantentzeko argitaratzen dituen edukietatik, hirugarrenen eskubideen urraketatik edo Baldintza hauen hausturatik eratorritako hirugarrenen erreklamazio, kalte, administrazio-zigor edo lege-gastuen aurrean.",
+        "Aldaketak: SpriteBoard-ek Baldintza hauek eguneratu ahal izango ditu berrikusitako bertsioa orrialde honetan bere eguneratze-datarekin argitaratuz; argitalpen horren ondoren etengabe erabiltzeak aldaketak onartzea ekarriko du.",
+        "Banagarritasuna eta lehentasunezko hizkuntza: xedapenen bat baliogabetzat edo aplikaezintzat jotzen bada, Baldintzen gainerakoak indar osoa gordeko du; itzulpenak Erabiltzailearen erosotasunerako ematen dira eta, interpretazio-desadostasunik izanez gero, gaztelaniazko bertsioa gailenduko da nahitaezko legedi aplikagarriak baimentzen duen neurrian."
+      ],
+      "paragraphs": [
+        "Baldintza hauetan xedatutako ezerk ez ditu baztertzen edo mugatzen Erabiltzaileari bere jurisdikzioko nahitaezko legediaren arabera kontsumitzaile gisa dagozkion eskubide uko-ezinak."
+      ],
+      "title": "9. Erabilgarritasuna, Kalte-ordaina, Erantzukizun-mugaketa eta Aldaketak"
+    }
+  ],
+  "subtitle": "SpriteBoard-erako sarbidea, hiru mihise interaktiboen modalitateetako partaidetza, eskuratze digitalak, SpriteBoard Pro kidetza eta Plataformaren babes teknikoa arautzen dituzten kontratu-izaerako baldintza orokorrak.",
+  "summary": "SpriteBoard-en erregistratzean, mihise interaktiboetan parte hartzean, edukiak argitaratzean edo ordainketa bat egitean, Erabiltzaileak hemen ezarritako baldintza teknikoak, bidezko erabilera-arauak, moderazio-kontrol automatizatu eta administratiboak, Stripe bidezko ordainketa-prozesamendua eta jabetza intelektualeko xedapenak onartzen ditu.",
+  "title": "Zerbitzuaren Baldintza Orokorrak",
+  "version": "v3.0 · Indarrean"
+}

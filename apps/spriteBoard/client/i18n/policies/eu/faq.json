@@ -1,0 +1,126 @@
+{
+  "badge": "Laguntza-zentroa",
+  "effectiveDate": "2026ko abenduaren 5a",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard-ek espazio interaktiboen hiru modalitate bereizi ustiatzen ditu mihise bakoitzaren konfigurazioaren arabera: (1) ordainpeko espazio grafiko dedikatuak, non PNG edo SVG piezak argitaratzen diren koordenatu-eskualde libreen gainean; (2) ordainpeko koordenatuei lotutako testu-argitalpenen espazioak, non mezu batekin eta aukerako metadatuekin lagundutako koordenatu indibidual bat eskuratzen den; eta (3) denbora errealeko espazio kolaboratibo irekiak, paleta konfiguragarriarekin eta kontu bakoitzeko birkarga progresiboarekin pixel-multzoka autentifikatutako doako partaidetzakoak.",
+          "id": "canvas-modalities-overview",
+          "question": "Zer mihise interaktiboren modalitate eskaintzen ditu SpriteBoard plataformak?"
+        },
+        {
+          "answer": "Espazio grafiko dedikatuetan gehienez 5 MB-ko PNG edo SVG fitxategiak eta kokapen bakoitzeko gehienez 100,000 pixel okupatu onartzen dira, aukerako izenburu edo leloarekin eta HTTP/HTTPS helmuga-URLarekin. Koordenatuei lotutako testu-argitalpenetan pixel indibidual bat eskuratzen da kontu estandarretan gehienez 500 karaktereko mezuarekin (edo gehienez 2,500 karaktererekin SpriteBoard Pro-rekin) eta egiletzako, anonimotasuneko edo herrialdeko aukerako metadatuekin. Ordainpeko bi modalitateetan zenbatekoa mihisearen tarifaren arabera kalkulatzen da USD-tan, Stripe-n prozesa daitekeen $0.50 USD-ko gutxieneko karguaren mende.",
+          "id": "how-paid-spaces-work",
+          "question": "Nola funtzionatzen dute ordainpeko modalitateek eta zein dira beren muga teknikoak?"
+        },
+        {
+          "answer": "Denbora errealeko espazio kolaboratibo irekietan parte hartzeak saio autentifikatua izatea eskatzen du eta HMAC-SHA256 bidez sinatutako token iragankor batek (2 orduko indarraldia) babestutako WebSocket konexioa eta mihisean konfiguratutako kolore-paleta (2 eta 32 kolore artean) erabiltzen ditu. Kontu estandarrek gehienez 5 pixel dituzte multzoko 45 segundoz behin karga 1eko birkargarekin; SpriteBoard Pro kontuek, berriz, gehienez 15 pixel dituzte multzoko 15 segundoz behin birkargarekin. Ekarpen horiek ez dira esklusiboak eta ez dute iraunkortasunik bermatzen.",
+          "id": "how-live-collaborative-works",
+          "question": "Nola jarduten dute denbora errealeko espazio kolaboratibo irekiek eta zer kuota aplikatzen dira?"
+        },
+        {
+          "answer": "Ordainpeko modalitate batean checkout prozesua hastean, hautatutako koordenatuak hamar (10) minutuko aldi baterako erreserba baten pean blokeatuta geratzen dira espazio beraren gaineko aldibereko eskuratzeak saihesteko. Epe horretan ordainketa berresten ez bada, erreserba iraungitzen da eta garbiketa-zeregin automatikoek zain dauden kokapenak ezabatzen dituzte hogeita hamar (30) minuturen buruan —edo hamabost (15) minuturen buruan ezeztatuak izan badira edo huts egin badute—, era berean Cloudflare R2-n lotutako aldi baterako fitxategiak kenduz.",
+          "id": "temporary-reservation-checkout",
+          "question": "Zer gertatzen da ordainketa-prozesuan hautatutako koordenatuekin?"
+        },
+        {
+          "answer": "Baliozko ordainpeko argitalpenek ikusgai jarraitzen dute dagokion mihiseak aktibo dirauen bitartean eta edukiak Baldintza Orokorrak osorik betetzen dituen bitartean. Mihisea administratiboki ixten bada, ez du kokapen berririk edo ediziorik onartzen baina lehendik dauden baliozkoak mantentzen ditu. «Nire argitalpenak» ataletik, Titularrak bere ordainpeko argitalpenak borondatez ezaba ditzake; ekintza hori itzulezina da, okupatutako koordenatuak askatzen ditu, dagokionean Cloudflare R2-n lotutako fitxategiak ezabatzen ditu eta ez du itzulketarik edo krediturik sortzen.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Zein da ordainpeko argitalpen baten indarraldia eta zer ondorio ditu hura ezabatzeak?"
+        }
+      ],
+      "title": "Mihise interaktiboen modalitateak eta partaidetza"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro-k argitalpen bakoitzeko denbora errealeko metrika analitikoak gaitzen ditu (kurtsorea gainetik pasatzean ikustaldiak, klikak eta birbideratzeak) txostenak PDFan esportatuz; ikusgai dauden argitalpenetan baimendutako metadatuak ondoren editatzea ahalbidetzen du; koordenatuei lotutako testu-argitalpenetako gehieneko luzera 500 karakteretik 2,500 karakterera zabaltzen du; eta denbora errealeko espazio kolaboratiboetako kuota multzo bakoitzeko 15 pixelera igotzen du 15 segundoz behin birkargarekin. Hileko ($9.99 USD/hilean) edo urteko ($7.99 USD/hilean, $95.88 USD/urteko kargu bakar batean fakturatuak) harpidetza errepikakorraren bidez eskaintzen da, baita ordainketa bakarreko 1 hilabeteko ($9.99 USD), 6 hilabeteko ($49.99 USD) edo 12 hilabeteko ($89.99 USD) txarteletan ere.",
+          "id": "what-pro-includes",
+          "question": "Zer prestazio hartzen ditu barne SpriteBoard Pro-k eta zer kontratazio-modalitate daude?"
+        },
+        {
+          "answer": "Mihiseetan espazioa eskuratzeagatiko, harpidetza errepikakorrengatiko eta SpriteBoard Pro txartelengatiko kargu guztiak Estatu Batuetako dolarretan (USD) prozesatzen dira esklusiboki Stripe bidez. SpriteBoard-ek ez ditu bere zerbitzarietan txartel-zenbaki osoak edo CVV kodeak jasotzen edo gordetzen. Harpidetzako kobrantza errepikakor batek huts eginez gero, sistemak transakzio-abisu bat bidaltzen du posta elektronikoz ordainketa-metodoa eguneratzeko.",
+          "id": "payment-methods-and-currency",
+          "question": "Zer dibisatan eta zer pasabideren bidez prozesatzen dira ordainketak?"
+        },
+        {
+          "answer": "Hileko edo urteko harpidetza baten berritze automatikoa edozein unetan ezezta daiteke Ezarpenak → Fakturazioa ataletik. Ezeztapenak etorkizuneko aldizkako kobrantzak gelditzen ditu, Pro onurak dagoeneko ordaindutako epearen amaiera-datara arte aktibo mantenduz, itzulketa prorrateaturik gabe. 1, 6 edo 12 hilabeteko ordainketa bakarreko aldi baterako txartelak automatikoki iraungitzen dira kontratatutako epea amaitzean.",
+          "id": "cancel-pro-renewal",
+          "question": "Nola kudeatzen da SpriteBoard Pro-ren berritze automatikoaren ezeztapena?"
+        },
+        {
+          "answer": "Ordainketa-eragiketa bat berretsi ondoren, Plataformak transakzio-egiaztagiri bat bidaltzen du erregistratutako posta elektronikora. Horrez gain, Titularrak bere transakzioen eta barne-fakturen (INV-YYYY-NNNNNN formatua) historia osoa kontsulta dezake edozein unetan Ezarpenak → Erosketen historia ataletik.",
+          "id": "receipts-and-history",
+          "question": "Non kontsulta daitezke ordainagiriak eta fakturazio-historia?"
+        }
+      ],
+      "title": "SpriteBoard Pro, fakturazioa eta ordainketak"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Bidalitako fitxategi eta metadatu orok Cloudflare R2 aurreko sanitizazio bitarra, tokiko blokeo-zerrenden aurkako balidazioa eta adimen artifizialeko ereduen bidezko (Google Gemini) ebaluazio automatizatua jasaten ditu, bai argitaratzean bai editatzean. Argitalpen batek Baldintzak hausten baditu edo administrazioak zigortzen badu, ikuspegi publikotik ezkutatu ahal izango da —dagokionean koordenatuen erreserba teknikoa mantenduz—, bere edizioa blokeatu eta Titularrari arrazoia posta elektronikoz jakinarazi.",
+          "id": "how-moderation-works",
+          "question": "Nola jarduten du moderazio-sistemak eta zer ondorio dakartza argitalpen bat ezkutatzeak?"
+        },
+        {
+          "answer": "Gaitutako modalitateetako argitalpenek autentifikatutako erabiltzaileen erreakzioak edo bozketak onartzen dituzte (bozketa aktibo bat kontu eta argitalpen bakoitzeko), baita erabiltzaileek edo bisitariek ustez arau-hauslea den edukiagatiko salaketak bidaltzea ere. Salaketak administrazio-taldeak ebaluatzen ditu, eta erabat debekatuta dago hainbat kontu edo automatizazioa erabiltzea bozketak manipulatzeko edo asmo txarreko salaketak bidaltzeko.",
+          "id": "community-reports-and-votes",
+          "question": "Nola funtzionatzen dute komunitate-bozketek eta eduki-salaketek?"
+        },
+        {
+          "answer": "Hogeita hamar (30) minutuko tartean moderazioak behin eta berriz baztertutako bidalketen (3 baztertze edo gehiago) edo utzitako checkout-en pilaketaren (4 saiakera edo gehiago) aurrean Plataformaren egonkortasuna babesteko, sistemak 15 eta 60 minutu arteko aldi baterako blokeo progresiboak aplikatzen ditu saiakera berriak baimendu aurretik.",
+          "id": "upload-cooldowns",
+          "question": "Zer arrazoirengatik aplika daiteke prebentziozko aldi baterako blokeo bat argitaratzen saiatzean?"
+        },
+        {
+          "answer": "Berehalako exekuzioko eduki eta zerbitzu digitalak direnez, ez da itzulketarik egiten mihiseetan erosketa bat berretsi ondoren ezta Pro harpidetzak edo txartelak aktibatu ondoren ere. Salbuespen bakarrak Stripe-ko itzulketa tekniko automatikoak dira koordenatuen aldibereko talkaren (PIXEL_OVERLAP_REFUNDED) edo ordainketan zehar mihisea ixtearen (CANVAS_CLOSED_REFUNDED) aurrean, behar bezala egiaztatutako kobrantza bikoiztuak eta kontsumoko nahitaezko legediak aurreikusitako eskubide uko-ezinak (hala nola EB/EEE, Erresuma Batua edo Brasil).",
+          "id": "refund-policy-summary",
+          "question": "Zer kasu espezifikotan dagokio itzulketa bat?"
+        },
+        {
+          "answer": "Stripe-tik banku-gatazka baten jakinarazpen ofiziala jasotzean (charge.dispute.created), lotutako argitalpenak berehala ezkutatzen dira eta lotutako Pro onurak prebentzioz eteten dira. Banku-ebazpena Plataformarentzat kaltegarria bada, esleitutako koordenatuak behin betiko ezeztatzen dira, dagokionean Cloudflare R2-ko fitxategiak ezabatzen dira eta kontu arau-hauslea behin betiko eten ahal izango da.",
+          "id": "chargebacks-and-disputes",
+          "question": "Zer neurri tekniko gauzatzen dira kontrakargu edo banku-gatazka baten aurrean?"
+        }
+      ],
+      "title": "Moderazioa, komunitatearen osotasuna, itzulketak eta gatazkak"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Sarbidea bcrypt bidez babestutako pasahitzarekin duen posta elektroniko bidez edo Google OAuth 2.0 bidez egin daiteke. Ezarpenak → Segurtasuna ataletik bi urratseko autentifikazioa (RFC 6238 estandarrarekin bat datorren 2FA TOTP) gai daiteke erabilera bakarreko babes-kodeekin. Formulario kritikoek Cloudflare Turnstile integratzen dute eta saioek HMAC-SHA256 bidez sinatutako HttpOnly cookieak erabiltzen dituzte.",
+          "id": "auth-and-2fa",
+          "question": "Zer autentifikazio- eta kontu-babeseko mekanismo ezartzen ditu SpriteBoard-ek?"
+        },
+        {
+          "answer": "Nabigatzaile-saio berak gehienez hiru (3) kontu aktibo aldi berean lotuta mantentzea onartzen du erabiltzaile-menutik haien artean txandakatzeko. Hala ere, erabat debekatuta dago hainbat kontu erabiltzea kuotak, denbora errealeko birkarga-tenporizadoreak, moderazio-murrizketak edo bozketen osotasuna saihesteko.",
+          "id": "multi-account-limit",
+          "question": "Zein da nabigatzaile batean aldi berean lotutako kontuen muga?"
+        },
+        {
+          "answer": "Bai profileko avatarrak (PNG, JPEG edo WEBP, gehienez 2 MB) bai mihiseetako pieza grafikoak (PNG edo SVG, gehienez 5 MB) Cloudflare R2-n gordetzen dira esklusiboki sinadura bitarren egiaztapena (magic bytes) eta kode maltzurraren aurkako sanitizazioa gainditu ondoren, erabiltzaileek igotako fitxategirik zerbitzariaren tokiko diskoan idatzi gabe.",
+          "id": "file-storage-location",
+          "question": "Non eta zer kontrolen pean gordetzen dira kargatutako irudiak eta avatarrak?"
+        },
+        {
+          "answer": "Titularrak bere profil-datuak egunera ditzake, posta elektronikoa alda dezake, bere argitalpenen PDF txostenak deskarga ditzake edo bere kontuaren behin betiko ezabatzea gauza dezake Ezarpenak → Kontua ataletik, baita Pribatutasun Politikan deskribatutako sarbide-, zuzenketa-, ezabatze-, aurka egite- eta mugatze-eskubideak erabili ere.",
+          "id": "privacy-rights-requests",
+          "question": "Nola egunera, esporta edo eska dezake Titularrak bere datu pertsonalak ezabatzea?"
+        }
+      ],
+      "title": "Kontua, biltegiratzea eta datuen babesa"
+    }
+  ],
+  "lastUpdated": "2026ko abenduaren 5a",
+  "sections": [],
+  "subtitle": "Hiru mihise interaktiboen modalitateen funtzionamenduari, espazioen eta SpriteBoard Pro-ren kontratazioari, moderazio automatizatuari, ordainketei eta segurtasun teknikoari buruzko bilduma informatibo formala.",
+  "summary": "",
+  "title": "Ohiko Galderak",
+  "version": "v3.0 · Indarrean"
+}

@@ -1,0 +1,128 @@
+{
+  "badge": "Tietosuoja",
+  "effectiveDate": "5. joulukuuta 2026",
+  "lastUpdated": "5. joulukuuta 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "Tämä Tietosuojakäytäntö kuvaa läpinäkyvästi, miten SpriteBoard kerää, käyttää, säilyttää ja suojaa henkilötietoja, joita käsitellään Käyttäjän käyttäessä verkkosovellusta, luodessa tilin, osallistuessa reaaliaikaisiin yhteistyötiloihin, julkaistessa graafisia aineistoja tai koordinaatteihin sidottua tekstisisältöä taikka tilatessa SpriteBoard Pro -jäsenyyden.",
+        "Tietojen käsittelyä ohjaavat tiukat tietojen minimoinnin, luottamuksellisuuden, sisäänrakennetun teknisen tietoturvan sekä tässä asiakirjassa yksilöityihin oikeutettuihin tarkoituksiin rajoittamisen periaatteet."
+      ],
+      "title": "1. Soveltamisala ja Käsittelyn Periaatteet"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Tilin tunnistus- ja profiilitiedot: käyttäjätunnus, sähköpostiosoite, sähköpostin vahvistustila, käyttöliittymäasetukset (kieli, visuaalinen teema, suuri kontrasti, vähennetty liike ja pidennetyt ilmoitukset) sekä Cloudflare R2 -tallennuksessa säilytettävä tai profiilin mukaan määritetty avatar-URL.",
+        "Tunnistetiedot ja turvakontrollit: yksinomaan bcrypt-menetelmällä tilikohtaisella yksilöllisellä suolalla luotuna kryptografisena tiivisteenä tallennettu salasana, kaksivaiheisen tunnistautumisen (2FA TOTP) salaisuus, kertakäyttöisten varakoodien tiivisteet sekä Google OAuth 2.0 -kirjautumista käytettäessä liitetyn Google-tilin tunniste.",
+        "Laskutus- ja maksutapahtumatiedot: Stripen asiakastunniste, tilaustunniste, PaymentIntent, maksun tai kiistan tila, valuutta (USD), summat sekä sisäiset osto- tai laskutustiedot. SpriteBoard ei koskaan vastaanota eikä tallenna täydellisiä maksukorttinumeroita tai CVV-turvakoodeja.",
+        "Julkaisu- ja piirtoalustatoiminnan tiedot: Cloudflare R2 -tallennuksessa säilytettävät puhdistetut PNG/SVG-grafiikkatiedostot, hankitut koordinaatit ja pikselit, otsikot tai iskulauseet, koordinaatteihin sidotut tekstit tai viestit, valinnaiset metatiedot (tekijätieto, anonymiteettivalinta, maa- tai aluekoodi ja kohde-URL), pikselipanokset reaaliaikaisissa yhteistyötiloissa, moderoinnin tila sekä kootut mittarit hiiren kohdistusnäyttökerroista, napsautuksista ja uudelleenohjauksista.",
+        "Yhteisön vuorovaikutustiedot: julkaisuille annetut äänestykset tai reaktiot sekä todennettujen Käyttäjien tai vierailijoiden lähettämät sisältöilmiannot (mukaan lukien ilmiantajan tilitunniste tai IP-osoitteen SHA-256-tiiviste, syy ja lisätiedot).",
+        "Tekniset verkko-, moderointi- ja tarkastuslokit: yhteyden IP-osoite (ja sen SHA-256-tiiviste hajautetuissa Redis-moderointi- ja pyyntörajoituslaskureissa), User-Agent-merkkijono, HTTP-pyyntöjäljet, SHA-256-tiivisteet ja automatisoidun moderoinnin arviot sekä kriittisten toimintojen hallinnolliset tarkastuslokit."
+      ],
+      "paragraphs": [
+        "SpriteBoard kerää ainoastaan tiedot, jotka ovat ehdottoman välttämättömiä kaikkien Alustan toimintamuotojen turvalliseksi ja todennettavaksi toteuttamiseksi:"
+      ],
+      "title": "2. Käsiteltävien Tietojen Ryhmät"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Palvelusopimuksen täytäntöönpano: tilin luominen ja hallinta, todentaminen, usean tilin liittäminen istuntoon (enintään 3 aktiivista tiliä), ostosten käsittely maksullisissa toimintamuodoissa, reaaliaikaisten yhteistyöistuntojen mahdollistaminen, SpriteBoard Pro -jäsenyyden aktivointi sekä julkaisujen esittäminen piirtoalustoilla.",
+        "Turvallisuus, petosten ehkäisy ja moderointi (oikeutettu etu): bottisuojaus Cloudflare Turnstile -palvelun avulla, tiedostojen binääripuhdistus haittaohjelmia tai haitallisia skriptejä vastaan, WebSocket-kiintiöiden valvonta ja hajautettu pyyntörajoitus, laittoman sisällön automatisoitu seulonta sekä pankkikiistojen hallinta.",
+        "Lakisääteisten ja verotuksellisten velvoitteiden noudattaminen: maksutapahtumakuittien, sisäisten laskujen sekä palautus- tai takaisinveloitustietojen säilyttäminen ja toimivaltaisten viranomaisten laillisten pyyntöjen täyttäminen.",
+        "Välttämättömät tapahtumaviestit: vahvistuskoodien, salasanan palautuslinkkien, sähköpostimuutoksen valtuutusten, ostokuittien, Pro-uusimisen epäonnistumisilmoitusten ja moderointitoimia koskevien tiedotteiden toimittaminen."
+      ],
+      "paragraphs": [
+        "SpriteBoard ei myy eikä luovuta henkilötietoja kaupallisesti kolmansille osapuolille eikä rakenna käyttäytymiseen perustuvia mainontaprofiileja."
+      ],
+      "title": "3. Käsittelyn Tarkoitukset ja Oikeusperusteet"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "Toiminnallisen saatavuuden, kryptografisen turvallisuuden ja maksunkäsittelyn varmistamiseksi SpriteBoard jakaa ainoastaan välttämättömät tiedot seuraaville tietojen käsittelijöinä tai erikoistuneina välityspalveluina toimiville teknologiapalveluntarjoajille:"
+      ],
+      "table": {
+        "headers": [
+          "Palveluntarjoaja / Palvelu",
+          "Erityinen tarkoitus",
+          "Käsiteltävät tiedot"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Maksujen, tilausten, passien, palautusten ja kiistojen käsittely",
+            "Sähköpostiosoite, käyttäjätunnus, asiakastunnus, USD-summat ja tilauksen metatiedot"
+          ],
+          [
+            "Cloudflare R2",
+            "Avatarien, puhdistettujen grafiikka-aineistojen ja salattujen varmuuskopioiden eristetty isännöinti",
+            "Puhdistetut kuvat (PNG, JPEG, WEBP, SVG) ja AES-256-GCM-salatut varmuuskopiot"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 ja Gemini API)",
+            "Valinnainen liitetty kirjautuminen sekä grafiikoiden, tekstien ja metatietojen automatisoitu moderointi",
+            "Valtuutettu OAuth-perusprofiili; rasteroitu kuva, teksti, otsikko, tekijänimi ja URL moderointia varten"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Bottisuojaus kirjautumis-, rekisteröitymis- ja turvalomakkeissa",
+            "Haastetunniste ja selaimen tekniset signaalit"
+          ],
+          [
+            "Tapahtumaviestien SMTP-palvelu",
+            "Turvakoodien, maksukuittien ja tili-ilmoitusten toimittaminen",
+            "Sähköpostiosoite, käyttäjätunnus ja tapahtumailmoituksen sisältö"
+          ]
+        ]
+      },
+      "title": "4. Vastaanottajat ja Tietojen Käsittelijät"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Lyhytikäiset tunnisteet ja istunnot: vahvistuskoodit (10 minuuttia), salasanan palautuslinkit, 2FA-todennusliput, Google OAuth -nonce-arvot (15 minuuttia) ja WebSocket-yhteistyöistunnon tunnisteet (2 tuntia) vanhentuvat automaattisesti ja poistetaan.",
+        "Moderoinnin arviovälimuistit: SHA-256-tiivisteet ja automatisoidut moderointiarviot säilytetään välimuistissa seitsemän (7) päivää hyväksynnän osalta ja kolmekymmentä (30) päivää hylkäyksen osalta vilpillisten uusintayritysten estämiseksi.",
+        "Keskeytetyt maksut ja vanhentuneet artefaktit: väliaikaiset maksuvaraukset kestävät kymmenen (10) minuuttia; kolmenkymmenen (30) minuutin kuluttua vanhentuneet odottavat sijoitukset sekä viidentoista (15) minuutin kuluttua peruutetut tai epäonnistuneet sijoitukset siivotaan säännöllisesti poistamalla niihin liittyvät tiedostot Cloudflare R2 -palvelusta, ja vanhentuneet rivit poistetaan pysyvästi seitsemän (7) päivän kuluttua.",
+        "Tilin pysyvä poistaminen: suoritettaessa pysyvä poisto polusta Asetukset → Oma tili tunnistetiedot, asetukset, aktiiviset istunnot ja Cloudflare R2 -avatar poistetaan pysyvästi tai anonymisoidaan säilyttäen ainoastaan sovellettavan vero- tai kirjanpitolainsäädännön vaatimat vähimmäistiedot vastaavien lakisääteisten määräaikojen ajan."
+      ],
+      "paragraphs": [
+        "SpriteBoard säilyttää henkilötietoja yksinomaan niin kauan kuin on tarpeen ilmoitettujen tarkoitusten ja sovellettavien lakisääteisten velvoitteiden täyttämiseksi:"
+      ],
+      "title": "5. Säilytysajat ja Automaattinen Puhdistus"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "Polusta Asetukset → Oma tili Rekisteröity voi päivittää profiilinsa, vaihtaa sähköpostiosoitteensa kaksivaiheisen vahvistuksen kautta, hallita 2FA-suojaustaan sekä suorittaa tilinsä pysyvän poistamisen. Lisäksi hän voi viedä PDF-muotoisen analytiikkaraportin julkaisuistaan näkymästä \"Omat julkaisut\".",
+        "title": "Välitön Oikeuksien Käyttö Alustalla",
+        "tone": "info"
+      },
+      "items": [
+        "Pääsy ja siirrettävyys: tarkastella profiilitietoja, täydellistä maksu- ja laskuhistoriaa polussa Asetukset → Ostohistoria sekä julkaisujensa suorituskykymittareita.",
+        "Oikaisu: päivittää käyttäjätunnus, vahvistettu sähköpostiosoite, avatar, asetukset ja sallitut muokattavat metatiedot näkyvissä julkaisuissa.",
+        "Poistaminen: poistaa omat julkaisunsa peruuttamattomasti tai pyytää tilin pysyvää sulkemista lakisääteisten verosäilytysrajojen puitteissa.",
+        "Vastustaminen, rajoittaminen ja ihmisen suorittama arviointi: vastustaa oikeutettuun etuun perustuvaa käsittelyä tai pyytää hallinnollista ihmisen tekemää uudelleenarviointia automatisoiduista moderointipäätöksistä.",
+        "Valitus valvontaviranomaiselle: Euroopan talousalueella tai muilla tietosuojaviranomaisen omaavilla lainkäyttöalueilla asuvilla Rekisteröidyillä on aina oikeus tehdä valitus toimivaltaiselle viranomaiselle."
+      ],
+      "paragraphs": [
+        "Kansainvälisten sääntelykehysten, kuten GDPR:n (Euroopan unioni), LFPDPPP:n (Meksiko), LGPD:n (Brasilia) ja vastaavan lainsäädännön mukaisesti Rekisteröity voi käyttää seuraavia oikeuksia:"
+      ],
+      "title": "6. Rekisteröidyn Oikeudet Henkilötietoihinsa"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Teknologiapalveluntarjoajien, kuten Stripen, Googlen ja Cloudflaren, hajautetun infrastruktuurin vuoksi tiettyjä teknisiä tai maksutapahtumatietoja voidaan käsitellä Rekisteröidyn asuinmaan ulkopuolella vakiosopimuslausekkeiden, teknisten eristystoimien ja siirron aikaisen TLS/SSL-salauksen turvin.",
+        "SpriteBoardia ei ole suunnattu alaikäisille, joilta puuttuu lainkäyttöalueensa lakien mukainen kelpoisuus tehdä sopimuksia, eikä se tietoisesti kerää henkilötietoja alaikäisiltä ilman heidän laillisten edustajiensa pätevää valtuutusta."
+      ],
+      "title": "7. Kansainväliset Siirrot ja Alaikäisten Suojelu"
+    }
+  ],
+  "subtitle": "Institutionaalinen selonteko SpriteBoardissa käsiteltävistä henkilötietoryhmistä, valtuutetuista teknisistä käsittelijöistä, säilytysajoista sekä Rekisteröidyn oikeuksien käyttämisestä.",
+  "summary": "SpriteBoard käsittelee yksinomaan tietoja, jotka ovat tarpeen tilien hallintaan, puhdistettujen tiedostojen validointiin ja isännöintiin Cloudflare R2 -palvelussa, reaaliaikaisten istuntojen ylläpitämiseen, laittoman sisällön moderointiin sekä maksujen käsittelyyn Stripen kautta myymättä tietoja tai käyttämättä mainosseuraimia.",
+  "title": "Tietosuoja- ja Tietoturvakäytäntö",
+  "version": "v3.0 · Voimassa"
+}

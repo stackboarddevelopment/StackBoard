@@ -1,0 +1,126 @@
+{
+  "badge": "Hjælpecenter",
+  "effectiveDate": "5. december 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard driver tre særskilte modaliteter af interaktive rum afhængigt af det enkelte lærreds konfiguration: (1) betalte dedikerede grafikrum, hvor PNG- eller SVG-aktiver offentliggøres over ubesatte koordinatområder; (2) betalte rum til koordinatkoblede tekstpublikationer, hvor en individuel koordinat erhverves sammen med en meddelelse og valgfrie metadata; og (3) åbne samarbejdsrum i realtid, der muliggør gratis autentificeret deltagelse i pixelbatches med en konfigurerbar farvepalet og progressiv genopladning pr. konto.",
+          "id": "canvas-modalities-overview",
+          "question": "Hvilke interaktive lærredsmodaliteter stiller SpriteBoard-platformen til rådighed?"
+        },
+        {
+          "answer": "Dedikerede grafikrum accepterer PNG- eller SVG-filer op til 5 MB og maksimalt 100.000 optagne pixels pr. placering med en valgfri titel eller slogan og HTTP/HTTPS-destinations-URL. Koordinatkoblede tekstpublikationer tildeler en individuel pixel med en meddelelse på op til 500 tegn på standardkonti (eller op til 2.500 tegn med SpriteBoard Pro) og valgfrie metadata om forfatterskab, anonymitet eller land. Under begge betalte modaliteter beregnes gebyret i henhold til lærredets sats i USD, underlagt Stripes minimumsbeløb for behandling på $0.50 USD.",
+          "id": "how-paid-spaces-work",
+          "question": "Hvordan fungerer de betalte modaliteter, og hvilke tekniske grænser gælder?"
+        },
+        {
+          "answer": "Deltagelse i åbne samarbejdsrum i realtid kræver en autentificeret session og fungerer over en WebSocket-forbindelse understøttet af et flygtigt token signeret med HMAC-SHA256 (2 timers gyldighed) og den farvepalet, der er konfigureret for lærredet (2 til 32 farver). Standardkonti modtager op til 5 pixels pr. batch med genopladning af 1 opladning hvert 45. sekund, mens SpriteBoard Pro-konti modtager op til 15 pixels pr. batch med genopladning hvert 15. sekund. Disse bidrag er ikke-eksklusive og giver ingen garanti for varighed.",
+          "id": "how-live-collaborative-works",
+          "question": "Hvordan fungerer åbne samarbejdsrum i realtid, og hvilke kvoter gælder?"
+        },
+        {
+          "answer": "Ved påbegyndelse af betalingsprocessen under en betalt modalitet låses de valgte koordinater under en ti (10) minutters midlertidig reservation for at forhindre samtidige køb af det samme rum. Hvis betalingen ikke bekræftes inden for denne frist, udløber reservationen, og automatiserede oprydningsopgaver fjerner afventende placeringer efter tredive (30) minutter — eller efter femten (15) minutter ved annullering eller fejl — og sletter samtidig tilknyttede midlertidige filer i Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "Hvad sker der med de valgte koordinater under betalingsprocessen?"
+        },
+        {
+          "answer": "Gyldige betalte publikationer forbliver vist, så længe det tilsvarende lærred forbliver aktivt, og indholdet fuldt ud overholder Servicevilkårene. Hvis et lærred lukkes administrativt, modtager det ingen nye placeringer eller redigeringer, mens eksisterende gyldige placeringer bevares. Fra sektionen »Mine udgivelser« kan Kontoindehaveren frivilligt slette sine betalte udgivelser; denne handling er uigenkaldelig, frigiver de optagne koordinater, sletter tilknyttede filer i Cloudflare R2, hvor det er relevant, og giver ingen refusion eller kredit.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Hvor længe forbliver en betalt publikation aktiv, og hvilke virkninger har sletning?"
+        }
+      ],
+      "title": "Interaktive lærredsmodaliteter og deltagelse"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro låser op for analytiske realtidsmålinger pr. publikation (hover-visninger, klik og omdirigeringer) med eksport af PDF-rapporter; muliggør efterfølgende redigering af tilladte metadata på synlige publikationer; udvider kapaciteten for koordinatkoblede tekstpublikationer fra 500 til 2.500 tegn; og hæver kvoten i åbne samarbejdsrum i realtid til 15 pixels pr. batch med genopladning hvert 15. sekund. Det tilbydes som et tilbagevendende månedligt ($9.99 USD/måned) eller årligt ($7.99 USD/måned faktureret i én samlet opkrævning på $95.88 USD/år) abonnement eller som engangsadgangspas i 1 måned ($9.99 USD), 6 måneder ($49.99 USD) eller 12 måneder ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Hvilke funktioner er inkluderet i SpriteBoard Pro, og hvilke planer findes der?"
+        },
+        {
+          "answer": "Alle opkrævninger for erhvervelse af plads på lærreder, tilbagevendende abonnementer og Pro-adgangspas behandles udelukkende i amerikanske dollar (USD) via Stripe. SpriteBoard modtager eller lagrer aldrig fulde kortnumre eller CVV-koder på sine servere. Hvis en tilbagevendende abonnementsfornyelse mislykkes, sender systemet automatisk en transaktionel e-mailmeddelelse om at opdatere betalingsmetoden.",
+          "id": "payment-methods-and-currency",
+          "question": "I hvilken valuta og gennem hvilken betalingsgateway behandles betalinger?"
+        },
+        {
+          "answer": "Automatisk fornyelse af et månedligt eller årligt abonnement kan til enhver tid opsiges fra Indstillinger → Fakturering. Opsigelsen standser fremtidige periodiske opkrævninger, mens Pro-fordele forbliver aktive indtil slutdatoen for den allerede afregnede periode, uden forholdsmæssige refusioner. Engangs midlertidige adgangspas på 1, 6 eller 12 måneder udløber automatisk ved udgangen af den aftalte periode.",
+          "id": "cancel-pro-renewal",
+          "question": "Hvordan administreres opsigelse af automatisk fornyelse af SpriteBoard Pro?"
+        },
+        {
+          "answer": "Ved bekræftelse af en betalingstransaktion sender Platformen en transaktionskvittering til den registrerede e-mailadresse. Derudover kan Kontoindehaveren til enhver tid gennemgå sin komplette transaktionshistorik og interne fakturaer (format INV-YYYY-NNNNNN) under Indstillinger → Købshistorik.",
+          "id": "receipts-and-history",
+          "question": "Hvor kan betalingskvitteringer og faktureringshistorik ses?"
+        }
+      ],
+      "title": "SpriteBoard Pro, fakturering og betalinger"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Enhver indsendt fil og ethvert metadatapackage gennemgår binær rensning før lagring i Cloudflare R2, verifikation mod lokale blokeringslister og automatiseret vurdering via modeller for kunstig intelligens (Google Gemini), både ved offentliggørelse og ved redigering. Hvis en publikation overtræder Vilkårene eller pålægges sanktioner af administrationen, kan den skjules fra offentlig visning — med bibeholdelse af den tekniske koordinatreservation, hvor det er relevant — få låst sin redigering og udløse en e-mailmeddelelse til Kontoindehaveren med angivelse af årsagen.",
+          "id": "how-moderation-works",
+          "question": "Hvordan fungerer moderationssystemet, og hvilke konsekvenser følger af at skjule en publikation?"
+        },
+        {
+          "answer": "Publikationer i aktiverede modaliteter understøtter reaktioner eller afstemninger fra autentificerede Brugere (én aktiv stemme pr. konto og publikation) samt indholdsindberetninger indsendt af Brugere eller besøgende vedrørende angiveligt krænkende materiale. Indberetninger gennemgås af administrationsteamet, og det er strengt forbudt at anvende flere konti eller automatisering til at manipulere afstemninger eller indsende indberetninger i ond tro.",
+          "id": "community-reports-and-votes",
+          "question": "Hvordan fungerer fællesskabsafstemninger og indholdsindberetninger?"
+        },
+        {
+          "answer": "For at beskytte Platformens stabilitet mod gentagne moderationsafviste indsendelser (3 eller flere afvisninger) eller akkumulerede afbrudte betalinger (4 eller flere forsøg) inden for et vindue på tredive (30) minutter håndhæver systemet progressive midlertidige nedkølingsblokeringer fra 15 til 60 minutter, før efterfølgende forsøg tillades.",
+          "id": "upload-cooldowns",
+          "question": "Af hvilke årsager kan der håndhæves en præventiv midlertidig nedkølingsperiode ved forsøg på offentliggørelse?"
+        },
+        {
+          "answer": "Eftersom disse udgør digitalt indhold og tjenester med øjeblikkelig udførelse, udstedes der ingen refusioner efter bekræftelse af lærredskøb eller aktivering af Pro-abonnementer eller adgangspas. De eneste undtagelser er automatiske tekniske refusioner i Stripe ved samtidig koordinatoverlapning (PIXEL_OVERLAP_REFUNDED) eller lukning af lærred under betaling (CANVAS_CLOSED_REFUNDED), verificerede dobbeltopkrævninger samt ufravigelige lovbestemte forbrugerrettigheder i henhold til ufravigelig lovgivning (såsom EU/EØS, Det Forenede Kongerige eller Brasilien).",
+          "id": "refund-policy-summary",
+          "question": "Under hvilke specifikke omstændigheder udstedes en refusion?"
+        },
+        {
+          "answer": "Ved modtagelse af officiel meddelelse om en bankindsigelse fra Stripe (charge.dispute.created) skjules tilknyttede publikationer øjeblikkeligt, og tilknyttede Pro-fordele suspenderes præventivt. Hvis bankafgørelsen går Platformen imod, tilbagekaldes tildelte koordinater permanent, tilknyttede filer i Cloudflare R2 slettes, hvor det er relevant, og den krænkende konto kan suspenderes permanent.",
+          "id": "chargebacks-and-disputes",
+          "question": "Hvilke tekniske foranstaltninger udløses af en tilbageførsel eller bankindsigelse?"
+        }
+      ],
+      "title": "Moderation, fællesskabets integritet, refusioner og indsigelser"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Login kan foretages ved brug af en e-mailadresse med en bcrypt-beskyttet adgangskode eller via Google OAuth 2.0. Fra Indstillinger → Sikkerhed kan totrinsgodkendelse (2FA TOTP i overensstemmelse med RFC 6238) med engangsbackupkoder aktiveres. Kritiske formularer integrerer Cloudflare Turnstile, og sessioner bygger på HttpOnly-cookies signeret med HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Hvilke mekanismer til autentificering og kontobeskyttelse implementerer SpriteBoard?"
+        },
+        {
+          "answer": "En enkelt browsersession understøtter tilknytning af maksimalt tre (3) aktive konti samtidigt for at skifte imellem dem fra brugermenuen. Det er dog strengt forbudt at anvende flere konti til at omgå kvoter, realtidsgenopladningstimere, moderationsrestriktioner eller afstemningsintegritet.",
+          "id": "multi-account-limit",
+          "question": "Hvad er grænsen for samtidigt tilknyttede konti i én browser?"
+        },
+        {
+          "answer": "Både profilavatarer (PNG, JPEG eller WEBP op til 2 MB) og grafikaktiver til lærreder (PNG eller SVG op til 5 MB) lagres udelukkende i Cloudflare R2 efter at have bestået verifikation af binære signaturer (magic bytes) og rensning mod ondsindet kode uden at skrive brugeruploadede filer til serverens lokale disk.",
+          "id": "file-storage-location",
+          "question": "Hvor og under hvilke kontroller lagres uploadede billeder og avatarer?"
+        },
+        {
+          "answer": "Kontoindehaveren kan opdatere profiloplysninger, ændre sin e-mailadresse, downloade PDF-rapporter over sine publikationer eller udføre permanent kontosletning fra Indstillinger → Konto samt udøve rettighederne til indsigt, berigtigelse, sletning, indsigelse og begrænsning fastsat i Privatlivspolitikken.",
+          "id": "privacy-rights-requests",
+          "question": "Hvordan kan Kontoindehaveren opdatere, eksportere eller anmode om sletning af sine personoplysninger?"
+        }
+      ],
+      "title": "Konto, lagring og databeskyttelse"
+    }
+  ],
+  "lastUpdated": "5. december 2026",
+  "sections": [],
+  "subtitle": "Formelt informationskompendium, der dækker driften af de tre interaktive lærredsmodaliteter, erhvervelse af plads og SpriteBoard Pro, automatiseret moderation, betalinger og teknisk sikkerhed.",
+  "summary": "",
+  "title": "Ofte Stillede Spørgsmål",
+  "version": "v3.0 · Gældende"
+}

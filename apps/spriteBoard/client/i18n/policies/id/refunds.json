@@ -1,0 +1,117 @@
+{
+  "badge": "Pembayaran & Sengketa",
+  "effectiveDate": "5 Desember 2026",
+  "lastUpdated": "5 Desember 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Sebagai aturan umum, setelah pembayaran dikonfirmasi dan penetapan koordinat atau ruang digital pada kanvas dijalankan, atau langganan maupun pas SpriteBoard Pro diaktifkan, TIDAK ada pengembalian dana penuh maupun sebagian yang akan diterbitkan.",
+        "title": "Aturan Umum Tidak Dapat Dikembalikan",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Kebijakan Pengembalian Dana, Pembatalan, dan Tagihan Balik ini mengatur perolehan ruang sekali bayar pada kanvas digital berbayar (mencakup baik penempatan grafis khusus maupun publikasi tekstual tertaut koordinat), serta langganan berulang dan pas sementara SpriteBoard Pro yang diproses dalam dolar Amerika Serikat (USD) melalui Stripe.",
+        "Oleh karena baik penetapan koordinat secara langsung di dalam kanvas interaktif maupun aktivasi seketika fitur Pro merupakan konten digital tak berwujud dan layanan dengan pelaksanaan segera, setiap transaksi yang telah dikonfirmasi bersifat final dan tidak dapat dikembalikan, kecuali dalam skenario teknis otomatis serta pengecualian hukum wajib yang secara tegas ditetapkan di sini."
+      ],
+      "title": "1. Aturan Umum Transaksi Digital yang Final dan Tidak Dapat Dikembalikan"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Langganan berulang SpriteBoard Pro: Pemegang Akun dapat membatalkan perpanjangan otomatis kapan saja dari Pengaturan → Penagihan. Pembatalan menghentikan penagihan berkala di masa mendatang, namun tidak menimbulkan pengembalian dana atau kredit prorata atas sisa hari pada periode bulanan atau tahunan yang telah ditagihkan; akses Pro tetap aktif hingga berakhirnya siklus yang telah dibayar.",
+        "Pas sementara sekali bayar (1, 6, atau 12 bulan): tidak memiliki perpanjangan otomatis dan tidak dapat dikembalikan setelah diaktifkan.",
+        "Penghapusan publikasi secara sukarela: menghapus publikasi secara manual dari bagian \"Publikasi Saya\" secara tidak dapat dibatalkan membebaskan koordinat yang ditempati dan menghapus berkas terkait dari Cloudflare R2 apabila berlaku, tanpa memberikan hak apa pun atas pengembalian dana atau kredit.",
+        "Penyembunyian atau penghapusan akibat moderasi: pembatasan visibilitas publik maupun penghapusan permanen atas aset grafis, teks, atribusi, judul, atau tautan yang melanggar Syarat dan Ketentuan (karena konten terlarang, penipuan, phishing, atau pelanggaran kekayaan intelektual) tidak memberikan hak atas pengembalian dana."
+      ],
+      "paragraphs": [
+        "Pembedaan yang tegas harus dilakukan antara pembatalan perpanjangan di masa mendatang dan pengembalian dana atas tagihan yang telah diselesaikan:"
+      ],
+      "title": "2. Pembatalan Perpanjangan, Penghapusan Sukarela, dan Moderasi"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Tabrakan koordinat konkuren (PIXEL_OVERLAP_REFUNDED): apabila di antara pembuatan niat pembayaran dan konfirmasi efektif terdapat Pengguna lain yang secara sah mengklaim salah satu koordinat yang sama, server membatalkan operasi dan secara otomatis menerbitkan pengembalian dana penuh melalui Stripe.",
+        "Penutupan atau penonaktifan kanvas selama pembayaran (CANVAS_CLOSED_REFUNDED): apabila suatu kanvas ditutup atau dinonaktifkan secara administratif sebelum konfirmasi pembayaran, Platform secara otomatis menjalankan pengembalian dana penuh atas nominal tersebut.",
+        "Penagihan ganda atau kesalahan teknis yang dapat diverifikasi: apabila terbukti adanya penagihan berganda secara tidak sengaja akibat gangguan sistem atau gerbang pembayaran tanpa imbalan digital yang diserahkan, kelebihan nominal yang ditagihkan akan dikembalikan."
+      ],
+      "paragraphs": [
+        "SpriteBoard melaksanakan pengembalian dana penuh secara otomatis dalam skenario teknis spesifik ketika sistem menghalangi penetapan ruang yang dikontrakkan:",
+        "Setelah pengembalian dana diterbitkan di Stripe, pengkreditan umumnya tampak pada rekening koran metode pembayaran awal dalam perkiraan waktu lima (5) hingga sepuluh (10) hari kerja, bergantung pada jangka waktu kliring lembaga keuangan penerbit."
+      ],
+      "title": "3. Pengembalian Dana Otomatis atas Insiden Teknis"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Tidak ada ketentuan dalam kebijakan ini yang membatasi atau mengecualikan hak hukum yang tidak dapat dilepaskan yang wajib diberikan kepada Pengguna oleh undang-undang perlindungan konsumen di negara domisilinya saat bertindak dalam kapasitas sebagai konsumen.",
+        "title": "Keutamaan Peraturan Perundang-undangan yang Bersifat Memaksa",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Pengecualian pengembalian dana umum berlaku sejauh diizinkan oleh hukum; namun demikian, yurisdiksi tertentu menetapkan hak hukum wajib atas penarikan diri, masa tenggang, atau jaminan hukum atas ketidaksesuaian:"
+      ],
+      "table": {
+        "headers": [
+          "Yurisdiksi",
+          "Kerangka hukum yang berlaku",
+          "Aturan spesifik dan ruang lingkup"
+        ],
+        "rows": [
+          [
+            "Uni Eropa dan Wilayah Ekonomi Eropa (EEA)",
+            "Direktif 2011/83/EU (Pasal 9 dan 16(m)) serta Direktif (EU) 2019/770",
+            "Konsumen pada umumnya memiliki hak penarikan diri selama 14 hari kalender untuk kontrak jarak jauh. Namun, berdasarkan Pasal 16(m) Direktif 2011/83/EU, hak penarikan diri tersebut TIDAK berlaku atas penyediaan konten digital yang tidak disuplai pada media berwujud setelah pelaksanaan dimulai dengan persetujuan tegas sebelumnya dan pengakuan hilangnya hak tersebut (sebagaimana terjadi saat menetapkan koordinat atau mengaktifkan manfaat digital). Pemulihan atau pengembalian dana berlaku dalam hal ketidaksesuaian teknis layanan digital yang tidak diperbaiki (Direktif 2019/770)."
+          ],
+          [
+            "Britania Raya",
+            "Consumer Contracts Regulations 2013 (Peraturan 29 dan 37) serta Consumer Rights Act 2015",
+            "Masa pembatalan wajib selama 14 hari berlaku kecuali pengiriman digital segera telah dimulai dengan persetujuan tegas dan pelepasan hak berdasarkan Peraturan 37. Hak hukum dihormati sepenuhnya apabila konten digital cacat atau tidak sesuai dengan yang dikontrakkan."
+          ],
+          [
+            "Brasil",
+            "Código de Defesa do Consumidor (Undang-Undang No. 8.078/1990, Pasal 49)",
+            "Konsumen yang mengadakan kontrak di luar tempat usaha fisik memiliki hak penarikan diri yang tidak dapat dilepaskan dalam waktu tujuh (7) hari kalender setelah pengikatan kontrak atau penerimaan layanan digital, yang memberi mereka hak untuk meminta pembatalan dan pengembalian penuh berdasarkan hukum Brasil."
+          ],
+          [
+            "Australia, Selandia Baru, Quebec, dan yurisdiksi lainnya",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act, dan undang-undang lokal yang setara",
+            "Jaminan hukum yang tidak dapat dikecualikan mengenai kehati-hatian yang wajar dan kesesuaian tujuan diakui; apabila terjadi kegagalan layanan besar yang disebabkan oleh SpriteBoard, Pengguna konsumen berhak memperoleh pemulihan hukum yang sesuai."
+          ]
+        ]
+      },
+      "title": "4. Pengecualian Hukum Wajib menurut Yurisdiksi"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Selama sengketa terbuka (charge.dispute.created): publikasi yang terdampak segera disembunyikan dari tampilan publik dan manfaat SpriteBoard Pro yang tertaut pada tagihan yang disengketakan ditangguhkan secara preventif.",
+        "Putusan merugikan (sengketa kalah): apabila lembaga penerbit mengabulkan tagihan balik yang merugikan Platform, koordinat yang diklaim dicabut secara permanen, berkas terkait di Cloudflare R2 dihapus apabila berlaku, dan SpriteBoard dapat menangguhkan akun secara permanen atas penyalahgunaan sengketa.",
+        "Putusan menguntungkan (sengketa menang): apabila sengketa diputus memenangkan SpriteBoard dan publikasi tidak disembunyikan melalui moderasi administratif, visibilitasnya dipulihkan."
+      ],
+      "paragraphs": [
+        "Sebelum mengajukan tagihan balik atau sengketa bank, Pengguna diimbau untuk meninjau transaksinya terlebih dahulu di Pengaturan → Riwayat pembelian atau menghubungi saluran dukungan terkait setiap tagihan yang tidak dikenali maupun kendala teknis.",
+        "Dalam pelaksanaan otomatis notifikasi webhook Stripe, pembukaan sengketa bank memicu langkah-langkah berikut:"
+      ],
+      "title": "5. Tagihan Balik (Chargebacks) dan Sengketa Bank"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Alamat surel yang tertaut pada akun SpriteBoard yang terdaftar.",
+        "Nomor faktur internal (format INV-YYYY-NNNNNN) atau pengenal Stripe PaymentIntent yang tersedia di bawah Pengaturan → Riwayat pembelian.",
+        "Tanggal transaksi yang tepat dan nominal dalam USD.",
+        "Negara domisili dan dasar permohonan yang terperinci (insiden teknis yang tidak dikembalikan secara otomatis atau pelaksanaan hak hukum wajib di yurisdiksi Pemegang Akun)."
+      ],
+      "paragraphs": [
+        "Apabila Pemegang Akun menilai bahwa kasusnya termasuk dalam pengecualian hukum wajib atau insiden teknis yang belum terselesaikan, ia wajib mengajukan permohonan resmi dengan melampirkan unsur-unsur berikut:"
+      ],
+      "title": "6. Prosedur Permohonan Resmi berdasarkan Pengecualian Hukum atau Insiden Teknis"
+    }
+  ],
+  "subtitle": "Kerangka kerja yang mengatur penjualan digital final, pembatalan perpanjangan berkala, pengembalian dana teknis otomatis, pengecualian hukum wajib menurut yurisdiksi, dan penanganan tagihan balik.",
+  "summary": "Perolehan ruang kanvas serta langganan atau pas SpriteBoard Pro bersifat final dan tidak dapat dikembalikan setelah pelaksanaan digital, kecuali untuk pengembalian dana teknis otomatis dan hak hukum konsumen yang tidak dapat dilepaskan.",
+  "title": "Kebijakan Pengembalian Dana, Pembatalan, dan Tagihan Balik",
+  "version": "v3.0 · Berlaku"
+}

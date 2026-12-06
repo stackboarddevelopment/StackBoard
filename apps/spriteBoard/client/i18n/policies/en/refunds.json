@@ -1,0 +1,117 @@
+{
+  "badge": "Payments & Disputes",
+  "effectiveDate": "December 5, 2026",
+  "lastUpdated": "December 5, 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "As a general rule, once payment is confirmed and digital coordinate or space assignment on the canvas is executed, or the SpriteBoard Pro subscription or pass is activated, NO full or partial refunds shall be issued.",
+        "title": "General Non-Refundable Rule",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "This Refunds, Cancellations, and Chargebacks Policy governs one-time acquisitions of space on paid digital canvases (covering both dedicated graphic placements and coordinate-linked textual publications), as well as recurring subscriptions and temporary SpriteBoard Pro passes processed in United States dollars (USD) via Stripe.",
+        "Because both the immediate assignment of coordinates within an interactive canvas and the instant activation of Pro features constitute intangible digital content and services of immediate execution, every confirmed transaction is final and non-refundable, except in the automatic technical scenarios and mandatory statutory exceptions expressly set forth herein."
+      ],
+      "title": "1. General Rule of Final and Non-Refundable Digital Transactions"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Recurring SpriteBoard Pro subscriptions: the Account Holder may cancel automatic renewal at any time from Settings → Billing. Cancellation halts future periodic charges, but generates no refund or prorated credit for remaining days of the already billed monthly or annual period; Pro access remains active through the expiration of the paid cycle.",
+        "One-time temporary passes (1, 6, or 12 months): carry no automatic renewal and are non-refundable once activated.",
+        "Voluntary deletion of publications: manually deleting a publication from the \"My publications\" section irreversibly frees the occupied coordinates and removes associated files from Cloudflare R2 where applicable, without conferring any right to a refund or credit.",
+        "Hiding or removal due to moderation: public visibility restriction or permanent removal of a graphic asset, text, attribution, title, or link that breaches the Terms and Conditions (for prohibited content, fraud, phishing, or intellectual property infringement) confers no right to a refund."
+      ],
+      "paragraphs": [
+        "A clear distinction must be drawn between canceling future renewals and refunding settled charges:"
+      ],
+      "title": "2. Renewal Cancellations, Voluntary Deletion, and Moderation"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Concurrent coordinate collision (PIXEL_OVERLAP_REFUNDED): if, between payment intent creation and effective confirmation, another User validly claims any of the same coordinates, the server reverts the operation and automatically issues a full refund through Stripe.",
+        "Canvas closure or deactivation during payment (CANVAS_CLOSED_REFUNDED): if a canvas is administratively closed or disabled prior to payment confirmation, the Platform automatically executes a full refund of the amount.",
+        "Duplicate charge or verifiable technical error: if an involuntary multiple charge caused by a system or gateway malfunction without delivered digital consideration is verified, the excess amount charged shall be refunded."
+      ],
+      "paragraphs": [
+        "SpriteBoard executes automatic full refunds in specific technical scenarios where the system prevents assigning the contracted space:",
+        "Once a refund is issued in Stripe, the credit typically appears on the original payment method statement within an estimated period of five (5) to ten (10) business days, subject to the clearing timelines of the issuing financial institution."
+      ],
+      "title": "3. Automatic Refunds for Technical Incidents"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "No provision in this policy restricts or excludes non-waivable statutory rights mandatorily granted to the User by the consumer protection laws of their country of residence when acting in the capacity of a consumer.",
+        "title": "Primacy of Mandatory Legislation",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "General refund exclusions apply to the fullest extent permitted by law; nevertheless, certain jurisdictions establish mandatory statutory rights of withdrawal, cooling-off, or legal guarantee for lack of conformity:"
+      ],
+      "table": {
+        "headers": [
+          "Jurisdiction",
+          "Applicable legal framework",
+          "Specific rule and scope"
+        ],
+        "rows": [
+          [
+            "European Union and European Economic Area (EEA)",
+            "Directive 2011/83/EU (Arts. 9 and 16(m)) and Directive (EU) 2019/770",
+            "Consumers generally hold a 14-calendar-day right of withdrawal for distance contracts. However, pursuant to Art. 16(m) of Directive 2011/83/EU, such withdrawal right does NOT apply to the supply of digital content not supplied on a tangible medium once performance has begun with prior express consent and acknowledgment of loss of the right (as occurs when assigning coordinates or activating digital benefits). Remedy or refund applies in cases of unremedied technical lack of conformity of the digital service (Directive 2019/770)."
+          ],
+          [
+            "United Kingdom",
+            "Consumer Contracts Regulations 2013 (Regs. 29 and 37) and Consumer Rights Act 2015",
+            "A 14-day statutory cancellation period applies unless immediate digital delivery has begun with express consent and waiver under Regulation 37. Statutory rights are fully respected where digital content is faulty or not as contracted."
+          ],
+          [
+            "Brazil",
+            "Código de Defesa do Consumidor (Law No. 8.078/1990, Art. 49)",
+            "Consumers contracting outside physical commercial premises hold a non-waivable right of withdrawal within seven (7) calendar days following contracting or receipt of the digital service, entitling them to request cancellation and full restitution under Brazilian law."
+          ],
+          [
+            "Australia, New Zealand, Quebec, and other jurisdictions",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act, and equivalent local statutes",
+            "Non-excludable statutory guarantees regarding due care and fitness for purpose are recognized; in the event of a major service failure attributable to SpriteBoard, the consumer User shall be entitled to the corresponding statutory remedy."
+          ]
+        ]
+      },
+      "title": "4. Mandatory Statutory Exceptions by Jurisdiction"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "During an open dispute (charge.dispute.created): the affected publication is immediately hidden from public view and SpriteBoard Pro benefits linked to the disputed charge are preventively suspended.",
+        "Adverse resolution (dispute lost): if the issuing institution upholds the chargeback against the Platform, the claimed coordinates are permanently revoked, associated files in Cloudflare R2 are deleted where applicable, and SpriteBoard may permanently suspend the account for dispute abuse.",
+        "Favorable resolution (dispute won): if the dispute is resolved in favor of SpriteBoard and the publication had not been hidden through administrative moderation, its visibility is restored."
+      ],
+      "paragraphs": [
+        "Prior to initiating a bank chargeback or dispute, the User is urged to review their transaction under Settings → Purchase history or contact support channels first regarding any unrecognized charge or technical issue.",
+        "In automated execution of Stripe webhook notifications, the opening of a bank dispute triggers the following measures:"
+      ],
+      "title": "5. Chargebacks and Bank Disputes"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Email address associated with the registered SpriteBoard account.",
+        "Internal invoice number (format INV-YYYY-NNNNNN) or Stripe PaymentIntent identifier available under Settings → Purchase history.",
+        "Exact transaction date and amount in USD.",
+        "Country of residence and detailed grounds for the request (technical incident not automatically refunded or exercise of a mandatory statutory right in the Account Holder's jurisdiction)."
+      ],
+      "paragraphs": [
+        "Where the Account Holder considers that their case falls within a mandatory statutory exception or an unresolved technical incident, they shall submit a formal request providing the following elements:"
+      ],
+      "title": "6. Formal Request Procedure under Statutory Exception or Technical Incident"
+    }
+  ],
+  "subtitle": "Framework governing final digital sales, cancellation of periodic renewals, automatic technical refunds, mandatory statutory exceptions by jurisdiction, and chargeback handling.",
+  "summary": "Canvas space acquisitions and SpriteBoard Pro subscriptions or passes are final and non-refundable upon digital execution, except for automatic technical refunds and non-waivable statutory consumer rights.",
+  "title": "Refunds, Cancellations, and Chargebacks Policy",
+  "version": "v3.0 · Active"
+}

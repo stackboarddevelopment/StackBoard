@@ -1,0 +1,90 @@
+{
+  "badge": "Tekninen Tietoturva",
+  "effectiveDate": "5. joulukuuta 2026",
+  "lastUpdated": "5. joulukuuta 2026",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Salasanojen kryptografinen tiivistys: kaikki käyttäjäsalasanat tallennetaan yksinomaan bcrypt-algoritmilla käyttäen tilikohtaista yksilöllistä suolaa; tunnistetietoja ei koskaan säilytetä selväkielisinä.",
+        "Allekirjoitetut istunnot vakioaikaisella tarkistuksella: istuntoevästeet (HttpOnly, SameSite=Lax, Secure HTTPS-ympäristöissä) allekirjoitetaan HMAC-SHA256-algoritmilla tiukalla seitsemän (7) päivän voimassaoloajalla ja validoidaan vakioaikaisella vertailulla (crypto.timingSafeEqual).",
+        "Kaksivaiheinen tunnistautuminen (2FA): natiivi tuki TOTP-todennussovelluksille (RFC 6238), kryptografisina tiivisteinä tallennetuille kertakäyttöisille varakoodeille sekä Redisissä yhden käytön jälkeen mitätöitäville 2FA-kirjautumislipuille.",
+        "Google OAuth 2.0- ja sähköpostimuutosten turvallisuus: valtuutusprosessit sitovat satunnaisen nonce-arvon viidentoista (15) minuutin HttpOnly-evästeeseen ja tarkistavat kertakäyttöiset lyhytikäiset tunnisteet väärennys- tai toistohyökkäysten torjumiseksi.",
+        "Reaaliaikainen todentaminen: osallistuminen avoimiin yhteistyötiloihin edellyttää HMAC-SHA256-allekirjoitettuja lyhytikäisiä tunnisteita, joiden enimmäisvoimassaoloaika on kaksi (2) tuntia ja jotka on sidottu todennettuun tiliin, aktiiviseen jäsenyystasoon sekä yksittäiseen piirtoalustaan."
+      ],
+      "paragraphs": [
+        "SpriteBoard soveltaa tiukkoja kryptografisia kontrolleja kaikissa identiteetti-, todentamis- ja istunnonhallintakerroksissa:"
+      ],
+      "title": "1. Todentaminen, Istunnot ja Identiteettisuoja"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "Anti-CSRF-suojaus: jokainen evästeillä todennettu tilaa muuttava pyyntö tarkistaa alkuperän yhdenmukaisuuden Origin-, Referer- ja Sec-Fetch-Site-otsakkeiden avulla.",
+        "XSS- ja SQL-injektioiden esto: kaikki sekä palvelimella (SSR) että asiakaspuolella renderöidyt tiedot suojakoodataan tiukasti, HTTP-vastaukset pakottavat puolustavat otsakkeet (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN ja Referrer-Policy) ja kaikki MySQL-kyselyt käyttävät parametrisoituja valmisteltuja lausekkeita.",
+        "Hajautettu pyyntörajoitus, atomiset kiintiöt ja bottisuojaus: arkaluonteiset todentamis-, lataus-, ilmianto-, tapahtuma- ja maksureitit soveltavat Redis-pohjaisia hajautettuja pyyntörajoittimia sekä bottien vastaista validointia Cloudflare Turnstilen kautta; reaaliaikaiset WebSocket-palvelimet puolestaan suorittavat atomista kiintiövalvontaa Redisin Lua-skripteillä."
+      ],
+      "paragraphs": [
+        "Taustapalvelut suorittavat jatkuvaa puolustavaa validointia jokaiselle HTTP-pyynnölle ja jokaiselle reaaliaikaiselle yhteydelle:"
+      ],
+      "title": "2. Verkkosovelluksen, API:n ja Reaaliaikaisen Yhteyden Puolustukset"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Yhtäkään käyttäjän lataamaa tiedostoa ei suoriteta eikä tallenneta sovelluspalvelimen paikalliseen tiedostojärjestelmään. Jokainen kelvollinen tiedosto eristetään yksinomaan Cloudflare R2 -palveluun binäärisen ja syntaktisen tarkastuksen läpäisyn jälkeen.",
+        "title": "Ladattujen Tiedostojen Tiukka Eristäminen",
+        "tone": "info"
+      },
+      "items": [
+        "Binääritunnisteiden tarkistus (magic bytes): palvelin validoi avatarien (PNG, JPEG tai WEBP, enintään 2 MB) ja piirtoalustan grafiikoiden (PNG tai SVG, enintään 5 MB) todellisen binääriotsikon hyläten PE/DLL-suoritustiedostot, ELF/Mach-O-binäärit, Java-tavukoodin tai komentotulkkiskriptit.",
+        "Syväsisältötarkastus ja tiukka SVG-esto: koko puskuri skannataan vaarallisten aktiivisten tunnisteiden tai ulkoisten viittausten hylkäämiseksi (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, tekstinsisäiset tapahtuma-attribuutit ja koodatut HTML-entiteetit).",
+        "Turvallinen jakelu Cloudflare R2 -palvelusta: SVG-tiedostot toimitetaan Content-Disposition: attachment -otsakkeella skriptien suorittamisen estämiseksi alkuperäkontekstissa, ja tiedostonimet luodaan satunnaisesti ja turvallisesti ilman polkuhyppelyriskiä (path traversal)."
+      ],
+      "paragraphs": [
+        "Avatarien ja graafisten aineistojen lataaminen muodostaa kriittisen hyökkäyspinnan, joka suojataan monikerroksisella puhdistuksella:"
+      ],
+      "title": "3. Tiedostojen Puhdistus ja Eristäminen Cloudflare R2 -palveluun"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Paikalliset estolistat ja URL-validointi: vaaralliset protokollat (javascript:, data:, vbscript:, file:), literaaliset IPv4-osoitteet ulkoisissa linkeissä sekä nimenomaisesti kielletyt ilmaisut estetään.",
+        "Kryptografinen välimuisti ja automatisoitu seulonta: sisällöt ja metatiedot yksilöidään SHA-256-tiivisteellä (hyväksytyt arviot välimuistissa 7 päivää ja hylätyt 30 päivää) ja arvioidaan Google Geminin avulla fail-closed-käytäntöjen ja päivittäisen turvakatkaisijan alaisuudessa.",
+        "Asteittainen rajoittaminen ja säännöllinen puhdistus: toistuvat hylkäykset tai keskeytetyt maksutapahtumat käynnistävät 15–60 minuutin tilapäisiä estoaikoja, kun taas automatisoidut ylläpitotehtävät poistavat vanhentuneet varaukset ja niihin liittyvät artefaktit Cloudflare R2 -tallennuksesta."
+      ],
+      "paragraphs": [
+        "Vuorovaikutteisten tilojen eheys turvataan automatisoiduilla moderointi- ja siivouskontrolleilla:"
+      ],
+      "title": "4. Sisältöturvallisuus ja Automatisoitu Moderointi"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "PCI-DSS-eristäminen: arkaluonteiset maksukorttitiedot eivät koskaan kulje SpriteBoardin palvelimien kautta eivätkä tallennu niille; ne käsitellään kokonaan Stripe Elements -komponenttien ja Stripe API:n kautta.",
+        "Webhook-vahvistus ja hajautetut lukot: Stripen webhook-kutsut edellyttävät raakaa HTTP-runkoa (express.raw) vasten tarkistettua kelvollista kryptografista allekirjoitusta, 24 tunnin kaksoiskappaleiden estoa sekä Redisin hajautettuja lukkoja samanaikaisen rinnakkaiskäsittelyn estämiseksi.",
+        "Tiukka palvelinpuolen validointi: ennen minkä tahansa tilauksen, passin tai koordinaattivarauksen vahvistamista taustajärjestelmä varmistaa suoraan Stripeltä, että PaymentIntent on tilassa succeeded, valuuttana on USD, summa on täsmällinen ja omistajuus vastaa todennettua tiliä."
+      ],
+      "paragraphs": [
+        "Jokainen taloudellinen toimenpide validoidaan täysin palvelinpuolella Stripeä vasten ennen koordinaattien tai jäsenyyksien myöntämistä:"
+      ],
+      "title": "5. Maksujen Eheys ja Turvallisuus"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Roolipohjainen pääsynhallinta (RBAC) ja tarkastusjälki: hallinnolliset toimenpiteet edellyttävät sovelluskohtaisia rakeisia käyttöoikeuksia, yksityiskohtaista tarkastuslokitusta sekä välitöntä välimuistin mitätöintiä oikeuksien peruuttamisen yhteydessä.",
+        "Salatut varmuuskopiot todennetulla eheydellä: hallinnon kautta hallitut tietokannan varmuuskopiot salataan AES-256-GCM-algoritmilla käyttäen SHA-256-eheystarkistusta ja säilytetään eristetyssä yksityisessä säilössä Cloudflare R2 -palvelussa.",
+        "Saatavuuden valvonta ja hallittu sammutus: Alusta tarjoaa erilliset elossaolo- (/api/health) sekä todellisen MySQL/Redis-valmiustilan (/api/ready) tarkistuspisteet suorittaen hallitun yhteyksien tyhjennyksen ja tapahtumien tallennuksen sammutuksen yhteydessä."
+      ],
+      "paragraphs": [
+        "Mikäli tutkija tai Käyttäjä havaitsee mahdollisen tietoturva-aukon SpriteBoardissa, hänen tulee toimia vastuullisen ilmoittamisen periaatteiden mukaisesti — pidättäytyen kolmansien osapuolten tietojen katselusta, tietueiden muuttamisesta tai palvelun saatavuuden heikentämisestä — ja raportoida toistettavat tekniset yksityiskohdat Alustan hallintatiimille."
+      ],
+      "title": "6. Infrastruktuuri, Hallinto, Salatut Varmuuskopiot ja Vastuullinen Ilmoittaminen"
+    }
+  ],
+  "subtitle": "SpriteBoardissa toteutettu puolustava arkkitehtuuri, kryptografiset kontrollit, Cloudflare R2 -eristys, maksuvalidointi ja reaaliaikainen tietoturva.",
+  "summary": "SpriteBoard toteuttaa bcrypt-tiivistyksen, HMAC-SHA256-istunnot, RFC 6238 -mukaisen 2FA:n, CSRF/XSS-torjunnan, binääripuhdistuksen ennen Cloudflare R2 -tallennusta, tiukan Stripe-webhook-vahvistuksen, atomiset reaaliaikaiset kiintiöt sekä AES-256-GCM-salatut varmuuskopiot.",
+  "title": "Turvallisuuskäytäntö ja -menettelyt",
+  "version": "v3.0 · Voimassa"
+}

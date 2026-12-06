@@ -1,0 +1,117 @@
+{
+  "badge": "Betalningar & Tvister",
+  "effectiveDate": "5 december 2026",
+  "lastUpdated": "5 december 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Som huvudregel gäller att när betalningen har bekräftats och digital tilldelning av koordinater eller utrymme på canvasen har verkställts, eller prenumerationen eller passet för SpriteBoard Pro har aktiverats, utgår INGA hel- eller delåterbetalningar.",
+        "title": "Allmän Regel om Icke-Återbetalningsbarhet",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Denna Policy för Återbetalningar, Uppsägningar och Återkrav reglerar engångsförvärv av utrymme på avgiftsbelagda digitala canvasar (omfattande både dedikerade grafiska placeringar och koordinatkopplade textpubliceringar), liksom återkommande prenumerationer och tidsbegränsade pass för SpriteBoard Pro som behandlas i amerikanska dollar (USD) via Stripe.",
+        "Eftersom både den omedelbara tilldelningen av koordinater inom en interaktiv canvas och den omedelbara aktiveringen av Pro-funktioner utgör immateriellt digitalt innehåll och tjänster med omedelbar verkställighet, är varje bekräftad transaktion slutgiltig och icke-återbetalningsbar, utom i de automatiska tekniska fall och tvingande lagstadgade undantag som uttryckligen anges häri."
+      ],
+      "title": "1. Huvudregel om Slutgiltiga och Icke-Återbetalningsbara Digitala Transaktioner"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Återkommande SpriteBoard Pro-prenumerationer: Kontoinnehavaren kan när som helst säga upp automatisk förnyelse från Inställningar → Fakturering. Uppsägning stoppar framtida periodiska debiteringar men ger ingen återbetalning eller proportionell kreditering för återstående dagar av den redan fakturerade månads- eller årsperioden; Pro-åtkomst förblir aktiv till utgången av den betalda cykeln.",
+        "Tidsbegränsade engångspass (1, 6 eller 12 månader): har ingen automatisk förnyelse och är icke-återbetalningsbara efter aktivering.",
+        "Frivillig borttagning av publiceringar: manuell radering av en publicering från avsnittet \"Mina publiceringar\" frigör oåterkalleligt de upptagna koordinaterna och tar bort tillhörande filer från Cloudflare R2 i tillämpliga fall, utan att ge rätt till återbetalning eller tillgodohavande.",
+        "Döljande eller borttagning på grund av moderering: begränsning av offentlig synlighet eller permanent borttagning av en grafisk fil, text, attribuering, titel eller länk som strider mot Användarvillkoren (på grund av förbjudet innehåll, bedrägeri, phishing eller intrång i immateriella rättigheter) medför ingen rätt till återbetalning."
+      ],
+      "paragraphs": [
+        "En tydlig åtskillnad måste göras mellan uppsägning av framtida förnyelser och återbetalning av redan reglerade avgifter:"
+      ],
+      "title": "2. Uppsägning av Förnyelser, Frivillig Borttagning och Moderering"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Samtidig koordinatkollision (PIXEL_OVERLAP_REFUNDED): om en annan Användare mellan skapandet av betalningsavsikt och effektiv bekräftelse giltigt tar i anspråk någon av samma koordinater, återställer servern transaktionen och utfärdar automatiskt en fullständig återbetalning via Stripe.",
+        "Stängning eller inaktivering av canvas under betalning (CANVAS_CLOSED_REFUNDED): om en canvas administrativt stängs eller inaktiveras före betalningsbekräftelsen, verkställer Plattformen automatiskt en fullständig återbetalning av beloppet.",
+        "Dubbeldebitering eller verifierbart tekniskt fel: om en oavsiktlig multipel debitering orsakad av ett system- eller betalväxelfel utan levererad digital motprestation styrks, ska det överskjutande debiterade beloppet återbetalas."
+      ],
+      "paragraphs": [
+        "SpriteBoard verkställer automatiska fullständiga återbetalningar i specifika tekniska scenarier där systemet förhindrar tilldelning av det avtalade utrymmet:",
+        "När en återbetalning har utfärdats i Stripe syns krediteringen normalt på kontoutdraget för det ursprungliga betalningsmedlet inom en beräknad tid av fem (5) till tio (10) bankdagar, beroende på det kortutgivande finansinstitutets clearingtider."
+      ],
+      "title": "3. Automatiska Återbetalningar vid Tekniska Incidenter"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Ingen bestämmelse i denna policy begränsar eller utesluter tvingande lagstadgade rättigheter som inte kan avtalas bort och som tvingande tillerkänns Användaren genom konsumentskyddslagstiftningen i dennes bosättningsland när Användaren agerar i egenskap av konsument.",
+        "title": "Tvingande Lagstiftnings Företräde",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Allmänna undantag från återbetalning gäller i den fulla utsträckning som lagen tillåter; likväl föreskriver vissa jurisdiktioner tvingande lagstadgad ångerrätt, betänketid eller lagstadgad garanti vid bristande avtalsenlighet:"
+      ],
+      "table": {
+        "headers": [
+          "Jurisdiktion",
+          "Tillämpligt regelverk",
+          "Specifik regel och räckvidd"
+        ],
+        "rows": [
+          [
+            "Europeiska unionen och Europeiska ekonomiska samarbetsområdet (EES)",
+            "Direktiv 2011/83/EU (art. 9 och 16 m) samt Direktiv (EU) 2019/770",
+            "Konsumenter har som huvudregel 14 kalenderdagars ångerrätt vid distansavtal. Enligt art. 16 m i Direktiv 2011/83/EU gäller dock sådan ångerrätt INTE för tillhandahållande av digitalt innehåll som inte levereras på ett fysiskt medium när fullgörandet har påbörjats med konsumentens uttryckliga förhandssamtycke och bekräftelse av att ångerrätten går förlorad (såsom sker vid tilldelning av koordinater eller aktivering av digitala förmåner). Avhjälpande eller återbetalning gäller vid oåtgärdad teknisk bristande avtalsenlighet hos den digitala tjänsten (Direktiv 2019/770)."
+          ],
+          [
+            "Förenade kungariket (Storbritannien)",
+            "Consumer Contracts Regulations 2013 (Regs. 29 och 37) samt Consumer Rights Act 2015",
+            "En lagstadgad ångerfrist om 14 dagar gäller såvida inte omedelbar digital leverans har påbörjats med uttryckligt samtycke och avstående enligt Regulation 37. Lagstadgade rättigheter respekteras fullt ut när digitalt innehåll är felaktigt eller inte överensstämmer med avtalet."
+          ],
+          [
+            "Brasilien",
+            "Código de Defesa do Consumidor (Lag nr 8.078/1990, art. 49)",
+            "Konsumenter som ingår avtal utanför fysiska affärslokaler innehar en tvingande ångerrätt inom sju (7) kalenderdagar efter avtalets ingående eller mottagandet av den digitala tjänsten, vilket berättigar dem att begära uppsägning och full återbetalning enligt brasiliansk lag."
+          ],
+          [
+            "Australien, Nya Zeeland, Québec och andra jurisdiktioner",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act och motsvarande lokala författningar",
+            "Ofrånkomliga lagstadgade garantier avseende fackmässighet och ändamålsenlighet erkänns; vid ett väsentligt tjänstefel som kan hänföras till SpriteBoard ska konsumenten ha rätt till motsvarande lagstadgade rättsmedel."
+          ]
+        ]
+      },
+      "title": "4. Tvingande Lagstadgade Undantag per Jurisdiktion"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Under en öppen tvist (charge.dispute.created): den berörda publiceringen döljs omedelbart från allmän visning och SpriteBoard Pro-förmåner kopplade till den bestridda debiteringen stängs av förebyggande.",
+        "Ogynnsamt avgörande (dispute lost): om det kortutgivande institutet bifaller återkravet till nackdel för Plattformen, återkallas de omtvistade koordinaterna permanent, tillhörande filer i Cloudflare R2 raderas i tillämpliga fall och SpriteBoard får permanent stänga av kontot på grund av missbruk av tvister.",
+        "Gynnsamt avgörande (dispute won): om tvisten avgörs till förmån för SpriteBoard och publiceringen inte hade dolts genom administrativ moderering, återställs dess synlighet."
+      ],
+      "paragraphs": [
+        "Innan ett återkrav (chargeback) eller en banktvist inleds uppmanas Användaren enträget att först granska sin transaktion under Inställningar → Köphistorik eller kontakta supportkanalerna vid okända debiteringar eller tekniska problem.",
+        "Vid automatiserad verkställighet av Stripes webhook-meddelanden utlöser öppnandet av en banktvist följande åtgärder:"
+      ],
+      "title": "5. Återkrav (Chargebacks) och Banktvister"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "E-postadress kopplad till det registrerade SpriteBoard-kontot.",
+        "Internt fakturanummer (format INV-YYYY-NNNNNN) eller Stripe PaymentIntent-identifierare tillgänglig under Inställningar → Köphistorik.",
+        "Exakt transaktionsdatum och belopp i USD.",
+        "Bosättningsland samt utförlig grund för begäran (teknisk incident som inte återbetalats automatiskt eller utövande av en tvingande lagstadgad rättighet i Kontoinnehavarens jurisdiktion)."
+      ],
+      "paragraphs": [
+        "När Kontoinnehavaren anser att dennes ärende omfattas av ett tvingande lagstadgat undantag eller en olöst teknisk incident, ska Kontoinnehavaren inge en formell begäran med angivande av följande uppgifter:"
+      ],
+      "title": "6. Formellt Ansökningsförfarande vid Lagstadgat Undantag eller Teknisk Incident"
+    }
+  ],
+  "subtitle": "Ramverk som reglerar slutgiltiga digitala köp, uppsägning av periodiska förnyelser, automatiska tekniska återbetalningar, tvingande lagstadgade undantag per jurisdiktion samt hantering av återkrav.",
+  "summary": "Förvärv av canvasutrymme och prenumerationer eller pass för SpriteBoard Pro är slutgiltiga och icke-återbetalningsbara vid digital verkställighet, med undantag för automatiska tekniska återbetalningar och tvingande konsumenträttigheter som inte kan avtalas bort.",
+  "title": "Policy för Återbetalningar, Uppsägningar och Återkrav",
+  "version": "v3.0 · Gällande"
+}

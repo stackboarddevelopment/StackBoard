@@ -1,0 +1,128 @@
+{
+  "badge": "Dataskydd",
+  "effectiveDate": "5 december 2026",
+  "lastUpdated": "5 december 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "Denna Integritetspolicy beskriver på ett transparent sätt hur SpriteBoard samlar in, använder, lagrar och skyddar personuppgifter som behandlas när Användaren får åtkomst till webbapplikationen, skapar ett konto, deltar i samarbetsutrymmen i realtid, publicerar grafiska tillgångar eller textinnehåll kopplat till koordinater eller tecknar SpriteBoard Pro.",
+        "Behandlingen av information styrs av strikta principer om uppgiftsminimering, konfidentialitet, teknisk säkerhet genom inbyggt dataskydd (Security by Design) och uteslutande ändamålsbegränsning till de berättigade syften som anges i detta dokument."
+      ],
+      "title": "1. Tillämpningsområde och Principer för Behandling"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Kontoidentifikations- och profiluppgifter: användarnamn, e-postadress, verifieringsstatus för e-postadress, gränssnittspreferenser (språk, visuellt tema, hög kontrast, minskad rörelse och utökade aviseringar) samt avatar-URL lagrad i Cloudflare R2 eller tilldelad per profil.",
+        "Inloggningsuppgifter och säkerhetskontroller: lösenord lagrat uteslutande som en kryptografisk hash genererad via bcrypt, hemlighet för tvåfaktorsautentisering (2FA TOTP), hashar av engångsåterställningskoder samt, när Google OAuth 2.0 används, den federerade Google-kontoidentifieraren.",
+        "Fakturerings- och transaktionsuppgifter: Stripe-kundidentifierare, prenumerationsidentifierare, PaymentIntent, betalnings- eller tvistestatus, valuta (USD), belopp samt interna köp- eller fakturauppgifter. SpriteBoard mottar eller lagrar aldrig fullständiga betalkortsnummer eller CVV-koder.",
+        "Publicerings- och canvasaktivitetsuppgifter: sanerade PNG-/SVG-grafikfiler lagrade i Cloudflare R2, förvärvade koordinater och pixlar, titlar eller slogans, koordinatkopplad text eller meddelanden, valfria metadata (författarattribuering, anonymitetspreferens, lands- eller regionkod och mål-URL), pixelbidrag i live-samarbetsutrymmen, modereringsstatus samt aggregerade mätvärden för hovringsvisningar, klick och vidarebefordringar.",
+        "Uppgifter om gemenskapsinteraktion: register över avgivna röster eller reaktioner på publiceringar samt innehållsrapporter inlämnade av autentiserade Användare eller besökare (inklusive rapportörens kontoidentifierare eller SHA-256-hash av dennes IP-adress, skäl och detaljer).",
+        "Tekniska nätverks-, modererings- och granskningsloggar: anslutningens IP-adress (och dess SHA-256-hash i distribuerade Redis-räknare för moderering och hastighetsbegränsning), User-Agent-sträng, HTTP-förfrågningsspår, SHA-256-hashar och automatiserade modereringsbeslut samt administrativa granskningsloggar för kritiska åtgärder."
+      ],
+      "paragraphs": [
+        "SpriteBoard samlar uteslutande in den information som är strikt nödvändig för att driva Plattformens samtliga modaliteter på ett säkert och verifierbart sätt:"
+      ],
+      "title": "2. Kategorier av Uppgifter som Föremål för Behandling"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Fullgörande av tjänsteavtalet: skapande och administration av kontot, autentisering, länkning av flera konton i en session (upp till 3 aktiva konton i session), behandling av köp i avgiftsbelagda modaliteter, möjliggörande av samarbetssessioner i realtid, aktivering av SpriteBoard Pro samt visning av publiceringar på canvasar.",
+        "Säkerhet, bedrägeribekämpning och moderering (berättigat intresse): antibott-verifiering via Cloudflare Turnstile, binär filsanering mot skadlig programvara eller skadliga skript, upprätthållande av WebSocket-kvoter och distribuerad hastighetsbegränsning, automatiserad granskning av olagligt innehåll samt hantering av banktvister.",
+        "Fullgörande av rättsliga och skatterättsliga skyldigheter: bevarande av transaktionskvitton, interna fakturor, återbetalnings- eller återkravsregister samt efterlevnad av lagliga förelägganden från behöriga myndigheter.",
+        "Nödvändiga transaktionsmeddelanden: utskick av verifieringskoder, länkar för lösenordsåterställning, auktoriseringar för e-poständring, köpkvitton, aviseringar om misslyckade Pro-förnyelser samt meddelanden om modereringsåtgärder."
+      ],
+      "paragraphs": [
+        "SpriteBoard säljer eller handlar inte med personuppgifter till tredje part och skapar inte beteendebaserade reklamprofiler."
+      ],
+      "title": "3. Ändamål och Rättsliga Grunder för Behandling"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "För att säkerställa operativ tillgänglighet, kryptografisk säkerhet och betalningsbehandling delar SpriteBoard endast oumbärliga uppgifter med följande teknikleverantörer som agerar som personuppgiftsbiträden eller specialiserade betalväxlar:"
+      ],
+      "table": {
+        "headers": [
+          "Leverantör / Tjänst",
+          "Specifikt ändamål",
+          "Behandlade uppgifter"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Betalningsbehandling, prenumerationer, pass, återbetalningar och tvisthantering",
+            "E-postadress, användarnamn, kund-ID, USD-belopp och ordermetadata"
+          ],
+          [
+            "Cloudflare R2",
+            "Isolerad lagring av avatarer, sanerade grafiska tillgångar och krypterade säkerhetskopior",
+            "Sanerade bilder (PNG, JPEG, WEBP, SVG) och AES-256-GCM-krypterade säkerhetskopior"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 och Gemini API)",
+            "Valfri federerad inloggning och automatiserad moderering av grafik, text och metadata",
+            "Grundläggande auktoriserad OAuth-profil; rastrerad bild, text, titel, författarnamn och URL för moderering"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Antibott-skydd på formulär för autentisering, registrering och säkerhet",
+            "Utmaningstoken och tekniska webbläsarsignaler"
+          ],
+          [
+            "Transaktionell SMTP-tjänst",
+            "Leverans av säkerhetskoder, betalningskvitton och kontomeddelanden",
+            "E-postadress, användarnamn och transaktionellt aviseringsinnehåll"
+          ]
+        ]
+      },
+      "title": "4. Mottagare och Personuppgiftsbiträden"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Kortlivade token och sessioner: verifieringskoder (10 minuter), länkar för lösenordsåterställning, 2FA-autentiseringsbiljetter, Google OAuth-noncer (15 minuter) och WebSocket-sessionstoken för samarbete (2 timmar) löper ut automatiskt och rensas.",
+        "Cachar för modereringsutlåtanden: SHA-256-hashar och automatiserade modereringsutlåtanden cachas i sju (7) dagar vid godkännande och i trettio (30) dagar vid avslag för att förhindra otillbörliga upprepade försök.",
+        "Övergivna betalningsflöden och inaktuella artefakter: tillfälliga reservationer i kassan varar i tio (10) minuter; utgångna väntande placeringar efter trettio (30) minuter och annullerade eller misslyckade placeringar efter femton (15) minuter rensas regelbundet genom borttagning av tillhörande filer i Cloudflare R2, och inaktuella poster raderas permanent efter sju (7) dagar.",
+        "Permanent kontoborttagning: vid verkställande av permanent borttagning från Inställningar → Konto raderas eller anonymiseras identifierande uppgifter, preferenser, aktiva sessioner och Cloudflare R2-avataren permanent, varvid endast den minimiinformation som krävs enligt tillämplig skatte- eller bokföringslagstiftning sparas under motsvarande lagstadgade tidsfrister."
+      ],
+      "paragraphs": [
+        "SpriteBoard lagrar personuppgifter uteslutande under den period som är nödvändig för att uppfylla angivna ändamål och tillämpliga rättsliga skyldigheter:"
+      ],
+      "title": "5. Lagringsperioder och Automatiserad Rensning"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "Från Inställningar → Konto kan den Registrerade uppdatera sin profil, ändra sin e-postadress via tvåstegsverifiering, hantera sin 2FA-säkerhet och verkställa permanent radering av sitt konto. Därutöver kan den Registrerade exportera en analytisk PDF-rapport över sina publiceringar från vyn \"Mina publiceringar\".",
+        "title": "Direkt Utövande på Plattformen",
+        "tone": "info"
+      },
+      "items": [
+        "Tillgång och dataportabilitet: granska profiluppgifter, fullständig historik över transaktioner och fakturor under Inställningar → Köphistorik samt resultatstatistik för sina publiceringar.",
+        "Rättelse: uppdatera användarnamn, verifierad e-postadress, avatar, preferenser och tillåtna redigerbara metadata på synliga publiceringar.",
+        "Radering: oåterkalleligt radera sina egna publiceringar eller begära permanent kontoavslut inom ramen för lagstadgade skatterättsliga bevarandekrav.",
+        "Invändning, begränsning och mänsklig granskning: invända mot behandling som grundar sig på berättigat intresse eller begära mänsklig administrativ omprövning av automatiserade modereringsbeslut.",
+        "Klagomål till tillsynsmyndighet: Registrerade bosatta inom Europeiska ekonomiska samarbetsområdet eller i jurisdiktioner med en dataskyddsmyndighet behåller alltid rätten att inge klagomål till behörig myndighet."
+      ],
+      "paragraphs": [
+        "I enlighet med internationella regelverk såsom GDPR (Europeiska unionen), LFPDPPP (Mexiko), LGPD (Brasilien) och motsvarande lagstiftning får den Registrerade utöva följande rättigheter:"
+      ],
+      "title": "6. Den Registrerades Rättigheter avseende Personuppgifter"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Till följd av den distribuerade infrastrukturen hos teknikleverantörer såsom Stripe, Google och Cloudflare kan vissa tekniska eller transaktionella uppgifter behandlas utanför den Registrerades bosättningsland med stöd av standardavtalsklausuler, tekniska isoleringsåtgärder och TLS/SSL-kryptering under överföring.",
+        "SpriteBoard riktar sig inte till minderåriga som saknar rättslig behörighet att ingå avtal enligt lagstiftningen i sin jurisdiktion och samlar inte medvetet in personuppgifter från minderåriga utan giltigt samtycke från deras vårdnadshavare eller ställföreträdare."
+      ],
+      "title": "7. Internationella Överföringar och Skydd av Minderåriga"
+    }
+  ],
+  "subtitle": "Institutionell redogörelse som beskriver de kategorier av personuppgifter som behandlas på SpriteBoard, auktoriserade tekniska biträden, lagringsfrister samt utövandet av den Registrerades rättigheter.",
+  "summary": "SpriteBoard behandlar uteslutande de uppgifter som krävs för att administrera konton, validera och lagra sanerade filer i Cloudflare R2, driva realtidssessioner, moderera olagligt innehåll och behandla betalningar via Stripe, utan att sälja uppgifter eller använda reklamspårare.",
+  "title": "Integritets- och Dataskyddspolicy",
+  "version": "v3.0 · Gällande"
+}

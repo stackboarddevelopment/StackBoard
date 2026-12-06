@@ -1,0 +1,117 @@
+{
+  "badge": "Ödemeler ve İtirazlar",
+  "effectiveDate": "5 Aralık 2026",
+  "lastUpdated": "5 Aralık 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Genel kural olarak, ödeme onaylandıktan ve tuval üzerindeki dijital koordinat veya alan tahsisi gerçekleştirildikten ya da SpriteBoard Pro aboneliği veya geçiş kartı aktifleştirildikten sonra tam veya kısmi iade YAPILMAZ.",
+        "title": "Genel İade Yapılmaması Kuralı",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "İşbu İade, İptal ve Ters İbraz Politikası; ücretli dijital tuvaller üzerindeki tek seferlik alan edinimlerini (hem özel grafik yerleşimlerini hem de koordinata bağlı metinsel yayınları kapsayacak şekilde) ve Stripe aracılığıyla Amerikan doları (USD) cinsinden işlenen yinelenen SpriteBoard Pro aboneliklerini ve geçici geçiş kartlarını düzenler.",
+        "Etkileşimli bir tuval içinde koordinatların anında tahsis edilmesi ve Pro özelliklerinin anında aktifleştirilmesi maddi olmayan dijital içerik ve derhal ifa edilen hizmet niteliği taşıdığından, burada açıkça belirtilen otomatik teknik senaryolar ve emredici yasal istisnalar dışında onaylanan her işlem nihai ve iade edilemez niteliktedir."
+      ],
+      "title": "1. Nihai ve İade Edilemez Dijital İşlemlerin Genel Kuralı"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Yinelenen SpriteBoard Pro abonelikleri: Hesap Sahibi otomatik yenilemeyi Ayarlar → Faturalandırma üzerinden istediği zaman iptal edebilir. İptal işlemi gelecekteki periyodik tahsilatları durdurur ancak halihazırda faturalandırılmış aylık veya yıllık dönemin kalan günleri için iade ya da orantılı kredi doğurmaz; Pro erişimi ödenmiş döngünün sona ermesine kadar aktif kalır.",
+        "Tek seferlik geçici geçiş kartları (1, 6 veya 12 ay): otomatik yenileme içermez ve aktifleştirildikten sonra iade edilemez.",
+        "Yayınların gönüllü silinmesi: bir yayının \"Yayınlarım\" bölümünden manuel olarak silinmesi işgal edilen koordinatları geri alınamaz şekilde serbest bırakır ve ilgili dosyaları uygun olduğu ölçüde Cloudflare R2 üzerinden kaldırır; herhangi bir iade veya kredi hakkı doğurmaz.",
+        "Moderasyon nedeniyle gizleme veya kaldırma: Hizmet Şartları ve Koşullarını ihlal eden (yasaklı içerik, dolandırıcılık, oltalama veya fikri mülkiyet ihlali nedeniyle) bir grafik varlığın, metnin, atfın, başlığın veya bağlantının genel görünürlüğünün kısıtlanması ya da kalıcı olarak kaldırılması iade hakkı tanımaz."
+      ],
+      "paragraphs": [
+        "Gelecekteki yenilemelerin iptal edilmesi ile tahsil edilmiş ücretlerin iade edilmesi arasında net bir ayrım yapılmalıdır:"
+      ],
+      "title": "2. Yenileme İptalleri, Gönüllü Silme ve Moderasyon"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Eş zamanlı koordinat çakışması (PIXEL_OVERLAP_REFUNDED): ödeme niyetinin oluşturulması ile fiili onay arasında başka bir Kullanıcının aynı koordinatlardan herhangi birini geçerli şekilde talep etmesi halinde sunucu işlemi geri alır ve Stripe üzerinden otomatik olarak tam iade düzenler.",
+        "Ödeme sırasında tuvalin kapatılması veya devre dışı bırakılması (CANVAS_CLOSED_REFUNDED): ödeme onaylanmadan önce bir tuvalin idari olarak kapatılması veya devre dışı bırakılması halinde Platform tutarın tam iadesini otomatik olarak gerçekleştirir.",
+        "Çift tahsilat veya doğrulanabilir teknik hata: teslim edilen dijital bir karşılık olmaksızın sistem veya ağ geçidi arızasından kaynaklanan istem dışı mükerrer tahsilatın doğrulanması halinde fazla tahsil edilen tutar iade edilir."
+      ],
+      "paragraphs": [
+        "SpriteBoard, sistemin sözleşmeye konu alanın tahsis edilmesini engellediği belirli teknik senaryolarda otomatik tam iadeler gerçekleştirir:",
+        "Stripe üzerinde bir iade düzenlendikten sonra kredi, ödeme yöntemini düzenleyen finans kuruluşunun takas sürelerine bağlı olarak genellikle beş (5) ila on (10) iş günü tahmini süre içinde orijinal ödeme yönteminin hesap özetinde görünür."
+      ],
+      "title": "3. Teknik Aksaklıklar İçin Otomatik İadeler"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "İşbu politikadaki hiçbir hüküm, Kullanıcının tüketici sıfatıyla hareket ettiği durumlarda ikamet ettiği ülkenin tüketici koruma yasaları tarafından kendisine emredici olarak tanınan feragat edilemez yasal hakları kısıtlamaz veya hariç tutmaz.",
+        "title": "Emredici Mevzuatın Önceliği",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Genel iade istisnaları hukukun izin verdiği en geniş ölçüde uygulanır; bununla birlikte belirli yargı yetki alanları cayma, vazgeçme süresi veya uygunsuzluk nedeniyle yasal garanti bakımından emredici yasal haklar öngörür:"
+      ],
+      "table": {
+        "headers": [
+          "Yargı yetki alanı",
+          "Geçerli hukuki çerçeve",
+          "Özel kural ve kapsam"
+        ],
+        "rows": [
+          [
+            "Avrupa Birliği ve Avrupa Ekonomik Alanı (AEA)",
+            "2011/83/AB sayılı Direktif (Madde 9 ve 16(m)) ve (AB) 2019/770 sayılı Direktif",
+            "Tüketiciler mesafeli sözleşmelerde genel olarak 14 takvim günlük cayma hakkına sahiptir. Ancak 2011/83/AB sayılı Direktifin 16(m) Maddesi uyarınca, önceden açık onay ve hakkın kaybının kabulü ile ifaya başlanmış olması halinde (koordinatların tahsis edilmesi veya dijital avantajların aktifleştirilmesi durumunda olduğu gibi) maddi bir ortamda sunulmayan dijital içeriğin tedarikinde söz konusu cayma hakkı UYGULANMAZ. Dijital hizmette giderilmemiş teknik uygunsuzluk bulunması hallerinde telafi veya iade uygulanır (2019/770 sayılı Direktif)."
+          ],
+          [
+            "Birleşik Krallık",
+            "Consumer Contracts Regulations 2013 (Düzenleme 29 ve 37) ve Consumer Rights Act 2015",
+            "Düzenleme 37 uyarınca açık onay ve feragat ile anında dijital teslimat başlamış olmadıkça 14 günlük yasal iptal süresi uygulanır. Dijital içeriğin kusurlu veya sözleşmeye aykırı olması durumunda yasal haklara tam olarak riayet edilir."
+          ],
+          [
+            "Brezilya",
+            "Código de Defesa do Consumidor (8.078/1990 sayılı Kanun, Madde 49)",
+            "Fiziksel ticari işyerleri dışında sözleşme akdeden tüketiciler, sözleşmenin kurulmasını veya dijital hizmetin alınmasını takip eden yedi (7) takvim günü içinde Brezilya hukuku uyarınca iptal ve tam iade talep etme hakkı veren feragat edilemez bir cayma hakkına sahiptir."
+          ],
+          [
+            "Avustralya, Yeni Zelanda, Quebec ve diğer yargı yetki alanları",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act ve eşdeğer yerel yasalar",
+            "Gerekli özen ve amaca uygunluğa ilişkin hariç tutulamaz yasal garantiler tanınır; SpriteBoard'e atfedilebilecek büyük bir hizmet aksaklığı durumunda tüketici Kullanıcı ilgili yasal telafi hakkına sahip olacaktır."
+          ]
+        ]
+      },
+      "title": "4. Yargı Yetki Alanına Göre Emredici Yasal İstisnalar"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Açık bir itiraz sırasında (charge.dispute.created): etkilenen yayın derhal genel görünümden gizlenir ve itiraza konu tahsilata bağlı SpriteBoard Pro avantajları önleyici olarak askıya alınır.",
+        "Olumsuz sonuçlanma (itirazın kaybedilmesi): düzenleyici kuruluşun Platform aleyhine ters ibrazı onaylaması halinde talep edilen koordinatlar kalıcı olarak iptal edilir, Cloudflare R2 üzerindeki ilişkili dosyalar uygun olduğu ölçüde silinir ve SpriteBoard itiraz kötüye kullanımı nedeniyle hesabı kalıcı olarak askıya alabilir.",
+        "Olumlu sonuçlanma (itirazın kazanılması): itirazın SpriteBoard lehine sonuçlanması ve yayının idari moderasyon yoluyla gizlenmemiş olması halinde görünürlüğü geri yüklenir."
+      ],
+      "paragraphs": [
+        "Kullanıcının bir banka ters ibrazı (chargeback) veya itirazı başlatmadan önce Ayarlar → Satın alma geçmişi altından işlemini incelemesi ya da tanınmayan herhangi bir tahsilat veya teknik sorun hakkında öncelikle destek kanallarıyla iletişime geçmesi önemle tavsiye olunur.",
+        "Stripe webhook bildirimlerinin otomatik yürütülmesi kapsamında bir banka itirazının açılması aşağıdaki önlemleri tetikler:"
+      ],
+      "title": "5. Ters İbrazlar (Chargebacks) ve Banka İtirazları"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Kayıtlı SpriteBoard hesabıyla ilişkili e-posta adresi.",
+        "Ayarlar → Satın alma geçmişi altında yer alan dahili fatura numarası (INV-YYYY-NNNNNN formatında) veya Stripe PaymentIntent tanımlayıcısı.",
+        "USD cinsinden kesin işlem tarihi ve tutarı.",
+        "İkamet edilen ülke ve talebin ayrıntılı gerekçesi (otomatik olarak iade edilmemiş teknik aksaklık veya Hesap Sahibinin yargı yetki alanındaki emredici bir yasal hakkın kullanımı)."
+      ],
+      "paragraphs": [
+        "Hesap Sahibi, durumunun emredici bir yasal istisna veya çözümlenmemiş bir teknik aksaklık kapsamına girdiğini değerlendirdiğinde aşağıdaki unsurları sunarak resmi bir talepte bulunacaktır:"
+      ],
+      "title": "6. Yasal İstisna veya Teknik Aksaklık Kapsamında Resmi Talep Prosedürü"
+    }
+  ],
+  "subtitle": "Nihai dijital satışları, periyodik yenilemelerin iptalini, otomatik teknik iadeleri, yargı yetki alanına göre emredici yasal istisnaları ve ters ibraz yönetimini düzenleyen çerçeve.",
+  "summary": "Tuval alanı edinimleri ile SpriteBoard Pro abonelikleri ve geçiş kartları; otomatik teknik iadeler ve feragat edilemez yasal tüketici hakları hariç olmak üzere dijital ifa üzerine nihai ve iade edilemez niteliktedir.",
+  "title": "İade, İptal ve Ters İbraz Politikası",
+  "version": "v3.0 · Yürürlükte"
+}

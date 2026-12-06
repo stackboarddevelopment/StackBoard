@@ -1,0 +1,173 @@
+{
+  "badge": "Sözleşme Çerçevesi",
+  "effectiveDate": "5 Aralık 2026",
+  "lastUpdated": "5 Aralık 2026",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "İşbu Hizmet Şartları ve Koşulları (bundan böyle \"Şartlar\" olarak anılacaktır), SpriteBoard web platformu (bundan böyle \"Platform\" olarak anılacaktır) kapsamındaki erişimi, kaydı, gezinmeyi, etkileşimli katılımı, içerik yayınlamayı ve dijital özelliklerin edinilmesini düzenler.",
+        "SpriteBoard; Kullanıcılara her tuvalin yapılandırmasına göre özel grafiklerin yayınlanması, koordinata bağlı metinsel yayınların gönderilmesi veya açık gerçek zamanlı piksel iş birliği için tasarlanmış farklı ücretsiz ve ücretli modlar halinde yapılandırılmış etkileşimli dijital alanlar sunar. Bu alanlar topluluk etkileşim araçları (tepkiler, oylamalar ve içerik bildirimleri gibi) ve SpriteBoard Pro üyeliği veya geçici geçiş kartları aracılığıyla gelişmiş özelliklere isteğe bağlı erişim ile tamamlanır.",
+        "Platforma kesintisiz erişim sağlanması veya Platformun kullanılması; işbu Şartların yanı sıra yürürlükteki Gizlilik Politikası, Çerez Politikası, Güvenlik Politikası ve İade Politikasının okunduğu, anlaşıldığı ve tamamen kabul edildiği anlamına gelir. SpriteBoard; hizmetin istikrarını, güvenliğini veya operasyonel gelişimini korumak için gerekli olduğunda tuval modlarını, özellikleri veya teknik parametreleri ekleme, değiştirme, askıya alma veya sonlandırma yetkisini saklı tutar."
+      ],
+      "title": "1. Amaç, Kapsam ve Kabul"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Hukuki ehliyet: yalnızca kendi yargı yetki alanındaki geçerli mevzuat uyarınca reşit olan gerçek kişiler ile tüzel kişilerin usulüne uygun şekilde yetkilendirilmiş temsilcileri hesap oluşturabilir, kimlik doğrulaması gerektiren alanlara katılabilir veya ödeme gerçekleştirebilir.",
+        "Erişim ve kimlik doğrulama yöntemleri: kayıt ve oturum açma işlemleri doğrulanmış e-posta adresi ve parola ile veya Google OAuth 2.0 aracılığıyla federe kimlik doğrulamasıyla gerçekleştirilir; TOTP kodlarına (RFC 6238) ve tek kullanımlık yedek kurtarma kodlarına dayalı isteğe bağlı iki faktörlü kimlik doğrulama (2FA) desteği sunulur.",
+        "Çoklu hesap oturumu ve kuralları aşma yasağı: tarayıcı, aralarında geçiş yapmak üzere aynı anda en fazla üç (3) aktif hesabın bağlı tutulmasını destekler; ancak kotaları, yenilenme zamanlayıcılarını, geçici bekleme sürelerini, moderasyon kısıtlamalarını, oylama bütünlüğünü veya yürürlükteki askıya alma işlemlerini aşmak amacıyla birden fazla hesap oluşturmak ya da kullanmak kesinlikle yasaktır.",
+        "Kimlik bilgilerinin muhafazası: Hesap Sahibi; parolasının, 2FA kimlik doğrulama cihazlarının ve kurtarma kodlarının özenle muhafaza edilmesinden ve oturumundan gerçekleştirilen tüm faaliyetlerden münhasıran sorumludur.",
+        "Askıya alma veya sonlandırma: SpriteBoard; işbu Şartların ihlali, teknik kötüye kullanım, dolandırıcılık, kötü niyetli banka itirazları veya hukuki ya da güvenlik riskleri durumunda hesapları kısıtlayabilir, askıya alabilir veya sonlandırabilir."
+      ],
+      "paragraphs": [
+        "İçerik yayınlamak, kimlik doğrulaması gerektiren etkileşimli alanlara katılmak, oy kullanmak, ücretli alanlar edinmek veya SpriteBoard Pro planlarına abone olmak için Platformda aktif ve doğrulanmış bir hesap bulundurmak zorunludur."
+      ],
+      "title": "2. Kayıt, Kullanıcı Hesapları ve Erişim Güvenliği"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "Ücretli modlarda ödeme (checkout) süreci sırasında oluşturulan geçici rezervasyon on (10) dakika boyunca geçerliliğini korur; ödemenin bu süre içinde onaylanmaması veya başka bir katılımcının seçilen koordinatlardan herhangi birini daha önce onaylaması halinde işlem iptal edilir veya tahsilat halihazırda işlenmişse otomatik olarak iade edilir. Öte yandan, açık gerçek zamanlı iş birliği alanlarındaki senkronizasyon; bireysel piksel müdahalelerinin kalıcılığını veya değişmezliğini garanti etmeksizin makul en iyi çaba (best-effort) teknik esasına göre işler.",
+        "title": "Eş Zamanlı Kullanılabilirlik ve Hizmetin Dijital Niteliği",
+        "tone": "info"
+      },
+      "items": [
+        "Özel grafik alanları (ücretli mod): bir tuvalin PNG veya SVG formatında (dosya boyutu en fazla 5 MB ve yerleşim başına en fazla 100.000 işgal edilen piksel) isteğe bağlı bir başlık veya slogan ve geçerli bir HTTP/HTTPS hedef URL'si eşliğinde grafik varlıklarının yayınlanmasına olanak tanıdığı durumlarda ücret, söz konusu tuval için yapılandırılan piksel başına tarifeye göre hesaplanır, Stripe'ın $0.50 USD tutarındaki işlenebilir asgari tahsilatına tabi olur ve alan münhasıran ödemenin succeeded durumunda onaylanması üzerine tahsis edilir.",
+        "Koordinata bağlı metinsel yayınlar (ücretli mod): bir tuvalin bir metin veya mesajla (standart hesaplarda en fazla 500 karakter ve SpriteBoard Pro ile en fazla 2.500 karakter) ve isteğe bağlı meta verilerle (yazar adı veya takma adı, anonimlik tercihi veya ülke ya da bölge göstergesi) ilişkilendirilmiş bireysel koordinatların edinilmesine olanak tanıdığı durumlarda geçerli ücret ilgili tuvalde tanımlanan tutar olur (Stripe'ın $0.50 USD tutarındaki işlenebilir asgari tahsilatına tabi olarak) ve gönderilen içerik otomatik moderasyona, topluluk tepkilerine veya oylamalarına ve bildirim mekanizmalarına tabi tutulur.",
+        "Açık gerçek zamanlı iş birliği alanları (ücretsiz / canlı mod): bir tuvalin HMAC-SHA256 ile imzalanmış kısa ömürlü belirteçler (2 saat geçerlilik) kullanan kimliği doğrulanmış bir WebSocket bağlantısı aracılığıyla canlı iş birliği katılımına izin verdiği durumlarda, Kullanıcının katılımı yapılandırılmış renk paleti (2 ila 32 renk), hesap başına kotalar ve sunucu tarafından uygulanan yenilenme aralıkları ile düzenlenir (standart hesaplar: her 45 saniyede 1 yükleme yenilenmek üzere parti başına en fazla 5 piksel; SpriteBoard Pro: her 15 saniyede 1 yükleme yenilenmek üzere parti başına en fazla 15 piksel). Bu alanlardaki katkılar münhasır değildir, mülkiyet veya kalıcılık garantisi sağlamaz ve diğer katılımcılar veya yöneticiler tarafından herhangi bir zamanda üzerine yazılabilir, değiştirilebilir veya temizlenebilir.",
+        "Tuval yönetişimi ve yaşam döngüsü: Platform yönetimi herhangi bir tuvali yeni katkılar veya edinimler bakımından istediği zaman kapatabilir, dondurabilir, sıfırlayabilir, arşivleyebilir veya devre dışı bırakabilir. Kapatılan tuvaller yeni yerleşim veya düzenleme kabul etmez; mevcut geçerli ücretli yerleşimler ise moderasyon, teknik bakım veya yasal uyumluluk hükümleri saklı kalmak kaydıyla tuval aktif kaldığı sürece görüntülenmeye devam eder.",
+        "Gönüllü silme: \"Yayınlarım\" bölümünden yönetimi destekleyen modlarda Kullanıcı kendi ücretli yayınlarını silebilir; bu işlem geri alınamaz, işgal edilen koordinatları derhal serbest bırakır, ilgili dosyaları uygun olduğu ölçüde Cloudflare R2 üzerinden siler ve iade ya da kredi hakkı doğurmaz."
+      ],
+      "paragraphs": [
+        "SpriteBoard; etkileşimde bulunmadan veya bir ödemeyi onaylamadan önce her tuval arayüzünde Kullanıcıya gösterilen parametrelere uygun olarak farklı teknik kurallara, erişim modellerine, kalıcılık özelliklerine ve katılım mekaniklerine sahip etkileşimli dijital alanlar barındırır."
+      ],
+      "title": "3. Etkileşimli Tuval Modları, Yayınlar ve Katılım"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Yinelenen planlar: aylık $9.99 USD tutarında aylık abonelik veya yıllık tek seferlik $95.88 USD tahsilatla faturalandırılan, aylık $7.99 USD'ye eşdeğer yıllık abonelik.",
+        "Tek seferlik geçici geçiş kartları: 1 ay ($9.99 USD), 6 ay ($49.99 USD) veya 12 ay ($89.99 USD) için otomatik yenilemesiz sabit süreli erişim.",
+        "Dahil edilen Platform özellikleri: PDF formatında analitik rapor dışa aktarımlarıyla birlikte gelişmiş gerçek zamanlı metriklere (üzerine gelme gösterimleri, tıklamalar ve yönlendirmeler) erişim; görünür yayınlarda izin verilen meta verilerin yayın sonrası düzenlenmesi (başlık, hedef URL, mesaj veya atıf); koordinata bağlı metinsel yayınlar için genişletilmiş kapasite (standart hesaplardaki 500 karaktere karşılık en fazla 2.500 karakter); ve canlı iş birliği alanlarında hızlandırılmış yenilenme ile genişletilmiş parti kapasitesi (standart hesaplardaki her 45 saniyede 5 piksele karşılık her 15 saniyede en fazla 15 piksel).",
+        "Süreklilik, iptal ve düzenlemeler: Pro avantajları münhasıran üyeliğin geçerlilik süresi boyunca aktif kalır. Yinelenen abonelikler ödenmiş dönemin sonuna kadar erişim korunarak Ayarlar → Faturalandırma üzerinden istenildiği zaman iptal edilebilir ve SpriteBoard makul bir ön bildirimle gelecekteki fiyatlandırmaları veya özellikleri düzenleyebilir."
+      ],
+      "paragraphs": [
+        "SpriteBoard Pro, Stripe aracılığıyla Amerikan doları (USD) cinsinden işlenen isteğe bağlı ücretli bir üyelik niteliğindedir."
+      ],
+      "table": {
+        "headers": [
+          "SpriteBoard Pro Planı",
+          "Faturalandırma Türü",
+          "Tutar (USD)",
+          "Yenileme"
+        ],
+        "rows": [
+          [
+            "Pro Aylık",
+            "Yinelenen abonelik",
+            "$9.99 / ay",
+            "Her ay otomatik"
+          ],
+          [
+            "Pro Yıllık",
+            "Yinelenen abonelik",
+            "$95.88 / yıl ($7.99/ay)",
+            "Her yıl otomatik"
+          ],
+          [
+            "1 Aylık Geçiş Kartı",
+            "Tek seferlik ödeme",
+            "$9.99",
+            "Otomatik yenileme yok"
+          ],
+          [
+            "6 Aylık Geçiş Kartı",
+            "Tek seferlik ödeme",
+            "$49.99",
+            "Otomatik yenileme yok"
+          ],
+          [
+            "12 Aylık Geçiş Kartı",
+            "Tek seferlik ödeme",
+            "$89.99",
+            "Otomatik yenileme yok"
+          ]
+        ]
+      },
+      "title": "4. SpriteBoard Pro Aboneliği ve Geçiş Kartları"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Kesinlikle yasaklanan içerik: grafikler, piksel müdahaleleri, metinler, başlıklar, atıflar veya bağlantılar yoluyla cinsel açıdan müstehcen veya pornografik materyal, çocuk cinsel istismarı veya sömürüsü materyali (CSAM), nefret söylemi, taciz, kişisel veri ifşası (doxxing), şiddet veya aşırılıkçı sembollerin teşviki, yasa dışı uyuşturucu veya kendine zarar verme teşviki, dolandırıcılık, oltalama (phishing) bağlantıları, kötü amaçlı yazılım, gömülü betikler, kimliğe bürünme ya da üçüncü kişilerin ticari markalarının, telif haklarının veya gizlilik haklarının ihlalini içeren materyallerin yayınlanması, yüklenmesi veya iletilmesi kesinlikle yasaktır.",
+        "Otomasyon ve teknik kötüye kullanım yasağı: kotaları, yenilenme zamanlayıcılarını, hız sınırlarını (rate limits), Cloudflare Turnstile doğrulamalarını veya güvenlik kontrollerini aşmayı amaçlayan botların, betiklerin, makroların, otomatik piksel yerleştirme istemcilerinin, toplu veri çekme (scraping) yöntemlerinin, WebSocket bağlantı taşmalarının, hizmet reddi saldırılarının veya tersine mühendisliğin kullanılması yasaktır.",
+        "Topluluk bütünlüğü: oylamaları veya tepkileri manipüle etmek, kötü niyetli ya da gerçeğe aykırı bildirimler göndermek, gerçek kişileri veya markaları taklit etmek ya da alanları bozmak veya yasaklı içerik sergilemek amacıyla koordineli vandalizm örgütlemek yasaktır.",
+        "Sınırların veya yaptırımların aşılması: bekleme sürelerini, kotaları, trafik eşiklerini veya yürürlükteki idari askıya almaları aşmak amacıyla birden fazla hesap, vekil sunucu (proxy) veya teknik tanımlayıcı oluşturmak ya da döndürmek yasaktır."
+      ],
+      "paragraphs": [
+        "Teknik istikrarı, operasyonel adaleti ve topluluk ile ziyaretçilerin hukuki güvenliğini korumak amacıyla Kullanıcı, Platformu hukuka uygun, özenli ve iyi niyetle kullanacaktır."
+      ],
+      "title": "5. Davranış Kuralları, Teknik Bütünlük ve Yasaklanan Kullanım"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "Kullanıcı; yayınladığı veya ilettiği grafik varlıklar, pikseller, metinler, atıflar ve harici bağlantılar konusunda tam ve münhasır hukuki sorumluluk üstlenir. SpriteBoard, ihlal niteliğindeki herhangi bir içeriği iade yükümlülüğü olmaksızın gizleyebilir, temizleyebilir veya kalıcı olarak silebilir ya da yetkili makamların kararlarına uyabilir.",
+        "title": "Moderasyon Yetkisi ve İhlallerde İade Yapılmaması",
+        "tone": "warning"
+      },
+      "items": [
+        "Yükleme öncesi sterilizasyon (sanitization) ve Cloudflare R2 üzerinde yalıtım: gönderilen her grafik dosyası, Cloudflare R2 üzerinde depolanmadan önce sıkı ikili imza doğrulamasına (magic bytes) ve çalıştırılabilir yüklere veya kötü amaçlı betiklere karşı sterilizasyona tabi tutulur.",
+        "Otomatik inceleme: görseller, rasterleştirilmiş grafikler, metinler, mesajlar, başlıklar, yazar adları ve hedef URL'ler hem ilk yayınlama sırasında hem de sonraki düzenlemelerde yerel engelleme listeleri ve otomatik yapay zeka modelleri (Google Gemini dahil) aracılığıyla değerlendirilir.",
+        "Topluluk bildirimleri ve idari tedbirler: katılımcılar ihlal ettiği iddia edilen içerikleri bildirebilir; yönetim ekibi yayınları genel görünümden gizleyebilir (uygun olduğu hallerde teknik koordinat rezervasyonunu koruyarak), iş birliği alanlarındaki pikselleri veya bölgeleri temizleyebilir ya da geri alabilir, içeriği kalıcı olarak silebilir veya hesapları askıya alabilir ve uygun olduğu durumlarda Hesap Sahibini e-posta yoluyla bilgilendirir.",
+        "Kademeli bekleme süreleri ve önleyici kısıtlamalar: otuz (30) dakikalık bir zaman penceresi içinde tekrarlanan moderasyon retleri (üç retten itibaren) veya biriken terk edilmiş ödeme rezervasyonları (dört denemeden itibaren), aşırı istek oranları ya da otomasyon göstergeleri durumunda Platform; 15 ila 60 dakikalık kademeli geçici engellemeler, hız sınırlaması, gerçek zamanlı oturumların kesilmesi veya kalıcı hesap kısıtlaması uygular."
+      ],
+      "paragraphs": [
+        "SpriteBoard, yayınlanan içerikler ve Platformda gerçekleştirilen işlemler üzerinde kesintisiz teknik, otomatik ve idari kontroller uygular:"
+      ],
+      "title": "6. Teknik Doğrulama, Otomatik ve İdari Moderasyon"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Platform mülkiyeti: SpriteBoard tarafından sağlanan kaynak kodu, gerçek zamanlı motorlar, arayüzler, tasarım sistemi, ticari markalar, logolar ve temel varlıklar münhasıran sahibine veya lisans verenlerine aittir.",
+        "Kullanıcı içeriği garantisi ve lisansı: Kullanıcı; yayınladığı grafik varlıkların, metinlerin ve katkıların meşru sahibi veya lisans sahibi olduğunu beyan ve taahhüt eder ve SpriteBoard'e, içerik yayınlı veya arşivlenmiş kaldığı sürece barındırma, işleme, rasterleştirme, önbelleğe alma, sergileme, gerçek zamanlı yayınlama, önizleme oluşturma, tuval yakalamalarına veya dışa aktarımlarına dahil etme ve Platformu operasyonel ya da tanıtım amaçlarıyla sergileme konusunda dünya çapında, münhasır olmayan, telifsiz ve alt lisanslanabilir bir lisans tanır.",
+        "Ortak tuvaller üzerinde mülkiyet bulunmaması: koordinat edinimi veya tuvallere katılım, temel alınan tuval, ortaya çıkan ortak eser, yazılım veya üçüncü kişi içeriği üzerinde mülkiyet hakkı vermeksizin yalnızca işbu Şartlar uyarınca sınırlı bir dijital sergileme veya müdahale hakkı sağlar.",
+        "Harici bağlantılar: Kullanıcılar tarafından yerleştirilen URL'ler münhasıran sahibinin ve bunlara erişmeyi tercih eden ziyaretçinin sorumluluğunda yönlendirme yapar; SpriteBoard üçüncü kişi web sitelerini onaylamaz, denetlemez veya bunlar için sorumluluk üstlenmez."
+      ],
+      "paragraphs": [
+        "Her bir taraf, kendisine meşru şekilde ait olan fikri ve sınai mülkiyet haklarını eksiksiz olarak muhafaza eder."
+      ],
+      "title": "7. Fikri Mülkiyet, Kullanım Lisansı ve Harici Bağlantılar"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Tüm parasal tahsilatlar Stripe aracılığıyla Amerikan doları (USD) cinsinden işlenir. Etkinleştirilen herhangi bir moddaki ücretli alan edinimleri ile SpriteBoard Pro abonelikleri veya geçiş kartları tamamen yürürlükteki İade, İptal ve Ters İbraz Politikasına tabidir.",
+        "Onaylanmış bir ödeme üzerinde ters ibraz (chargeback) veya banka itirazı başlatılması, ilgili yayınlanmış içeriğin derhal önleyici olarak gizlenmesine ve bağlantılı Pro avantajlarının askıya alınmasına yol açar; itirazın Platform aleyhine sonuçlanması halinde tahsis edilen koordinatlar veya yerleşimler kalıcı olarak iptal edilir, Cloudflare R2 üzerindeki ilişkili dosyalar silinir ve SpriteBoard itiraz kötüye kullanımı nedeniyle hesabı kalıcı olarak askıya alabilir.",
+        "Kullanıcı; kartı veya ödeme yöntemini düzenleyen finans kuruluşu tarafından uygulanan tüm geçerli vergileri, banka komisyonlarını veya döviz çevrim ücretlerini üstlenir."
+      ],
+      "title": "8. Ödemeler, Faturalandırma, İadeler ve Banka İtirazları"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Hizmet kullanılabilirliği: Platform \"olduğu gibi\" ve \"mevcut olduğu ölçüde\" sunulur; azami operasyonel süreklilik hedeflenmekle birlikte SpriteBoard kesintisiz veya hatasız çalışmayı garanti etmez ve bakım pencereleri, güncellemeler, trafik artışları ya da üçüncü taraf bulut, ağ veya ödeme işleme sağlayıcılarına atfedilebilecek kesintiler meydana gelebilir.",
+        "Sorumluluğun sınırlandırılması: yürürlükteki hukukun izin verdiği azami ölçüde SpriteBoard; dolaylı veya netice kabilinden doğan zararlardan, kâr kaybından, trafik veya veri kaybından, açık iş birliği alanlarında üçüncü kişilerce piksellerin üzerine yazılmasından ya da diğer Kullanıcılar tarafından yayınlanan içeriklerden veya harici sitelerden kaynaklanan zararlardan sorumlu olmayacaktır; her halükarda SpriteBoard'in azami toplam sorumluluğu, talebe yol açan olaydan önceki on iki (12) ay boyunca Kullanıcı tarafından SpriteBoard'e fiilen ödenen toplam tutar ile sınırlı olacaktır.",
+        "Tazminat: Kullanıcı; yayınladığı içerikten, üçüncü kişi haklarının ihlalinden veya işbu Şartların ihlalinden kaynaklanan üçüncü kişi taleplerine, zararlara, idari cezalara veya hukuki masraflara karşı SpriteBoard'i tazmin etmeyi ve beri kılmayı kabul eder.",
+        "Değişiklikler: SpriteBoard, güncellenmiş sürümü güncelleme tarihiyle birlikte bu sayfada yayınlayarak işbu Şartları güncelleyebilir; söz konusu yayınlamayı takiben devam eden kullanım değişikliklerin kabulü anlamına gelecektir.",
+        "Bölünebilirlik ve geçerli dil: herhangi bir hükmün geçersiz veya uygulanamaz ilan edilmesi halinde işbu Şartların geri kalanı tam olarak yürürlükte kalmaya devam eder; çeviriler Kullanıcıya kolaylık sağlamak amacıyla sunulmakta olup yorum uyuşmazlığı durumunda emredici yürürlükteki hukukun izin verdiği ölçüde İspanyolca sürüm esas alınacaktır."
+      ],
+      "paragraphs": [
+        "İşbu Şartlardaki hiçbir hüküm, Kullanıcının yargı yetki alanındaki emredici mevzuat uyarınca tüketici sıfatıyla kendisine tanınan feragat edilemez yasal hakları hariç tutmaz veya sınırlamaz."
+      ],
+      "title": "9. Kullanılabilirlik, Tazminat, Sorumluluğun Sınırlandırılması ve Değişiklikler"
+    }
+  ],
+  "subtitle": "SpriteBoard'e erişimi, üç etkileşimli tuval moduna katılımı, dijital edinimleri, SpriteBoard Pro üyeliğini ve Platformun teknik korunmasını düzenleyen genel sözleşme koşulları.",
+  "summary": "Kullanıcı; SpriteBoard'e kaydolarak, etkileşimli tuvallere katılarak, içerik yayınlayarak veya ödeme gerçekleştirerek burada belirtilen teknik koşulları, adil kullanım kurallarını, otomatik ve idari moderasyon kontrollerini, Stripe aracılığıyla ödeme işlenmesini ve fikri mülkiyet hükümlerini kabul eder.",
+  "title": "Hizmet Şartları ve Koşulları",
+  "version": "v3.0 · Yürürlükte"
+}

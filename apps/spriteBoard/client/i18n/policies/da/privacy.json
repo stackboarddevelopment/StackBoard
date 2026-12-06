@@ -1,0 +1,128 @@
+{
+  "badge": "Databeskyttelse",
+  "effectiveDate": "5. december 2026",
+  "lastUpdated": "5. december 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "Denne Privatlivspolitik beskriver på gennemsigtig vis, hvordan SpriteBoard indsamler, anvender, opbevarer og beskytter personoplysninger, der behandles, når Brugeren tilgår webapplikationen, opretter en konto, deltager i samarbejdsrum i realtid, offentliggør grafikaktiver eller tekstindhold koblet til koordinater eller tegner SpriteBoard Pro.",
+        "Behandlingen af oplysninger er underlagt strenge principper om dataminimering, fortrolighed, teknisk sikkerhed gennem design (security by design) og udelukkende begrænsning til de legitime formål, der er beskrevet nærmere i dette dokument."
+      ],
+      "title": "1. Anvendelsesområde og Behandlingsprincipper"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Kontoidentifikations- og profiloplysninger: brugernavn, e-mailadresse, e-mailbekræftelsesstatus, grænsefladepræferencer (sprog, visuelt tema, høj kontrast, reduceret bevægelse og udvidede advarsler) samt avatar-URL lagret i Cloudflare R2 eller tildelt via profil.",
+        "Legitimationsoplysninger og sikkerhedskontroller: adgangskode udelukkende lagret som en kryptografisk hash genereret via bcrypt, hemmelighed til totrinsgodkendelse (2FA TOTP), hashes af engangsbackupkoder samt, når Google OAuth 2.0 anvendes, den fødererede Google-kontoidentifikator.",
+        "Fakturerings- og transaktionsoplysninger: Stripe-kundeidentifikator, abonnementsidentifikator, PaymentIntent, betalings- eller indsigelsesstatus, valuta (USD), beløb samt interne købs- eller fakturaregistre. SpriteBoard modtager eller lagrer aldrig fulde betalingskortnumre eller CVV-koder.",
+        "Publikations- og lærredsaktivitetsdata: rensede PNG/SVG-grafikfiler lagret i Cloudflare R2, erhvervede koordinater og pixels, titler eller slogans, koordinatkoblet tekst eller meddelelser, valgfrie metadata (forfatterkreditering, anonymitetspræference, lande- eller regionskode og destinations-URL), pixelbidrag i live samarbejdsrum, moderationsstatus samt aggregerede målinger af hover-visninger, klik og omdirigeringer.",
+        "Data om fællesskabsinteraktion: registreringer af afstemninger eller reaktioner afgivet på publikationer og indholdsindberetninger indsendt af autentificerede Brugere eller besøgende (herunder indberetterens kontoidentifikator eller SHA-256-hash af dennes IP-adresse, begrundelse og detaljer).",
+        "Tekniske netværks-, moderations- og revisionslogfiler: forbindelses-IP-adresse (og dens SHA-256-hash i distribuerede Redis-tællere til moderation og hastighedsbegrænsning), User-Agent-streng, HTTP-forespørgselsspor, SHA-256-hashes og afgørelser fra automatiseret moderation samt administrative revisionslogfiler for kritiske handlinger."
+      ],
+      "paragraphs": [
+        "SpriteBoard indsamler udelukkende de oplysninger, der er strengt nødvendige for at drive alle Platformens modaliteter sikkert og efterprøveligt:"
+      ],
+      "title": "2. Kategorier af Data Genstand for Behandling"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Opfyldelse af serviceaftalen: oprettelse og administration af konto, autentificering, tilknytning af flere konti i session (op til 3 aktive konti i session), behandling af køb i betalte modaliteter, aktivering af samarbejdssessioner i realtid, aktivering af SpriteBoard Pro og visning af publikationer på lærreder.",
+        "Sikkerhed, svigforebyggelse og moderation (legitim interesse): anti-bot-verifikation via Cloudflare Turnstile, binær filrensning mod malware eller ondsindede scripts, håndhævelse af WebSocket-kvoter og distribueret hastighedsbegrænsning (rate limiting), automatiseret screening af ulovligt indhold samt håndtering af bankindsigelser.",
+        "Overholdelse af juridiske og skattemæssige forpligtelser: opbevaring af transaktionskvitteringer, interne fakturaer, registreringer af refusioner eller tilbageførsler og opfyldelse af lovlige anmodninger fra kompetente myndigheder.",
+        "Nødvendig transaktionel kommunikation: levering af bekræftelseskoder, links til nulstilling af adgangskode, godkendelser af e-mailændring, købskvitteringer, meddelelser om fejlslagen Pro-fornyelse og underretninger vedrørende moderationsforanstaltninger."
+      ],
+      "paragraphs": [
+        "SpriteBoard hverken sælger eller handler med personoplysninger til tredjeparter og opbygger ikke adfærdsbaserede reklameprofiler."
+      ],
+      "title": "3. Formål og Retsgrundlag for Behandlingen"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "For at sikre driftstilgængelighed, kryptografisk sikkerhed og betalingsbehandling deler SpriteBoard udelukkende uundværlige data med følgende teknologiudbydere, der handler som databehandlere eller specialiserede betalingsgateways:"
+      ],
+      "table": {
+        "headers": [
+          "Udbyder / Tjeneste",
+          "Specifikt formål",
+          "Behandlede data"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Betalingsbehandling, abonnementer, adgangspas, refusioner og indsigelseshåndtering",
+            "E-mailadresse, brugernavn, kunde-ID, USD-beløb og ordremetadata"
+          ],
+          [
+            "Cloudflare R2",
+            "Isoleret hosting af avatarer, rensede grafikaktiver og krypterede sikkerhedskopier",
+            "Rensede billeder (PNG, JPEG, WEBP, SVG) og AES-256-GCM-krypterede sikkerhedskopier"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 og Gemini API)",
+            "Valgfri fødereret login og automatiseret moderation af grafik, tekst og metadata",
+            "Grundlæggende autoriseret OAuth-profil; rasteriseret billede, tekst, titel, forfatternavn og URL til moderation"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Anti-bot-beskyttelse på formularer til autentificering, registrering og sikkerhed",
+            "Udfordringstoken og tekniske browsersignaler"
+          ],
+          [
+            "Transaktionel SMTP-tjeneste",
+            "Levering af sikkerhedskoder, betalingskvitteringer og kontomeddelelser",
+            "E-mailadresse, brugernavn og indhold af transaktionel meddelelse"
+          ]
+        ]
+      },
+      "title": "4. Modtagere og Databehandlere"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Flygtige tokens og sessioner: bekræftelseskoder (10 minutter), links til nulstilling af adgangskode, 2FA-autentificeringsbilletter, Google OAuth-noncer (15 minutter) og WebSocket-samarbejdssessionstokens (2 timer) udløber automatisk og slettes.",
+        "Caches til moderationsafgørelser: SHA-256-hashes og automatiserede moderationsafgørelser caches i syv (7) dage ved godkendelse og i tredive (30) dage ved afvisning for at forhindre misbrugende genforsøg.",
+        "Afbrudte betalinger og forældede artefakter: midlertidige betalingsreservationer varer ti (10) minutter; udløbne afventende placeringer efter tredive (30) minutter og annullerede eller fejlslagne placeringer efter femten (15) minutter ryddes periodisk ved sletning af deres tilknyttede filer i Cloudflare R2, og forældede rækker slettes permanent efter syv (7) dage.",
+        "Permanent kontosletning: ved udførelse af permanent sletning fra Indstillinger → Konto slettes eller anonymiseres identifikationsdata, præferencer, aktive sessioner og Cloudflare R2-avataren permanent, idet udelukkende de minimumsdata, der kræves i henhold til gældende skatte- eller regnskabslovgivning, opbevares i de tilsvarende lovbestemte perioder."
+      ],
+      "paragraphs": [
+        "SpriteBoard opbevarer udelukkende personoplysninger i den periode, der er nødvendig for at opfylde de angivne formål og gældende retlige forpligtelser:"
+      ],
+      "title": "5. Opbevaringsperioder og Automatisk Oprydning"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "Fra Indstillinger → Konto kan Kontoindehaveren opdatere sin profil, ændre sin e-mailadresse via totrinsbekræftelse, administrere 2FA-sikkerhed og udføre permanent sletning af sin konto. Derudover kan vedkommende eksportere en analytisk PDF-rapport over sine publikationer fra visningen »Mine udgivelser«.",
+        "title": "Direkte Udøvelse på Platformen",
+        "tone": "info"
+      },
+      "items": [
+        "Indsigt og dataportabilitet: gennemgå profildata, den komplette historik over transaktioner og fakturaer under Indstillinger → Købshistorik samt præstationsmålinger for sine publikationer.",
+        "Berigtigelse: opdatere brugernavn, bekræftet e-mailadresse, avatar, præferencer og tilladte redigerbare metadata på synlige publikationer.",
+        "Sletning: uigenkaldeligt slette egne publikationer eller anmode om permanent kontoophør inden for lovbestemte skattemæssige opbevaringsgrænser.",
+        "Indsigelse, begrænsning og menneskelig gennemgang: gøre indsigelse mod behandling baseret på legitim interesse eller anmode om menneskelig administrativ gennemgang af automatiserede moderationsafgørelser.",
+        "Klage til en tilsynsmyndighed: Registrerede bosiddende i Det Europæiske Økonomiske Samarbejdsområde eller i jurisdiktioner med en databeskyttelsesmyndighed bevarer til enhver tid retten til at indgive klage til den kompetente myndighed."
+      ],
+      "paragraphs": [
+        "I overensstemmelse med internationale lovrammer såsom GDPR (Den Europæiske Union), LFPDPPP (Mexico), LGPD (Brasilien) og tilsvarende lovgivning kan Kontoindehaveren udøve følgende rettigheder:"
+      ],
+      "title": "6. Den Registreredes Rettigheder over Personoplysninger"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Som følge af den distribuerede infrastruktur hos teknologiudbydere som Stripe, Google og Cloudflare kan visse tekniske eller transaktionelle oplysninger blive behandlet uden for Kontoindehaverens bopælsland i henhold til standardkontraktbestemmelser, tekniske isoleringsgarantier og TLS/SSL-kryptering under overførsel.",
+        "SpriteBoard er ikke rettet mod mindreårige, der mangler retlig handleevne til at indgå aftaler efter lovgivningen i deres jurisdiktion, og indsamler ikke bevidst personoplysninger fra mindreårige uden gyldig bemyndigelse fra deres retlige repræsentanter."
+      ],
+      "title": "7. Internationale Overførsler og Beskyttelse af Mindreårige"
+    }
+  ],
+  "subtitle": "Institutionel erklæring, der detaljerer kategorierne af personoplysninger behandlet på SpriteBoard, autoriserede teknologiske databehandlere, opbevaringsplaner og udøvelse af den registreredes rettigheder.",
+  "summary": "SpriteBoard behandler udelukkende de data, der er nødvendige for at administrere konti, validere og hoste rensede filer i Cloudflare R2, drive realtidssessioner, moderere ulovligt indhold og behandle betalinger via Stripe uden at sælge data eller anvende reklamesporere.",
+  "title": "Privatlivs- og Databeskyttelsespolitik",
+  "version": "v3.0 · Gældende"
+}

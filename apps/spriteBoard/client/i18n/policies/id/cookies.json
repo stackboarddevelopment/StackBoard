@@ -1,0 +1,123 @@
+{
+  "badge": "Cookie & Penyimpanan",
+  "effectiveDate": "5 Desember 2026",
+  "lastUpdated": "5 Desember 2026",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard tidak memasang cookie periklanan berbasis perilaku, pelacak media sosial, pemrofilan komersial, maupun analitik pelacakan pihak ketiga.",
+        "title": "Nol Cookie Periklanan",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Kebijakan Cookie ini merinci cookie HTTP dan mekanisme penyimpanan lokal peramban (localStorage) yang digunakan oleh SpriteBoard, dengan menyebutkan asal, tujuan teknis yang tepat, atribut keamanan, serta jangka waktu penyimpanannya.",
+        "Platform menggunakan secara eksklusif cookie teknis dan fungsional yang mutlak diperlukan guna mempertahankan sesi terautentikasi, mengingat bahasa antarmuka selama rendering sisi server, mencegah serangan CSRF, memitigasi lalu lintas otomatis, dan memungkinkan pemrosesan pembayaran yang aman melalui Stripe."
+      ],
+      "title": "1. Kebijakan Penggunaan Minimal dan Mutlak Diperlukan"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "Berikut adalah inventaris lengkap cookie HTTP yang diterbitkan oleh SpriteBoard serta oleh penyedia keamanan dan pembayaran esensialnya:"
+      ],
+      "table": {
+        "headers": [
+          "Nama cookie",
+          "Asal dan klasifikasi",
+          "Tujuan teknis",
+          "Durasi dan atribut"
+        ],
+        "rows": [
+          [
+            "spriteboard_session (atau nama yang dikonfigurasi lingkungan)",
+            "Pihak pertama · Mutlak diperlukan",
+            "Mempertahankan sesi terautentikasi Pengguna serta daftar hingga 3 akun tertaut yang ditandatangani secara kriptografis dengan HMAC-SHA256.",
+            "7 hari · HttpOnly, SameSite=Lax, Secure melalui HTTPS"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "Pihak pertama · Keamanan OAuth",
+            "Mengikat parameter state alur Google OAuth 2.0 secara kriptografis ke peramban asal guna mencegah serangan CSRF dan replay.",
+            "15 menit (dihapus setelah callback selesai) · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "Pihak pertama · Preferensi fungsional",
+            "Menyimpan kode bahasa terpilih guna menyinkronkan rendering sisi server awal (SSR) dan perutean terlokalisasi.",
+            "1 tahun (Max-Age=31536000) · Path=/, SameSite=Lax"
+          ],
+          [
+            "Cookie teknis Stripe Elements",
+            "Pihak ketiga (Stripe) · Pembayaran aman",
+            "Pencegahan penipuan, penilaian risiko, dan tokenisasi aman metode pembayaran selama checkout.",
+            "Sesuai siklus hidup sesi Stripe selama checkout"
+          ],
+          [
+            "Cookie teknis Cloudflare Turnstile",
+            "Pihak ketiga (Cloudflare) · Keamanan anti-bot",
+            "Validasi tantangan interaktif atau senyap terhadap lalu lintas otomatis pada formulir masuk, pendaftaran, dan pemulihan.",
+            "Bersifat sementara secara ketat selama tantangan keamanan berlangsung"
+          ]
+        ]
+      },
+      "title": "2. Inventaris Cookie HTTP yang Digunakan"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "Sebagai pelengkap, aplikasi web menggunakan entri penyimpanan lokal peramban tertentu (localStorage) untuk mempertahankan preferensi antarmuka dan status teknis sementara tanpa mengirimkan data pelacakan periklanan:"
+      ],
+      "table": {
+        "headers": [
+          "Kunci localStorage",
+          "Tujuan teknis",
+          "Persistensi"
+        ],
+        "rows": [
+          [
+            "theme",
+            "Menyimpan tema visual yang dipilih oleh Pengguna (terang, gelap, atau sistem).",
+            "Persisten hingga diubah secara manual atau penyimpanan peramban dibersihkan"
+          ],
+          [
+            "app_language",
+            "Menyimpan bahasa antarmuka terpilih pada sisi klien.",
+            "Persisten di peramban"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "Menyimpan secara lokal preferensi bahasa, tema, kontras tinggi, pengurangan gerak, dan peringatan diperluas dalam mode tamu.",
+            "Persisten di peramban"
+          ],
+          [
+            "spriteboard_cached_session",
+            "Cache sesi visual ringan untuk mencegah kedipan UI bilah sisi selama pemuatan halaman awal.",
+            "Diperbarui atau dihapus saat keluar"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Saluran komunikasi sementara antara jendela sembul verifikasi Google OAuth 2.0 dan tab pengaturan utama.",
+            "Sementara selama alur verifikasi berlangsung"
+          ]
+        ]
+      },
+      "title": "3. Penggunaan Penyimpanan Lokal Peramban (localStorage)"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "Cookie yang mutlak diperlukan dan fungsional: karena bersifat mutlak diperlukan untuk mempertahankan sesi HttpOnly, menjaga keamanan OAuth/anti-bot, mengingat bahasa rendering, serta memproses pembayaran Stripe, pemblokiran atau penghapusannya akan menghalangi proses masuk, penyelesaian pemeriksaan keamanan, maupun pelaksanaan pembelian di Platform.",
+        "Pengelolaan tingkat peramban: Pengguna dapat memeriksa, membatasi, atau menghapus cookie dan data localStorage kapan saja melalui pengaturan privasi perambannya (Chrome, Firefox, Safari, Edge, atau Brave)."
+      ],
+      "paragraphs": [
+        "Pengguna setiap saat memegang kendali teknis langsung atas penyimpanan di dalam perambannya."
+      ],
+      "title": "4. Kendali, Pengelolaan, dan Pembatasan oleh Pengguna"
+    }
+  ],
+  "subtitle": "Inventaris teknis terperinci atas cookie HTTP dan entri penyimpanan lokal (localStorage) yang digunakan oleh SpriteBoard.",
+  "summary": "SpriteBoard semata-mata menggunakan cookie teknis dan fungsional untuk pengelolaan sesi, keamanan OAuth, preferensi bahasa, Stripe, dan Cloudflare Turnstile, bersama dengan entri lokal untuk preferensi antarmuka.",
+  "title": "Kebijakan Cookie dan Penyimpanan Lokal",
+  "version": "v3.0 · Berlaku"
+}

@@ -1,0 +1,90 @@
+{
+  "badge": "Seguridad Técnica",
+  "effectiveDate": "05 de diciembre de 2026",
+  "lastUpdated": "05 de diciembre de 2026",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Hashing criptográfico de contraseñas: todas las contraseñas de usuario se almacenan exclusivamente mediante bcrypt con sal única por cuenta; jamás se conservan credenciales en texto plano.",
+        "Sesiones firmadas con verificación en tiempo constante: las cookies de sesión (HttpOnly, SameSite=Lax, Secure en entornos HTTPS) se firman mediante HMAC-SHA256 con expiración estricta de siete (7) días y se validan usando comparación en tiempo constante (crypto.timingSafeEqual).",
+        "Autenticación en dos pasos (2FA): soporte nativo para aplicaciones autenticadoras TOTP (RFC 6238), códigos de respaldo de un solo uso almacenados como hash y tickets de inicio de sesión 2FA invalidados tras un único uso en Redis.",
+        "Seguridad en Google OAuth 2.0 y cambio de correo: los flujos de autorización vinculan un nonce aleatorio a una cookie HttpOnly de quince (15) minutos y verifican tokens efímeros de un solo uso para neutralizar suplantaciones o ataques de repetición (replay).",
+        "Autenticación en tiempo real: la participación en espacios colaborativos abiertos exige tokens efímeros firmados con HMAC-SHA256 y vigencia máxima de dos (2) horas, vinculados a la cuenta autenticada, al nivel de membresía vigente y al lienzo específico."
+      ],
+      "paragraphs": [
+        "SpriteBoard implementa controles criptográficos estrictos en todas las capas de identidad, autenticación y gestión de sesiones:"
+      ],
+      "title": "1. Autenticación, Sesiones y Protección de Identidad"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "Protección anti-CSRF: toda solicitud que modifica estado autenticada mediante cookies verifica la coincidencia de origen a través de las cabeceras Origin, Referer y Sec-Fetch-Site.",
+        "Prevención de XSS e inyección SQL: todos los datos renderizados tanto en servidor (SSR) como en cliente se escapan rigurosamente, las respuestas HTTP incorporan cabeceras defensivas (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN y Referrer-Policy) y todas las consultas MySQL emplean sentencias preparadas parametrizadas.",
+        "Limitación de tasa distribuida, cuotas atómicas y anti-bot: las rutas sensibles de autenticación, carga, reportes, eventos y pagos incorporan limitadores distribuidos en Redis y validación anti-bot mediante Cloudflare Turnstile; por su parte, los servidores WebSocket en tiempo real ejecutan control atómico de cuotas mediante scripts Lua en Redis."
+      ],
+      "paragraphs": [
+        "Los servicios de backend aplican validación defensiva continua sobre cada solicitud HTTP y cada conexión en tiempo real:"
+      ],
+      "title": "2. Defensas de Aplicación Web, API y Tiempo Real"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Ningún archivo cargado por los usuarios se ejecuta ni se almacena en el sistema de archivos local del servidor de aplicaciones. Todo archivo válido se aísla exclusivamente en Cloudflare R2 tras superar inspección binaria y sintáctica.",
+        "title": "Aislamiento Estricto de Archivos Subidos",
+        "tone": "info"
+      },
+      "items": [
+        "Verificación de firmas binarias (magic bytes): el servidor valida la cabecera binaria real de avatares (PNG, JPEG o WEBP de hasta 2 MB) y gráficos de lienzo (PNG o SVG de hasta 5 MB), rechazando ejecutables PE/DLL, binarios ELF/Mach-O, bytecode Java o scripts de shell.",
+        "Inspección de contenido y bloqueo estricto en SVG: el buffer completo es escaneado para rechazar etiquetas activas o referencias externas peligrosas (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, atributos de evento inline y entidades HTML codificadas).",
+        "Entrega segura en Cloudflare R2: los archivos SVG se sirven con cabecera Content-Disposition: attachment para impedir ejecución de scripts en el contexto de origen, y los nombres de archivo se generan de forma aleatoria y segura libres de path traversal."
+      ],
+      "paragraphs": [
+        "La carga de avatares y piezas gráficas constituye una superficie crítica protegida mediante sanitización multicapa:"
+      ],
+      "title": "3. Sanitización de Archivos y Aislamiento en Cloudflare R2"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Listas locales de bloqueo y validación de URLs: se bloquean protocolos inseguros (javascript:, data:, vbscript:, file:), direcciones IP literales en enlaces externos y términos explícitamente prohibidos.",
+        "Caché criptográfica y análisis automatizado: los contenidos y metadatos se identifican mediante hash SHA-256 (con caché de veredictos aprobados durante 7 días y rechazados durante 30 días) y se evalúan con Google Gemini bajo políticas fail-closed y disyuntor diario de seguridad.",
+        "Contención progresiva y depuración periódica: ante rechazos reiterados o abandonos de checkout se aplican enfriamientos temporales de 15 a 60 minutos, mientras tareas automáticas eliminan reservas expiradas y sus artefactos asociados en Cloudflare R2."
+      ],
+      "paragraphs": [
+        "La integridad de los espacios interactivos se resguarda mediante controles automatizados de moderación y limpieza:"
+      ],
+      "title": "4. Seguridad de Contenidos y Moderación Automatizada"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "Aislamiento PCI-DSS: los datos sensibles de tarjeta nunca transitan ni se almacenan en los servidores de SpriteBoard; se procesan íntegramente mediante Stripe Elements y Stripe API.",
+        "Verificación de webhooks y bloqueos distribuidos: los webhooks de Stripe exigen firma criptográfica válida verificada sobre el cuerpo HTTP crudo (express.raw), deduplicación durante 24 horas y bloqueos distribuidos en Redis para evitar procesamientos concurrentes duplicados.",
+        "Validación estricta en servidor: antes de confirmar cualquier suscripción, pase o asignación de coordenadas, el backend verifica directamente en Stripe que el PaymentIntent se encuentre en estado succeeded, en moneda USD, por el importe exacto y con titularidad coincidente con la cuenta autenticada."
+      ],
+      "paragraphs": [
+        "Toda operación económica se valida íntegramente en servidor frente a Stripe antes de conceder coordenadas o membresías:"
+      ],
+      "title": "5. Integridad y Seguridad en Pagos"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Control de acceso basado en roles (RBAC) y auditoría: las operaciones administrativas exigen permisos granulares acotados por aplicación, registro detallado en bitácora de auditoría e invalidación inmediata de cachés ante cualquier revocación.",
+        "Respaldos cifrados con integridad verificada: las copias de seguridad de bases de datos gestionadas desde administración se cifran mediante AES-256-GCM con verificación de integridad SHA-256 y se resguardan en un bucket privado independiente en Cloudflare R2.",
+        "Monitoreo de disponibilidad y cierre ordenado: la Plataforma expone sondas independientes de salud (/api/health) y preparación real frente a MySQL y Redis (/api/ready), ejecutando cierre ordenado de conexiones y vaciado de eventos ante apagado."
+      ],
+      "paragraphs": [
+        "Si un investigador o usuario identifica una posible vulnerabilidad de seguridad en SpriteBoard, deberá actuar bajo principios de divulgación responsable, absteniéndose de acceder a datos de terceros, alterar registros o degradar el servicio, y notificando los detalles técnicos reproducibles al equipo administrador de la Plataforma."
+      ],
+      "title": "6. Infraestructura, Gobernanza, Respaldos Cifrados y Divulgación Responsable"
+    }
+  ],
+  "subtitle": "Arquitectura defensiva, controles criptográficos, aislamiento en Cloudflare R2, validación de pagos y seguridad en tiempo real implementados en SpriteBoard.",
+  "summary": "SpriteBoard implementa hashing bcrypt, sesiones HMAC-SHA256, 2FA RFC 6238, mitigación CSRF/XSS, sanitización binaria previa a Cloudflare R2, verificación estricta de webhooks Stripe, cuotas atómicas en tiempo real y respaldos cifrados con AES-256-GCM.",
+  "title": "Política y Prácticas de Seguridad",
+  "version": "v3.0 · Vigente"
+}

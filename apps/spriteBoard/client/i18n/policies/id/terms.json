@@ -1,0 +1,173 @@
+{
+  "badge": "Kerangka Kontraktual",
+  "effectiveDate": "5 Desember 2026",
+  "lastUpdated": "5 Desember 2026",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "Syarat dan Ketentuan Layanan ini (selanjutnya disebut \"Syarat dan Ketentuan\") mengatur akses, pendaftaran, penjelajahan, partisipasi interaktif, publikasi konten, serta pemesanan fitur digital dalam platform web SpriteBoard (selanjutnya disebut \"Platform\").",
+        "SpriteBoard menyediakan bagi Pengguna ruang digital interaktif yang tersusun dalam berbagai modalitas gratis dan berbayar—yang dirancang, sesuai dengan konfigurasi masing-masing kanvas, untuk publikasi grafis khusus, pengiriman publikasi tekstual yang tertaut pada koordinat individual, maupun kolaborasi piksel terbuka secara waktu nyata—yang dilengkapi dengan perangkat interaksi komunitas (seperti reaksi, pemungutan suara, dan pelaporan konten) serta akses opsional ke kapabilitas lanjutan melalui keanggotaan SpriteBoard Pro atau pas sementara.",
+        "Akses atau penggunaan Platform secara berkelanjutan merupakan bukti telah dibaca, dipahami, dan disetujuinya secara penuh Syarat dan Ketentuan ini, beserta Kebijakan Privasi, Kebijakan Cookie, Kebijakan Keamanan, dan Kebijakan Pengembalian Dana yang berlaku. SpriteBoard berhak memperkenalkan, mengubah, menangguhkan, atau menghentikan modalitas kanvas, fitur, atau parameter teknis kapan pun diperlukan demi menjaga stabilitas, keamanan, atau pengembangan operasional layanan."
+      ],
+      "title": "1. Tujuan, Ruang Lingkup, dan Penerimaan"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Kapasitas hukum: hanya orang perseorangan yang telah cakap hukum berdasarkan peraturan perundang-undangan yang berlaku di yurisdiksinya, serta perwakilan sah dari badan hukum, yang berhak membuat akun, berpartisipasi dalam ruang terautentikasi, atau melakukan pembayaran.",
+        "Metode akses dan autentikasi: pendaftaran dan proses masuk dilakukan melalui alamat surel terverifikasi dan kata sandi atau autentikasi terfederasi melalui Google OAuth 2.0, dengan dukungan opsional autentikasi dua faktor (2FA) berbasis kode TOTP (RFC 6238) serta kode pemulihan cadangan sekali pakai.",
+        "Sesi multi-akun dan larangan penghindaran: peramban mendukung penyimpanan hingga tiga (3) akun aktif yang tertaut secara bersamaan untuk beralih di antara akun tersebut; namun, membuat atau menggunakan beberapa akun guna menghindari kuota, penghitung waktu pengisian ulang, pembatasan sementara, pembatasan moderasi, integritas pemungutan suara, atau penangguhan yang berlaku dilarang keras.",
+        "Penyimpanan kredensial: Pemegang Akun memikul tanggung jawab penuh dan tunggal atas pengamanan kata sandi, perangkat autentikator 2FA, dan kode pemulihan miliknya secara saksama, serta atas seluruh aktivitas yang dijalankan dari sesinya.",
+        "Penangguhan atau penghentian: SpriteBoard berwenang membatasi, menangguhkan, atau mengakhiri akun apabila terjadi pelanggaran terhadap Syarat dan Ketentuan ini, penyalahgunaan teknis, penipuan, sengketa bank yang menyalahgunakan prosedur, atau risiko hukum maupun keamanan."
+      ],
+      "paragraphs": [
+        "Memiliki akun Platform yang aktif dan terverifikasi merupakan persyaratan wajib untuk memublikasikan konten, berpartisipasi dalam ruang interaktif yang mensyaratkan autentikasi, memberikan suara, memperoleh ruang berbayar, atau berlangganan paket SpriteBoard Pro."
+      ],
+      "title": "2. Pendaftaran, Akun Pengguna, dan Keamanan Akses"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "Pada modalitas berbayar, reservasi sementara yang dibuat selama proses checkout tetap berlaku selama sepuluh (10) menit; apabila pembayaran tidak terkonfirmasi dalam jangka waktu tersebut atau peserta lain terlebih dahulu mengonfirmasi salah satu koordinat yang dipilih, transaksi akan dibatalkan atau dikembalikan dananya secara otomatis apabila penagihan telah diproses. Sementara itu, sinkronisasi pada ruang kolaboratif terbuka secara waktu nyata beroperasi berdasarkan upaya teknis wajar (best-effort), tanpa menjamin persistensi atau ketidakberubahan goresan individual.",
+        "title": "Ketersediaan Konkuren dan Sifat Digital Layanan",
+        "tone": "info"
+      },
+      "items": [
+        "Ruang grafis khusus (modalitas berbayar): apabila suatu kanvas memungkinkan publikasi aset grafis dalam format PNG atau SVG (ukuran berkas hingga 5 MB dan maksimum 100.000 piksel yang ditempati per penempatan), disertai judul atau slogan opsional serta URL tujuan HTTP/HTTPS yang sah, biaya dihitung berdasarkan tarif per piksel yang dikonfigurasi pada kanvas tersebut, tunduk pada batas tagihan minimum yang dapat diproses Stripe sebesar $0.50 USD, dengan penetapan ruang secara eksklusif setelah konfirmasi pembayaran berstatus succeeded.",
+        "Publikasi tekstual tertaut koordinat (modalitas berbayar): apabila suatu kanvas memungkinkan perolehan koordinat individual yang dikaitkan dengan teks atau pesan (hingga 500 karakter pada akun standar dan hingga 2.500 karakter dengan SpriteBoard Pro) beserta metadata opsional (nama atau alias penulis, preferensi anonimitas, atau indikator negara maupun wilayah), tarif yang berlaku adalah tarif yang ditetapkan pada kanvas bersangkutan (tunduk pada batas tagihan minimum yang dapat diproses Stripe sebesar $0.50 USD), dengan konten yang dikirimkan tunduk pada moderasi otomatis, reaksi atau pemungutan suara komunitas, serta mekanisme pelaporan.",
+        "Ruang kolaboratif terbuka secara waktu nyata (modalitas gratis / langsung): apabila suatu kanvas mengizinkan partisipasi kolaboratif langsung melalui koneksi WebSocket terautentikasi menggunakan token sementara yang ditandatangani dengan HMAC-SHA256 (masa berlaku 2 jam), partisipasi Pengguna diatur oleh palet warna yang dikonfigurasi (dari 2 hingga 32 warna), kuota per akun, serta interval pengisian ulang yang diberlakukan server (akun standar: hingga 5 piksel per batch dengan pengisian ulang 1 muatan setiap 45 detik; SpriteBoard Pro: hingga 15 piksel per batch dengan pengisian ulang 1 muatan setiap 15 detik). Kontribusi pada ruang ini bersifat non-eksklusif, tidak memberikan hak kepemilikan atau jaminan kepermanenan, dan dapat ditimpa, diubah, atau dibersihkan kapan saja oleh peserta lain maupun administrator.",
+        "Tata kelola dan siklus hidup kanvas: administrasi Platform berwenang menutup, membekukan, mengatur ulang, mengarsipkan, atau menonaktifkan kanvas mana pun kapan saja terhadap kontribusi atau perolehan baru. Kanvas yang ditutup tidak menerima penempatan atau penyuntingan baru, sedangkan penempatan berbayar yang sah dan telah ada tetap ditampilkan sepanjang kanvas tetap aktif, tunduk pada moderasi, pemeliharaan teknis, atau kepatuhan hukum.",
+        "Penghapusan sukarela: pada modalitas yang mendukung pengelolaan dari bagian \"Publikasi Saya\", Pengguna dapat menghapus sendiri publikasi berbayarnya; tindakan ini bersifat tidak dapat dibatalkan, segera membebaskan koordinat yang ditempati, menghapus berkas terkait dari Cloudflare R2 apabila berlaku, serta tidak menimbulkan hak atas pengembalian dana atau kredit."
+      ],
+      "paragraphs": [
+        "SpriteBoard menyediakan ruang digital interaktif dengan aturan teknis, model akses, karakteristik persistensi, serta mekanika partisipasi yang berbeda, sesuai dengan parameter yang ditampilkan kepada Pengguna pada antarmuka masing-masing kanvas sebelum berinteraksi atau mengonfirmasi pembayaran."
+      ],
+      "title": "3. Modalitas Kanvas Interaktif, Publikasi, dan Partisipasi"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Paket berulang: langganan bulanan sebesar $9.99 USD per bulan atau langganan tahunan yang setara dengan $7.99 USD per bulan, ditagihkan secara tahunan dalam satu kali penagihan sebesar $95.88 USD.",
+        "Pas sementara sekali bayar: akses berjangka waktu tetap tanpa perpanjangan otomatis untuk 1 bulan ($9.99 USD), 6 bulan ($49.99 USD), atau 12 bulan ($89.99 USD).",
+        "Kapabilitas Platform yang disertakan: akses ke metrik lanjutan secara waktu nyata (tayangan saat kursor diarahkan, klik, dan pengalihan) beserta ekspor laporan analitis dalam format PDF; penyuntingan pascapublikasi atas metadata yang diizinkan (judul, URL tujuan, pesan, atau atribusi pada publikasi yang terlihat); perluasan kapasitas publikasi tekstual tertaut koordinat (hingga 2.500 karakter dibandingkan 500 karakter pada akun standar); serta kapasitas batch yang diperluas dengan pengisian ulang dipercepat pada ruang kolaboratif waktu nyata (hingga 15 piksel setiap 15 detik dibandingkan 5 piksel setiap 45 detik pada akun standar).",
+        "Keberlangsungan, pembatalan, dan penyesuaian: manfaat Pro tetap aktif secara eksklusif selama masa berlaku keanggotaan. Langganan berulang dapat dibatalkan kapan saja dari Pengaturan → Penagihan dengan tetap mempertahankan akses hingga akhir periode yang telah dibayar, dan SpriteBoard berhak menyesuaikan harga atau kapabilitas di masa mendatang dengan pemberitahuan sebelumnya yang wajar."
+      ],
+      "paragraphs": [
+        "SpriteBoard Pro merupakan keanggotaan berbayar opsional yang diproses melalui Stripe dalam mata uang dolar Amerika Serikat (USD)."
+      ],
+      "table": {
+        "headers": [
+          "Paket SpriteBoard Pro",
+          "Jenis Penagihan",
+          "Nominal (USD)",
+          "Perpanjangan"
+        ],
+        "rows": [
+          [
+            "Pro Bulanan",
+            "Langganan berulang",
+            "$9.99 / bulan",
+            "Otomatis setiap bulan"
+          ],
+          [
+            "Pro Tahunan",
+            "Langganan berulang",
+            "$95.88 / tahun ($7.99/bulan)",
+            "Otomatis setiap tahun"
+          ],
+          [
+            "Pas 1 Bulan",
+            "Pembayaran tunggal",
+            "$9.99",
+            "Tanpa perpanjangan otomatis"
+          ],
+          [
+            "Pas 6 Bulan",
+            "Pembayaran tunggal",
+            "$49.99",
+            "Tanpa perpanjangan otomatis"
+          ],
+          [
+            "Pas 12 Bulan",
+            "Pembayaran tunggal",
+            "$89.99",
+            "Tanpa perpanjangan otomatis"
+          ]
+        ]
+      },
+      "title": "4. Langganan dan Pas SpriteBoard Pro"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Konten yang dilarang keras: dilarang keras memublikasikan, mengunggah, atau mengirimkan materi seksual eksplisit atau pornografi, materi pelecehan atau eksploitasi seksual anak (CSAM), ujaran kebencian, pelecehan, doxxing, promosi kekerasan atau simbolisme ekstremis, promosi narkotika ilegal atau tindakan menyakiti diri sendiri, penipuan, tautan phishing, malware, skrip tertanam, peniruan identitas, maupun pelanggaran merek dagang, hak cipta, atau hak privasi pihak ketiga—baik melalui grafis, goresan piksel, teks, judul, atribusi, maupun tautan.",
+        "Larangan otomatisasi dan penyalahgunaan teknis: dilarang menggunakan bot, skrip, makro, klien penempatan piksel otomatis, ekstraksi data massal (scraping), pembanjiran koneksi WebSocket, serangan penolakan layanan (denial-of-service), atau rekayasa balik yang bertujuan menghindari kuota, penghitung waktu pengisian ulang, pembatasan laju (rate limits), pemeriksaan Cloudflare Turnstile, maupun kontrol keamanan.",
+        "Integritas komunitas: dilarang memanipulasi pemungutan suara atau reaksi, mengirimkan laporan berniat buruk atau tidak beritikad baik, meniru orang perseorangan atau merek, maupun mengorganisir vandalisme terkoordinasi yang dimaksudkan untuk merusak ruang atau menampilkan konten terlarang.",
+        "Penghindaran batasan atau sanksi: dilarang membuat atau merotasi beberapa akun, proksi, atau pengenal teknis guna menghindari masa jeda, kuota, ambang batas lalu lintas, atau penangguhan administratif yang sedang berlaku."
+      ],
+      "paragraphs": [
+        "Guna menjaga stabilitas teknis, keadilan operasional, dan kepastian hukum bagi komunitas serta pengunjung, Pengguna wajib menggunakan Platform secara sah, saksama, dan beritikad baik."
+      ],
+      "title": "5. Aturan Perilaku, Integritas Teknis, dan Penggunaan Terlarang"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "Pengguna memikul tanggung jawab hukum penuh dan tunggal atas aset grafis, piksel, teks, atribusi, serta tautan eksternal yang dipublikasikan atau dikirimkannya. SpriteBoard berwenang menyembunyikan, membersihkan, atau menghapus secara permanen setiap konten yang melanggar maupun melaksanakan perintah otoritas yang berwenang tanpa kewajiban untuk memberikan pengembalian dana.",
+        "title": "Kewenangan Moderasi dan Tidak Adanya Pengembalian Dana atas Pelanggaran",
+        "tone": "warning"
+      },
+      "items": [
+        "Sanitasi pra-unggah dan isolasi di Cloudflare R2: setiap berkas grafis yang dikirimkan menjalani verifikasi tanda tangan biner yang ketat (magic bytes) serta sanitasi terhadap muatan yang dapat dieksekusi atau skrip berbahaya sebelum disimpan di Cloudflare R2.",
+        "Peninjauan otomatis: gambar, grafis terasterisasi, teks, pesan, judul, nama penulis, dan URL tujuan dievaluasi melalui daftar blokir lokal serta model kecerdasan buatan otomatis (termasuk Google Gemini) baik pada saat publikasi awal maupun pada penyuntingan berikutnya.",
+        "Laporan komunitas dan tindakan administratif: peserta dapat melaporkan konten yang diduga melanggar; tim administrasi berwenang menyembunyikan publikasi dari tampilan publik (dengan tetap mempertahankan reservasi koordinat teknis apabila berlaku), membersihkan atau mengembalikan piksel maupun area dalam ruang kolaboratif, menghapus konten secara permanen, atau menangguhkan akun, dengan memberitahukan Pemegang Akun melalui surel apabila relevan.",
+        "Jeda sementara progresif dan pembatasan preventif: apabila terjadi penolakan moderasi berulang (mulai dari tiga penolakan) atau akumulasi reservasi pembayaran yang ditinggalkan (mulai dari empat percobaan) dalam rentang waktu tiga puluh (30) menit, tingkat permintaan berlebihan, atau indikasi otomatisasi, Platform akan memberlakukan pemblokiran sementara progresif selama 15 hingga 60 menit, pembatasan laju permintaan, pemutusan sesi waktu nyata, atau pembatasan akun secara permanen."
+      ],
+      "paragraphs": [
+        "SpriteBoard menjalankan pengendalian teknis, otomatis, dan administratif secara berkelanjutan atas konten yang dipublikasikan dan tindakan yang dilakukan pada Platform:"
+      ],
+      "title": "6. Validasi Teknis, Moderasi Otomatis dan Administratif"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Kepemilikan Platform: kode sumber, mesin waktu nyata, antarmuka, sistem desain, merek dagang, logo, serta aset dasar yang disediakan oleh SpriteBoard sepenuhnya merupakan milik pemiliknya atau para pemberi lisensinya.",
+        "Jaminan dan lisensi konten Pengguna: Pengguna menyatakan dan menjamin bahwa dirinya adalah pemilik sah atau pemegang lisensi yang berhak atas aset grafis, teks, dan kontribusi yang dipublikasikannya, serta memberikan kepada SpriteBoard lisensi di seluruh dunia, non-eksklusif, bebas royalti, dan dapat disublisensikan untuk menyimpan, memproses, merasterisasi, menyimpan dalam cache, menampilkan, menyiarkan secara waktu nyata, membuat pratinjau, menyertakan dalam tangkapan atau ekspor kanvas, serta menampilkan Platform untuk tujuan operasional maupun promosi sepanjang konten tetap dipublikasikan atau diarsipkan.",
+        "Tidak adanya kepemilikan atas kanvas kolektif: perolehan koordinat atau partisipasi dalam kanvas semata-mata memberikan hak tampilan atau intervensi digital terbatas sesuai dengan Syarat dan Ketentuan ini, tanpa memberikan hak milik atas kanvas yang mendasarinya, karya kolektif yang dihasilkan, perangkat lunak, maupun konten pihak ketiga.",
+        "Tautan eksternal: URL yang disematkan oleh Pengguna mengalihkan pengunjung di bawah tanggung jawab penuh pemegangnya dan pengunjung yang memilih untuk mengaksesnya; SpriteBoard tidak mendukung, mengawasi, atau memikul tanggung jawab atas situs web pihak ketiga."
+      ],
+      "paragraphs": [
+        "Masing-masing pihak sepenuhnya mempertahankan hak kekayaan intelektual dan industri yang secara sah menjadi miliknya."
+      ],
+      "title": "7. Kekayaan Intelektual, Lisensi Penggunaan, dan Tautan Eksternal"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Seluruh tagihan moneter diproses dalam dolar Amerika Serikat (USD) melalui Stripe. Perolehan ruang berbayar dalam modalitas apa pun yang diaktifkan, serta langganan atau pas SpriteBoard Pro, diatur sepenuhnya oleh Kebijakan Pengembalian Dana, Pembatalan, dan Tagihan Balik yang berlaku.",
+        "Pengajuan tagihan balik (chargeback) atau sengketa bank atas pembayaran yang telah terkonfirmasi akan mengakibatkan penyembunyian preventif secara langsung terhadap konten terpublikasi yang terkait dan penangguhan manfaat Pro yang tertaut; apabila sengketa diputus tidak berpihak pada Platform, koordinat atau penempatan yang ditetapkan akan dicabut secara permanen, berkas terkait di Cloudflare R2 akan dihapus, dan SpriteBoard berwenang menangguhkan akun secara permanen akibat penyalahgunaan sengketa.",
+        "Pengguna menanggung seluruh pajak yang berlaku, biaya bank, atau biaya konversi mata uang yang dikenakan oleh lembaga keuangan penerbit miliknya."
+      ],
+      "title": "8. Pembayaran, Penagihan, Pengembalian Dana, dan Sengketa Bank"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Ketersediaan layanan: Platform disediakan \"sebagaimana adanya\" (as is) dan \"sebagaimana tersedia\" (as available); meskipun kesinambungan operasional maksimal senantiasa diupayakan, SpriteBoard tidak menjamin pengoperasian tanpa gangguan atau bebas kesalahan, serta jendela pemeliharaan, pembaruan, lonjakan lalu lintas, atau gangguan yang disebabkan oleh penyedia layanan awan, jaringan, atau pemrosesan pembayaran pihak ketiga dapat terjadi.",
+        "Pembatasan tanggung jawab: sejauh diizinkan secara maksimal oleh hukum yang berlaku, SpriteBoard tidak bertanggung jawab atas kerugian tidak langsung atau konsekuensial, kehilangan keuntungan, kehilangan lalu lintas atau data, penimpaan piksel oleh pihak ketiga di ruang kolaboratif terbuka, maupun kerugian yang timbul dari konten atau situs eksternal yang dipublikasikan oleh Pengguna lain; dalam segala hal, tanggung jawab agregat maksimum SpriteBoard dibatasi pada jumlah total yang secara efektif telah dibayarkan oleh Pengguna kepada SpriteBoard selama dua belas (12) bulan sebelum peristiwa yang menimbulkan klaim.",
+        "Ganti rugi: Pengguna setuju untuk mengganti rugi dan membebaskan SpriteBoard dari klaim pihak ketiga, kerugian, sanksi administratif, atau biaya hukum yang timbul dari konten yang dipublikasikannya, pelanggaran hak pihak ketiga, atau pelanggaran terhadap Syarat dan Ketentuan ini.",
+        "Perubahan: SpriteBoard dapat memperbarui Syarat dan Ketentuan ini dengan memublikasikan versi revisi beserta tanggal pembaruannya pada halaman ini; penggunaan berkelanjutan setelah publikasi tersebut merupakan bentuk persetujuan atas perubahan yang dilakukan.",
+        "Keterpisahan dan bahasa yang berlaku: apabila suatu ketentuan dinyatakan tidak sah atau tidak dapat dilaksanakan, ketentuan lainnya dalam Syarat dan Ketentuan ini tetap berlaku dan berkekuatan hukum penuh; terjemahan disediakan demi kenyamanan Pengguna dan, apabila terdapat perbedaan penafsiran, versi bahasa Spanyol yang berlaku sepanjang diizinkan oleh peraturan perundang-undangan yang bersifat memaksa."
+      ],
+      "paragraphs": [
+        "Tidak ada ketentuan dalam Syarat dan Ketentuan ini yang mengecualikan atau membatasi hak hukum yang tidak dapat dilepaskan yang diberikan kepada Pengguna dalam kapasitasnya sebagai konsumen berdasarkan peraturan perundang-undangan yang bersifat memaksa di yurisdiksinya."
+      ],
+      "title": "9. Ketersediaan, Ganti Rugi, Pembatasan Tanggung Jawab, dan Perubahan"
+    }
+  ],
+  "subtitle": "Ketentuan kontraktual umum yang mengatur akses ke SpriteBoard, partisipasi pada tiga modalitas kanvas interaktifnya, perolehan digital, keanggotaan SpriteBoard Pro, serta perlindungan teknis Platform.",
+  "summary": "Dengan mendaftar, berpartisipasi dalam kanvas interaktif, memublikasikan konten, atau melakukan pembayaran di SpriteBoard, Pengguna menerima persyaratan teknis, aturan penggunaan wajar, pengendalian moderasi otomatis dan administratif, pemrosesan pembayaran melalui Stripe, serta ketentuan kekayaan intelektual yang tercantum di sini.",
+  "title": "Syarat dan Ketentuan Layanan",
+  "version": "v3.0 · Berlaku"
+}

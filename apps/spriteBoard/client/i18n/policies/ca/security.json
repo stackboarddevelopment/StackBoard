@@ -1,0 +1,90 @@
+{
+  "badge": "Seguretat Tècnica",
+  "effectiveDate": "05 de desembre de 2026",
+  "lastUpdated": "05 de desembre de 2026",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Hashing criptogràfic de contrasenyes: totes les contrasenyes d'usuari s'emmagatzemen exclusivament mitjançant bcrypt amb sal única per compte; mai no es conserven credencials en text pla.",
+        "Sessions signades amb verificació en temps constant: les cookies de sessió (HttpOnly, SameSite=Lax, Secure en entorns HTTPS) se signen mitjançant HMAC-SHA256 amb expiració estricta de set (7) dies i es validen fent servir comparació en temps constant (crypto.timingSafeEqual).",
+        "Autenticació en dos passos (2FA): suport natiu per a aplicacions autenticadores TOTP (RFC 6238), codis de seguretat d'un sol ús emmagatzemats com a hash i tiquets d'inici de sessió 2FA invalidats després d'un únic ús a Redis.",
+        "Seguretat a Google OAuth 2.0 i canvi de correu: els fluxos d'autorització vinculen un nonce aleatori a una cookie HttpOnly de quinze (15) minuts i verifiquen tokens efímers d'un sol ús per neutralitzar suplantacions o atacs de repetició (replay).",
+        "Autenticació en temps real: la participació en espais col·laboratius oberts exigeix tokens efímers signats amb HMAC-SHA256 i vigència màxima de dues (2) hores, vinculats al compte autenticat, al nivell de subscripció vigent i al llenç específic."
+      ],
+      "paragraphs": [
+        "SpriteBoard implementa controls criptogràfics estrictes en totes les capes d'identitat, autenticació i gestió de sessions:"
+      ],
+      "title": "1. Autenticació, Sessions i Protecció d'Identitat"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "Protecció anti-CSRF: tota sol·licitud que modifica estat autenticada mitjançant cookies verifica la coincidència d'origen a través de les capçaleres Origin, Referer i Sec-Fetch-Site.",
+        "Prevenció d'XSS i injecció SQL: totes les dades renderitzades tant al servidor (SSR) com al client s'escapen rigorosament, les respostes HTTP incorporen capçaleres defensives (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN i Referrer-Policy) i totes les consultes MySQL empren sentències preparades parametritzades.",
+        "Limitació de taxa distribuïda, quotes atòmiques i anti-bot: les rutes sensibles d'autenticació, càrrega, denúncies, esdeveniments i pagaments incorporen limitadors distribuïts a Redis i validació anti-bot mitjançant Cloudflare Turnstile; per la seva banda, els servidors WebSocket en temps real executen control atòmic de quotes mitjançant scripts Lua a Redis."
+      ],
+      "paragraphs": [
+        "Els serveis de backend apliquen validació defensiva contínua sobre cada sol·licitud HTTP i cada connexió en temps real:"
+      ],
+      "title": "2. Defenses d'Aplicació Web, API i Temps Real"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Cap fitxer carregat pels usuaris s'executa ni s'emmagatzema al sistema de fitxers local del servidor d'aplicacions. Tot fitxer vàlid s'aïlla exclusivament a Cloudflare R2 després de superar inspecció binària i sintàctica.",
+        "title": "Aïllament Estricte de Fitxers Pujats",
+        "tone": "info"
+      },
+      "items": [
+        "Verificació de signatures binàries (magic bytes): el servidor valida la capçalera binària real d'avatars (PNG, JPEG o WEBP de fins a 2 MB) i gràfics de llenç (PNG o SVG de fins a 5 MB), rebutjant executables PE/DLL, binaris ELF/Mach-O, bytecode Java o scripts de shell.",
+        "Inspecció de contingut i bloqueig estricte en SVG: la memòria intermèdia completa s'escaneja per rebutjar etiquetes actives o referències externes perilloses (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, atributs d'esdeveniment inline i entitats HTML codificades).",
+        "Lliurament segur a Cloudflare R2: els fitxers SVG se serveixen amb capçalera Content-Disposition: attachment per impedir l'execució de scripts en el context d'origen, i els noms de fitxer es generen de manera aleatòria i segura lliures de path traversal."
+      ],
+      "paragraphs": [
+        "La càrrega d'avatars i peces gràfiques constitueix una superfície crítica protegida mitjançant sanitització multicapa:"
+      ],
+      "title": "3. Sanitització de Fitxers i Aïllament a Cloudflare R2"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Llistes locals de bloqueig i validació d'URLs: es bloquegen protocols insegurs (javascript:, data:, vbscript:, file:), adreces IP literals en enllaços externs i termes explícitament prohibits.",
+        "Memòria cau criptogràfica i anàlisi automatitzada: els continguts i metadades s'identifiquen mitjançant hash SHA-256 (amb memòria cau de veredictes aprovats durant 7 dies i rebutjats durant 30 dies) i s'avaluen amb Google Gemini sota polítiques fail-closed i disjuntor diari de seguretat.",
+        "Contenció progressiva i depuració periòdica: davant rebutjos reiterats o abandonaments de checkout s'apliquen refredaments temporals de 15 a 60 minuts, mentre tasques automàtiques eliminen reserves expirades i els seus artefactes associats a Cloudflare R2."
+      ],
+      "paragraphs": [
+        "La integritat dels espais interactius es resguarda mitjançant controls automatitzats de moderació i neteja:"
+      ],
+      "title": "4. Seguretat de Continguts i Moderació Automatitzada"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "Aïllament PCI-DSS: les dades sensibles de targeta mai no transiten ni s'emmagatzemen als servidors de SpriteBoard; es processen íntegrament mitjançant Stripe Elements i Stripe API.",
+        "Verificació de webhooks i bloquejos distribuïts: els webhooks de Stripe exigeixen signatura criptogràfica vàlida verificada sobre el cos HTTP cru (express.raw), deduplicació durant 24 hores i bloquejos distribuïts a Redis per evitar processaments concurrents duplicats.",
+        "Validació estricta al servidor: abans de confirmar qualsevol subscripció, passi o assignació de coordenades, el backend verifica directament a Stripe que el PaymentIntent es trobi en estat succeeded, en moneda USD, per l'import exacte i amb titularitat coincident amb el compte autenticat."
+      ],
+      "paragraphs": [
+        "Tota operació econòmica es valida íntegrament al servidor enfront de Stripe abans de concedir coordenades o subscripcions:"
+      ],
+      "title": "5. Integritat i Seguretat en Pagaments"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Control d'accés basat en rols (RBAC) i auditoria: les operacions administratives exigeixen permisos granulars acotats per aplicació, registre detallat en bitàcola d'auditoria i invalidació immediata de memòries cau davant qualsevol revocació.",
+        "Còpies de seguretat xifrades amb integritat verificada: les còpies de seguretat de bases de dades gestionades des d'administració es xifren mitjançant AES-256-GCM amb verificació d'integritat SHA-256 i es resguarden en un bucket privat independent a Cloudflare R2.",
+        "Monitoratge de disponibilitat i tancament ordenat: la Plataforma exposa sondes independents de salut (/api/health) i preparació real enfront de MySQL i Redis (/api/ready), executant tancament ordenat de connexions i buidatge d'esdeveniments davant aturada."
+      ],
+      "paragraphs": [
+        "Si un investigador o usuari identifica una possible vulnerabilitat de seguretat a SpriteBoard, haurà d'actuar sota principis de divulgació responsable, abstenint-se d'accedir a dades de tercers, alterar registres o degradar el servei, i notificant els detalls tècnics reproduïbles a l'equip administrador de la Plataforma."
+      ],
+      "title": "6. Infraestructura, Governança, Còpies Xifrades i Divulgació Responsable"
+    }
+  ],
+  "subtitle": "Arquitectura defensiva, controls criptogràfics, aïllament a Cloudflare R2, validació de pagaments i seguretat en temps real implementats a SpriteBoard.",
+  "summary": "SpriteBoard implementa hashing bcrypt, sessions HMAC-SHA256, 2FA RFC 6238, mitigació CSRF/XSS, sanitització binària prèvia a Cloudflare R2, verificació estricta de webhooks Stripe, quotes atòmiques en temps real i còpies de seguretat xifrades amb AES-256-GCM.",
+  "title": "Política i Pràctiques de Seguretat",
+  "version": "v3.0 · Vigent"
+}

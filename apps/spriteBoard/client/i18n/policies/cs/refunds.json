@@ -1,0 +1,117 @@
+{
+  "badge": "Platby a Spory",
+  "effectiveDate": "5. prosince 2026",
+  "lastUpdated": "5. prosince 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Obecným pravidlem je, že jakmile je platba potvrzena a je provedeno digitální přidělení souřadnic či prostoru na plátně nebo aktivováno předplatné či průkaz SpriteBoard Pro, NEPOSKYTUJÍ se žádné úplné ani částečné náhrady.",
+        "title": "Obecné Pravidlo Nevratnosti",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Tyto Zásady vracení plateb, rušení a zpětných zúčtování upravují jednorázová pořízení prostoru na placených digitálních plátnech (zahrnující jak vyhrazená grafická umístění, tak textové publikace navázané na souřadnice), jakož i opakovaná předplatná a dočasné průkazy SpriteBoard Pro zpracovávané v amerických dolarech (USD) prostřednictvím služby Stripe.",
+        "Vzhledem k tomu, že jak okamžité přidělení souřadnic na interaktivním plátně, tak okamžitá aktivace funkcí Pro představují nehmotný digitální obsah a služby s okamžitým plněním, je každá potvrzená transakce konečná a nevratná, s výjimkou automatických technických situací a kogentních zákonných výjimek výslovně uvedených v tomto dokumentu."
+      ],
+      "title": "1. Obecné Pravidlo Konečných a Nevratných Digitálních Transakcí"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Opakovaná předplatná SpriteBoard Pro: Držitel účtu může automatické obnovování kdykoli zrušit v sekci Nastavení → Fakturace. Zrušení zastaví budoucí pravidelné platby, nezakládá však nárok na vrácení peněz ani poměrný kredit za zbývající dny již vyúčtovaného měsíčního nebo ročního období; přístup Pro zůstává aktivní do konce zaplaceného cyklu.",
+        "Jednorázové dočasné průkazy (1, 6 nebo 12 měsíců): nemají automatické obnovování a po aktivaci jsou nevratné.",
+        "Dobrovolné odstranění publikací: ruční odstranění publikace ze sekce „Moje publikace“ nevratně uvolní obsazené souřadnice a odstraní související soubory ze služby Cloudflare R2, je-li to relevantní, aniž by vznikl nárok na vrácení platby nebo kredit.",
+        "Skrytí nebo odstranění z důvodu moderace: omezení veřejné viditelnosti nebo trvalé odstranění grafického podkladu, textu, označení autorství, názvu či odkazu porušujícího Podmínky používání služby (pro zakázaný obsah, podvod, phishing nebo porušení duševního vlastnictví) nezakládá žádný nárok na vrácení platby."
+      ],
+      "paragraphs": [
+        "Je třeba přesně rozlišovat mezi zrušením budoucích obnovení a vrácením již vypořádaných plateb:"
+      ],
+      "title": "2. Rušení Obnovení, Dobrovolné Odstranění a Moderace"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Souběžná kolize souřadnic (PIXEL_OVERLAP_REFUNDED): nárokuje-li si mezi vytvořením platebního záměru a jeho účinným potvrzením jiný Uživatel platně kteroukoli ze stejných souřadnic, server operaci zruší a automaticky provede plné vrácení platby prostřednictvím služby Stripe.",
+        "Uzavření nebo deaktivace plátna během platby (CANVAS_CLOSED_REFUNDED): je-li plátno před potvrzením platby administrativně uzavřeno nebo deaktivováno, Platforma automaticky provede vrácení celé částky.",
+        "Duplicitní inkaso nebo prokazatelná technická chyba: je-li ověřeno nechtěné vícenásobné zaúčtování způsobené poruchou systému nebo platební brány bez poskytnutí digitálního plnění, bude přeplatek vrácen."
+      ],
+      "paragraphs": [
+        "SpriteBoard provádí automatické vrácení plateb v plné výši v konkrétních technických situacích, kdy systém zabrání přidělení objednaného prostoru:",
+        "Jakmile je vrácení platby ve službě Stripe provedeno, připsání prostředků se na výpisu původní platební metody obvykle projeví v odhadované lhůtě pěti (5) až deseti (10) pracovních dnů v závislosti na zúčtovacích lhůtách vydávající finanční instituce."
+      ],
+      "title": "3. Automatické Vrácení Plateb při Technických Incidentech"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Žádné ustanovení těchto zásad neomezuje ani nevylučuje nezadatelná zákonná práva kogentně přiznaná Uživateli právními předpisy na ochranu spotřebitele v zemi jeho bydliště, jedná-li v postavení spotřebitele.",
+        "title": "Přednost Kogentních Právních Předpisů",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Obecné výluky z vracení plateb platí v nejširším rozsahu povoleném zákonem; některé jurisdikce však stanoví povinná zákonná práva na odstoupení od smlouvy, lhůtu na rozmyšlenou nebo zákonnou záruku za rozpor se smlouvou:"
+      ],
+      "table": {
+        "headers": [
+          "Jurisdikce",
+          "Použitelný právní rámec",
+          "Konkrétní pravidlo a rozsah"
+        ],
+        "rows": [
+          [
+            "Evropská unie a Evropský hospodářský prostor (EHP)",
+            "Směrnice 2011/83/EU (čl. 9 a čl. 16 písm. m) a Směrnice (EU) 2019/770",
+            "Spotřebitelé mají u smluv uzavřených na dálku obecně právo na odstoupení ve lhůtě 14 kalendářních dnů. Podle čl. 16 písm. m) Směrnice 2011/83/EU se však toto právo na odstoupení NEVZTAHUJE na dodání digitálního obsahu nedodávaného na hmotném nosiči, jakmile plnění započalo s předchozím výslovným souhlasem spotřebitele a jeho potvrzením ztráty práva na odstoupení (k čemuž dochází při přidělení souřadnic nebo aktivaci digitálních výhod). Náprava nebo vrácení peněz se uplatní v případě neodstraněného technického rozporu digitální služby se smlouvou (Směrnice 2019/770)."
+          ],
+          [
+            "Spojené království",
+            "Consumer Contracts Regulations 2013 (Reg. 29 a 37) a Consumer Rights Act 2015",
+            "Platí 14denní zákonná lhůta pro zrušení, ledaže okamžité digitální dodání započalo s výslovným souhlasem a vzdáním se práva podle nařízení 37. Zákonná práva jsou plně respektována v případě vadného digitálního obsahu nebo obsahu neodpovídajícího smlouvě."
+          ],
+          [
+            "Brazílie",
+            "Código de Defesa do Consumidor (zákon č. 8.078/1990, čl. 49)",
+            "Spotřebitelé uzavírající smlouvu mimo fyzickou obchodní provozovnu mají nezadatelné právo na odstoupení do sedmi (7) kalendářních dnů od uzavření smlouvy nebo převzetí digitální služby, což je opravňuje požadovat zrušení a vrácení celé částky podle brazilského práva."
+          ],
+          [
+            "Austrálie, Nový Zéland, Québec a další jurisdikce",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act a obdobné místní zákony",
+            "Uznávají se nevyloučitelné zákonné záruky týkající se náležité péče a způsobilosti ke stanovenému účelu; v případě závažného selhání služby přičitatelného společnosti SpriteBoard má Uživatel v postavení spotřebitele nárok na příslušný zákonný prostředek nápravy."
+          ]
+        ]
+      },
+      "title": "4. Kogentní Zákonné Výjimky podle Jurisdikce"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Během otevřeného sporu (charge.dispute.created): dotčená publikace je okamžitě skryta před veřejným zobrazením a výhody SpriteBoard Pro navázané na spornou platbu jsou preventivně pozastaveny.",
+        "Nepříznivé rozhodnutí (spor prohrán): potvrdí-li vydávající instituce zpětné zúčtování proti Platformě, nárokované souřadnice jsou trvale odňaty, související soubory ve službě Cloudflare R2 jsou odstraněny, je-li to relevantní, a SpriteBoard může účet trvale pozastavit pro zneužití sporového řízení.",
+        "Příznivé rozhodnutí (spor vyhrán): je-li spor rozhodnut ve prospěch společnosti SpriteBoard a publikace nebyla skryta správní moderací, její viditelnost je obnovena."
+      ],
+      "paragraphs": [
+        "Před zahájením bankovního zpětného zúčtování (chargeback) nebo sporu doporučujeme Uživateli nejprve zkontrolovat transakci v sekci Nastavení → Historie nákupů nebo kontaktovat kanály podpory v souvislosti s jakoukoli nerozpoznanou platbou či technickým problémem.",
+        "V rámci automatizovaného zpracování oznámení webhook služby Stripe vyvolá zahájení bankovního sporu následující opatření:"
+      ],
+      "title": "5. Zpětná Zúčtování (Chargeback) a Bankovní Spory"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "E-mailová adresa spojená s registrovaným účtem SpriteBoard.",
+        "Číslo interní faktury (formát INV-YYYY-NNNNNN) nebo identifikátor Stripe PaymentIntent dostupný v sekci Nastavení → Historie nákupů.",
+        "Přesné datum transakce a částka v USD.",
+        "Země bydliště a podrobné odůvodnění žádosti (technický incident, který nebyl vrácen automaticky, nebo uplatnění kogentního zákonného práva v jurisdikci Držitele účtu)."
+      ],
+      "paragraphs": [
+        "Má-li Držitel účtu za to, že jeho případ spadá pod kogentní zákonnou výjimku nebo nevyřešený technický incident, podá formální žádost s uvedením následujících údajů:"
+      ],
+      "title": "6. Formální Postup Podání Žádosti při Zákonné Výjimce nebo Technickém Incidentu"
+    }
+  ],
+  "subtitle": "Rámec upravující konečný digitální prodej, rušení pravidelných obnovení, automatické technické náhrady, kogentní zákonné výjimky podle jurisdikce a řešení zpětných zúčtování.",
+  "summary": "Pořízení prostoru na plátně a předplatná či průkazy SpriteBoard Pro jsou po digitálním plnění konečná a nevratná, s výjimkou automatických technických náhrad a nezadatelných zákonných práv spotřebitelů.",
+  "title": "Zásady Vracení Plateb, Rušení a Zpětných Zúčtování",
+  "version": "v3.0 · Platné"
+}

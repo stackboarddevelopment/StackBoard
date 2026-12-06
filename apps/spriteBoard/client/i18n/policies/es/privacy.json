@@ -1,0 +1,128 @@
+{
+  "badge": "Protección de Datos",
+  "effectiveDate": "05 de diciembre de 2026",
+  "lastUpdated": "05 de diciembre de 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "La presente Política de Privacidad describe de manera transparente cómo SpriteBoard recopila, utiliza, conserva y protege los datos personales tratados cuando el Usuario accede a la aplicación web, crea una cuenta, participa en espacios colaborativos en tiempo real, publica piezas gráficas o contenidos textuales vinculados a coordenadas o contrata SpriteBoard Pro.",
+        "El tratamiento de la información se rige por principios estrictos de minimización de datos, confidencialidad, seguridad técnica por diseño y limitación exclusiva a las finalidades legítimas detalladas en este documento."
+      ],
+      "title": "1. Alcance y Principios del Tratamiento"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Datos de identificación y perfil de cuenta: nombre de usuario, dirección de correo electrónico, estado de verificación del correo, preferencias de interfaz (idioma, tema visual, alto contraste, reducción de movimiento y alertas extendidas) y URL de avatar almacenado en Cloudflare R2 o asignado mediante perfil.",
+        "Credenciales y controles de seguridad: contraseña almacenada exclusivamente como hash criptográfico generado con bcrypt, secreto de autenticación en dos pasos (2FA TOTP), hashes de códigos de respaldo de un solo uso y, cuando se utilice Google OAuth 2.0, el identificador federado de cuenta de Google.",
+        "Datos de facturación y transacciones: identificador de cliente en Stripe, identificador de suscripción, PaymentIntent, estado de pago o disputa, moneda (USD), importes y comprobantes internos de compra o factura. SpriteBoard en ningún caso recibe ni almacena números completos de tarjeta ni códigos CVV.",
+        "Datos de publicaciones y actividad en los lienzos: archivos gráficos PNG/SVG sanitizados en Cloudflare R2, coordenadas y píxeles adquiridos, títulos o lemas, textos o mensajes vinculados a coordenadas, metadatos opcionales (nombre de autoría, preferencia de anonimato, código de país o región y URL de destino), aportaciones de píxeles en espacios colaborativos en tiempo real, estado de moderación y métricas agregadas de visualizaciones (hover), clics y redirecciones.",
+        "Datos de interacción comunitaria: registros de votaciones o reacciones emitidas sobre publicaciones y reportes de contenido presentados por usuarios autenticados o visitantes (incluyendo el identificador de cuenta o el hash SHA-256 de la dirección IP del reportante, motivo y detalles).",
+        "Registros técnicos de red, moderación y auditoría: dirección IP de conexión (y su hash SHA-256 en contadores distribuidos de moderación y limitación de tasa en Redis), agente de usuario (User-Agent), trazas HTTP, hashes SHA-256 y dictámenes de moderación automatizada, así como registros administrativos de auditoría ante acciones críticas."
+      ],
+      "paragraphs": [
+        "SpriteBoard recopila únicamente la información estrictamente necesaria para operar todas las modalidades de la Plataforma de forma segura y verificable:"
+      ],
+      "title": "2. Categorías de Datos Objeto de Tratamiento"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Ejecución del contrato de servicio: creación y gestión de la cuenta, autenticación, vinculación multicuenta (hasta 3 cuentas activas en sesión), procesamiento de compras en modalidades de pago, habilitación de sesiones colaborativas en tiempo real, activación de SpriteBoard Pro y exhibición de publicaciones en los lienzos.",
+        "Seguridad, prevención de fraude y moderación (interés legítimo): verificación anti-bot mediante Cloudflare Turnstile, sanitización binaria de archivos contra malware o scripts maliciosos, aplicación de cuotas en WebSocket y limitación distribuida de solicitudes (rate limiting), evaluación automatizada de contenido ilícito y gestión de disputas bancarias.",
+        "Cumplimiento de obligaciones legales y fiscales: conservación de comprobantes transaccionales, facturas internas, registros de reembolsos o contracargos y atención de requerimientos legítimos de autoridades competentes.",
+        "Comunicaciones transaccionales indispensables: envío de códigos de verificación, enlaces de restablecimiento de contraseña, autorización de cambio de correo, recibos de compra, notificaciones de fallo en renovaciones Pro y avisos sobre medidas de moderación."
+      ],
+      "paragraphs": [
+        "SpriteBoard no comercializa ni vende datos personales a terceros ni elabora perfiles publicitarios de seguimiento comportamental."
+      ],
+      "title": "3. Finalidades y Bases Jurídicas del Tratamiento"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "Para garantizar la disponibilidad operativa, la seguridad criptográfica y el procesamiento de pagos, SpriteBoard comparte únicamente los datos indispensables con los siguientes proveedores tecnológicos que actúan como encargados del tratamiento o pasarelas especializadas:"
+      ],
+      "table": {
+        "headers": [
+          "Proveedor / Servicio",
+          "Finalidad específica",
+          "Datos tratados"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Procesamiento de pagos, suscripciones, pases, reembolsos y gestión de disputas",
+            "Correo electrónico, nombre de usuario, ID de cliente, importes en USD y metadatos de la orden"
+          ],
+          [
+            "Cloudflare R2",
+            "Alojamiento aislado de avatares, piezas gráficas sanitizadas y respaldos cifrados",
+            "Imágenes sanitizadas (PNG, JPEG, WEBP, SVG) y copias de seguridad cifradas con AES-256-GCM"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 y Gemini API)",
+            "Inicio de sesión federado opcional y moderación automatizada de gráficos, textos y metadatos",
+            "Perfil básico autorizado en OAuth; imagen rasterizada, texto, título, autoría y URL en moderación"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Protección anti-bots en formularios de autenticación, registro y seguridad",
+            "Token de desafío y señales técnicas de navegador"
+          ],
+          [
+            "Servicio SMTP transaccional",
+            "Envío de códigos de seguridad, recibos de pago y notificaciones de cuenta",
+            "Dirección de correo electrónico, nombre de usuario y contenido transaccional del aviso"
+          ]
+        ]
+      },
+      "title": "4. Destinatarios y Encargados del Tratamiento"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Tokens y sesiones efímeras: los códigos de verificación (10 minutos), enlaces de restablecimiento, tickets de autenticación 2FA, nonces de Google OAuth (15 minutos) y tokens de sesión colaborativa WebSocket (2 horas) expiran automáticamente y son depurados.",
+        "Cachés de veredictos de moderación: los hashes SHA-256 y veredictos de moderación automatizada se almacenan en caché durante siete (7) días cuando son aprobados y durante treinta (30) días cuando son rechazados, a fin de impedir reintentos abusivos.",
+        "Checkouts abandonados y artefactos obsoletos: las reservas temporales de checkout duran diez (10) minutos; las colocaciones pendientes expiradas tras treinta (30) minutos y las canceladas o fallidas tras quince (15) minutos son depuradas periódicamente eliminando sus archivos asociados en Cloudflare R2, y los registros obsoletos se purgan definitivamente transcurridos siete (7) días.",
+        "Eliminación permanente de cuenta: al ejecutar la baja definitiva desde Configuración → Cuenta, se eliminan o anonimizan de manera permanente los datos identificativos, preferencias, sesiones activas y avatar en Cloudflare R2, conservándose únicamente la información mínima exigida por la legislación fiscal o contable aplicable durante los plazos legales correspondientes."
+      ],
+      "paragraphs": [
+        "SpriteBoard conserva los datos personales exclusivamente durante el período necesario para cumplir las finalidades descritas y las obligaciones legales aplicables:"
+      ],
+      "title": "5. Plazos de Conservación y Depuración Automática"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "Desde Configuración → Cuenta el Titular puede actualizar su perfil, modificar su dirección de correo mediante verificación en dos pasos, administrar su seguridad 2FA y ejecutar la eliminación permanente de su cuenta. Asimismo, puede exportar un reporte analítico en PDF de sus publicaciones desde la vista «Mis publicaciones».",
+        "title": "Ejercicio Directo en la Plataforma",
+        "tone": "info"
+      },
+      "items": [
+        "Acceso y portabilidad: consultar los datos del perfil, el historial completo de transacciones y facturas en Configuración → Historial de compras y las métricas de rendimiento de sus publicaciones.",
+        "Rectificación: actualizar el nombre de usuario, correo verificado, avatar, preferencias y los metadatos editables permitidos en publicaciones visibles.",
+        "Supresión: eliminar publicaciones propias de forma irreversible o solicitar la baja definitiva de la cuenta dentro de los límites legales de conservación fiscal.",
+        "Oposición, limitación y revisión humana: oponerse a tratamientos sustentados en interés legítimo o solicitar revisión administrativa humana respecto de dictámenes de moderación automatizada.",
+        "Reclamación ante autoridad de control: el Titular residente en el Espacio Económico Europeo o en jurisdicciones con autoridad de protección de datos conserva en todo momento el derecho de acudir ante la autoridad competente."
+      ],
+      "paragraphs": [
+        "De conformidad con marcos normativos internacionales como el RGPD (Unión Europea), la LFPDPPP (México), la LGPD (Brasil) y legislaciones equivalentes, el Titular podrá ejercer los siguientes derechos:"
+      ],
+      "title": "6. Derechos del Titular sobre sus Datos Personales"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Debido a la infraestructura distribuida de proveedores tecnológicos como Stripe, Google y Cloudflare, ciertos datos técnicos o transaccionales pueden procesarse fuera del país de residencia del Titular al amparo de cláusulas contractuales estándar, medidas técnicas de aislamiento y cifrado en tránsito TLS/SSL.",
+        "SpriteBoard no está dirigido a menores de edad que carezcan de capacidad legal para contratar conforme a la normativa de su jurisdicción, y no recopila deliberadamente datos personales de menores sin autorización válida de quienes ejerzan su representación legal."
+      ],
+      "title": "7. Transferencias Internacionales y Protección de Menores"
+    }
+  ],
+  "subtitle": "Declaración institucional sobre las categorías de datos personales tratados en SpriteBoard, los encargados tecnológicos autorizados, los plazos de conservación y el ejercicio de los derechos del Titular.",
+  "summary": "SpriteBoard trata exclusivamente los datos necesarios para gestionar cuentas, validar y alojar archivos sanitizados en Cloudflare R2, operar sesiones en tiempo real, moderar contenido ilícito y procesar pagos mediante Stripe, sin vender datos ni utilizar rastreadores publicitarios.",
+  "title": "Política de Privacidad y Protección de Datos",
+  "version": "v3.0 · Vigente"
+}

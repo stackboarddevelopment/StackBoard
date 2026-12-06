@@ -1,0 +1,128 @@
+{
+  "badge": "Gegevensbescherming",
+  "effectiveDate": "5 december 2026",
+  "lastUpdated": "5 december 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "Dit Privacybeleid zet op transparante wijze uiteen hoe SpriteBoard persoonsgegevens verzamelt, gebruikt, bewaart en beveiligt die worden verwerkt wanneer de Gebruiker toegang zoekt tot de webapplicatie, een account aanmaakt, deelneemt aan collaboratieve ruimten in realtime, grafische bestanden of aan coördinaten gekoppelde tekstuele inhoud publiceert dan wel SpriteBoard Pro afneemt.",
+        "De verwerking van gegevens wordt beheerst door strikte beginselen van minimale gegevensverwerking, vertrouwelijkheid, technische beveiliging door ontwerp (Security by Design) en uitsluitende doelbinding aan de in dit document omschreven gerechtvaardigde doeleinden."
+      ],
+      "title": "1. Reikwijdte en Beginselen van de Verwerking"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Accountidentificatie- en profielgegevens: gebruikersnaam, e-mailadres, verificatiestatus van het e-mailadres, interfacevoorkeuren (taal, visueel thema, hoog contrast, verminderde beweging en uitgebreide meldingen) en avatar-URL opgeslagen in Cloudflare R2 of per profiel toegewezen.",
+        "Inloggegevens en beveiligingscontroles: wachtwoord uitsluitend opgeslagen als cryptografische hash gegenereerd via bcrypt, geheim voor tweefactorauthenticatie (2FA TOTP), hashes van eenmalige herstelcodes en, bij gebruik van Google OAuth 2.0, de gefedereerde Google-accountidentificatie.",
+        "Facturerings- en transactiegegevens: Stripe-klantidentificatie, abonnementsidentificatie, PaymentIntent, betalings- of geschilstatus, valuta (USD), bedragen en interne aankoop- of factuurgegevens. SpriteBoard ontvangt of bewaart nimmer volledige betaalkaartnummers of CVV-codes.",
+        "Publicatie- en canvasactiviteitsgegevens: in Cloudflare R2 opgeslagen gesaneerde PNG-/SVG-grafische bestanden, verworven coördinaten en pixels, titels of slogans, aan coördinaten gekoppelde teksten of berichten, optionele metadata (auteursvermelding, anonimiteitsvoorkeur, land- of regiocode en bestemmings-URL), pixelbijdragen in live collaboratieve ruimten, moderatiestatus en geaggregeerde statistieken van hover-weergaven, klikken en doorverwijzingen.",
+        "Gegevens van community-interactie: registraties van op publicaties uitgebrachte stemmen of reacties en inhoudsmeldingen ingediend door geauthenticeerde Gebruikers of bezoekers (met inbegrip van de accountidentificatie van de melder dan wel de SHA-256-hash van diens IP-adres, de reden en nadere gegevens).",
+        "Technische netwerk-, moderatie- en auditlogboeken: verbindings-IP-adres (en de SHA-256-hash daarvan in gedistribueerde Redis-moderatie- en snelheidsbeperkingstellers), User-Agent-tekenreeks, HTTP-verzoektraceringen, SHA-256-hashes en geautomatiseerde moderatieoordeelslagen, alsmede administratieve auditlogboeken voor kritieke handelingen."
+      ],
+      "paragraphs": [
+        "SpriteBoard verzamelt uitsluitend die gegevens welke strikt noodzakelijk zijn om alle modaliteiten van het Platform veilig en controleerbaar te exploiteren:"
+      ],
+      "title": "2. Categorieën van Verwerkte Gegevens"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Uitvoering van de dienstenovereenkomst: aanmaak en beheer van het account, authenticatie, koppeling van meerdere accounts in een sessie (tot 3 actieve accounts), verwerking van aankopen in betaalde modaliteiten, facilitering van collaboratieve sessies in realtime, activering van SpriteBoard Pro en weergave van publicaties op canvassen.",
+        "Beveiliging, fraudepreventie en moderatie (gerechtvaardigd belang): anti-botverificatie via Cloudflare Turnstile, binaire bestandssanering tegen malware of kwaadaardige scripts, handhaving van WebSocket-quota en gedistribueerde snelheidsbeperking, geautomatiseerde screening van onrechtmatige inhoud en afhandeling van bankgeschillen.",
+        "Naleving van wettelijke en fiscale verplichtingen: bewaring van transactiebewijzen, interne facturen, terugbetalings- of terugboekingsregistraties en voldoening aan rechtmatige vorderingen van bevoegde autoriteiten.",
+        "Essentiële transactionele mededelingen: verzending van verificatiecodes, wachtwoordherstellinks, autorisaties voor e-mailwijziging, aankoopbewijzen, meldingen van mislukte Pro-verlengingen en kennisgevingen betreffende moderatiemaatregelen."
+      ],
+      "paragraphs": [
+        "SpriteBoard verkoopt of verhandelt geen persoonsgegevens aan derden en stelt geen gedragsgerichte reclameprofielen op."
+      ],
+      "title": "3. Doeleinden en Rechtsgronden van de Verwerking"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "Ter waarborging van operationele beschikbaarheid, cryptografische beveiliging en betalingsverwerking deelt SpriteBoard uitsluitend onmisbare gegevens met de volgende technologische dienstverleners die optreden als verwerkers of gespecialiseerde gateways:"
+      ],
+      "table": {
+        "headers": [
+          "Aanbieder / Dienst",
+          "Specifiek doeleinde",
+          "Verwerkte gegevens"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Betalingsverwerking, abonnementen, passen, terugbetalingen en geschillenbeheer",
+            "E-mailadres, gebruikersnaam, klant-ID, USD-bedragen en ordermetadata"
+          ],
+          [
+            "Cloudflare R2",
+            "Geïsoleerde hosting van avatars, gesaneerde grafische bestanden en versleutelde back-ups",
+            "Gesaneerde afbeeldingen (PNG, JPEG, WEBP, SVG) en met AES-256-GCM versleutelde back-ups"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 en Gemini API)",
+            "Optionele gefedereerde aanmelding en geautomatiseerde moderatie van grafische bestanden, tekst en metadata",
+            "Geautoriseerd OAuth-basisprofiel; gerasterde afbeelding, tekst, titel, auteursnaam en URL voor moderatie"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Anti-botbescherming op authenticatie-, registratie- en beveiligingsformulieren",
+            "Challenge-token en technische browsersignalen"
+          ],
+          [
+            "Transactionele SMTP-dienst",
+            "Bezorging van beveiligingscodes, betalingsbewijzen en accountmeldingen",
+            "E-mailadres, gebruikersnaam en transactionele meldingsinhoud"
+          ]
+        ]
+      },
+      "title": "4. Ontvangers en Verwerkers"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Kortstondige tokens en sessies: verificatiecodes (10 minuten), wachtwoordherstellinks, 2FA-authenticatietickets, Google OAuth-nonces (15 minuten) en WebSocket-sessietokens voor collaboratieve sessies (2 uur) vervallen automatisch en worden gewist.",
+        "Caches van moderatie-oordeelslagen: SHA-256-hashes en geautomatiseerde moderatie-oordeelslagen worden bij goedkeuring zeven (7) dagen en bij afwijzing dertig (30) dagen gecachet om misbruik door herhaalde pogingen te voorkomen.",
+        "Afgebroken checkouts en verouderde artefacten: tijdelijke checkout-reserveringen duren tien (10) minuten; verlopen openstaande plaatsingen na dertig (30) minuten en geannuleerde of mislukte plaatsingen na vijftien (15) minuten worden periodiek opgeschoond door de bijbehorende bestanden in Cloudflare R2 te verwijderen, en verouderde rijen worden na zeven (7) dagen definitief gewist.",
+        "Permanente accountverwijdering: bij uitvoering van permanente verwijdering via Instellingen → Account worden identificerende gegevens, voorkeuren, actieve sessies en de Cloudflare R2-avatar blijvend verwijderd of geanonimiseerd, met uitsluitend behoud van de minimale gegevens die krachtens toepasselijke fiscale of boekhoudkundige wetgeving gedurende de desbetreffende wettelijke termijnen vereist zijn."
+      ],
+      "paragraphs": [
+        "SpriteBoard bewaart persoonsgegevens uitsluitend gedurende de termijn die noodzakelijk is om aan de vermelde doeleinden en toepasselijke wettelijke verplichtingen te voldoen:"
+      ],
+      "title": "5. Bewaartermijnen en Geautomatiseerde Opschoning"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "Via Instellingen → Account kan de Betrokkene zijn profiel bijwerken, zijn e-mailadres wijzigen via tweestapsverificatie, zijn 2FA-beveiliging beheren en de permanente verwijdering van zijn account uitvoeren. Daarnaast kan hij vanuit de weergave \"Mijn publicaties\" een analytisch PDF-rapport van zijn publicaties exporteren.",
+        "title": "Rechtstreekse Uitoefening op het Platform",
+        "tone": "info"
+      },
+      "items": [
+        "Inzage en overdraagbaarheid: raadpleging van profielgegevens, de volledige transactie- en factuurgeschiedenis onder Instellingen → Aankoopgeschiedenis en prestatiestatistieken van de eigen publicaties.",
+        "Rectificatie: bijwerking van gebruikersnaam, geverifieerd e-mailadres, avatar, voorkeuren en toegestane bewerkbare metadata op zichtbare publicaties.",
+        "Gegevenswissing: onomkeerbare verwijdering van eigen publicaties of verzoek tot permanente accountbeëindiging binnen de wettelijke fiscale bewaartermijnen.",
+        "Bezwaar, beperking en menselijke tussenkomst: bezwaar maken tegen verwerkingen op grond van gerechtvaardigd belang of verzoeken om menselijke administratieve herbeoordeling met betrekking tot geautomatiseerde moderatiebesluiten.",
+        "Klacht bij een toezichthoudende autoriteit: Betrokkenen woonachtig in de Europese Economische Ruimte of in rechtsgebieden met een autoriteit voor gegevensbescherming behouden te allen tijde het recht om een klacht in te dienen bij de bevoegde toezichthouder."
+      ],
+      "paragraphs": [
+        "Overeenkomstig internationale regelgevingskaders zoals de AVG (Europese Unie), de LFPDPPP (Mexico), de LGPD (Brazilië) en gelijkwaardige wetgeving kan de Betrokkene de volgende rechten uitoefenen:"
+      ],
+      "title": "6. Rechten van de Betrokkene met betrekking tot Persoonsgegevens"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Vanwege de gedistribueerde infrastructuur van technologische dienstverleners zoals Stripe, Google en Cloudflare kunnen bepaalde technische of transactionele gegevens buiten het land van verblijf van de Betrokkene worden verwerkt onder modelcontractbepalingen, technische isolatiewaarborgen en TLS/SSL-versleuteling tijdens transport.",
+        "SpriteBoard is niet gericht op minderjarigen die volgens het recht van hun rechtsgebied niet handelingsbekwaam zijn om overeenkomsten te sluiten, en verzamelt niet opzettelijk persoonsgegevens van minderjarigen zonder geldige toestemming van hun wettelijke vertegenwoordigers."
+      ],
+      "title": "7. Internationale Doorgiften en Bescherming van Minderjarigen"
+    }
+  ],
+  "subtitle": "Institutionele verklaring waarin de categorieën van op SpriteBoard verwerkte persoonsgegevens, de gemachtigde technologische verwerkers, de bewaartermijnen en de uitoefening van de rechten van de Betrokkene worden uiteengezet.",
+  "summary": "SpriteBoard verwerkt uitsluitend de gegevens die nodig zijn voor accountbeheer, validatie en hosting van gesaneerde bestanden in Cloudflare R2, uitvoering van realtime sessies, moderatie van onrechtmatige inhoud en betalingsverwerking via Stripe, zonder verkoop van gegevens of inzet van reclametrackers.",
+  "title": "Privacy- en Gegevensbeschermingsbeleid",
+  "version": "v3.0 · Van kracht"
+}

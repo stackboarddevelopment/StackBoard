@@ -1,0 +1,117 @@
+{
+  "badge": "Zahlungen & Streitigkeiten",
+  "effectiveDate": "05. Dezember 2026",
+  "lastUpdated": "05. Dezember 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Grundsätzlich erfolgen nach Bestätigung der Zahlung und erfolgter digitaler Zuweisung von Koordinaten oder Bereichen auf der Leinwand bzw. nach Aktivierung des SpriteBoard Pro-Abonnements oder -Passes KEINE vollständigen oder teilweisen Rückerstattungen.",
+        "title": "Allgemeiner Ausschluss der Rückerstattung",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Diese Richtlinie zu Rückerstattungen, Kündigungen und Rückbuchungen regelt den einmaligen Erwerb von Bereichen auf kostenpflichtigen digitalen Leinwänden (sowohl dedizierte Grafikplatzierungen als auch koordinatengebundene Textveröffentlichungen) sowie wiederkehrende Abonnements und zeitlich befristete SpriteBoard Pro-Pässe, die über Stripe in US-Dollar (USD) abgewickelt werden.",
+        "Da sowohl die sofortige Zuweisung von Koordinaten innerhalb einer interaktiven Leinwand als auch die unmittelbare Freischaltung von Pro-Funktionen immaterielle digitale Inhalte und Dienstleistungen mit sofortiger Ausführung darstellen, ist jede bestätigte Transaktion endgültig und nicht erstattungsfähig, vorbehaltlich der in diesem Dokument ausdrücklich geregelten automatischen technischen Fälle und zwingenden gesetzlichen Ausnahmen."
+      ],
+      "title": "1. Grundsatz endgültiger und nicht erstattungsfähiger digitaler Transaktionen"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Wiederkehrende SpriteBoard Pro-Abonnements: Der Kontoinhaber kann die automatische Verlängerung jederzeit unter Einstellungen → Abrechnung kündigen. Die Kündigung beendet künftige periodische Belastungen, begründet jedoch weder eine Rückerstattung noch eine anteilige Gutschrift für verbleibende Tage des bereits abgerechneten Monats- oder Jahreszeitraums; der Pro-Zugang bleibt bis zum Ablauf des bezahlten Zyklus aktiv.",
+        "Einmalige zeitlich befristete Pässe (1, 6 oder 12 Monate): weisen keine automatische Verlängerung auf und sind nach ihrer Aktivierung nicht erstattungsfähig.",
+        "Freiwillige Löschung von Veröffentlichungen: Das manuelle Löschen einer Veröffentlichung im Bereich „Meine Veröffentlichungen“ gibt die belegten Koordinaten unwiderruflich frei und entfernt zugehörige Dateien gegebenenfalls aus Cloudflare R2, ohne einen Anspruch auf Rückerstattung oder Gutschrift zu begründen.",
+        "Ausblendung oder Entfernung aufgrund von Moderation: Die Einschränkung der öffentlichen Sichtbarkeit oder endgültige Entfernung von Grafiken, Texten, Urheberangaben, Titeln oder Links, die gegen die Nutzungsbedingungen verstoßen (wegen unzulässiger Inhalte, Betrugs, Phishing oder Verletzung geistigen Eigentums), begründet keinen Anspruch auf Rückerstattung."
+      ],
+      "paragraphs": [
+        "Zwischen der Kündigung künftiger Verlängerungen und der Rückerstattung bereits beglichener Entgelte ist eindeutig zu unterscheiden:"
+      ],
+      "title": "2. Kündigung von Verlängerungen, freiwillige Löschung und Moderation"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Gleichzeitige Koordinatenkollision (PIXEL_OVERLAP_REFUNDED): Beansprucht ein anderer Nutzer zwischen der Erstellung des Zahlungsvorgangs und dessen wirksamer Bestätigung rechtsgültig eine oder mehrere derselben Koordinaten, macht der Server den Vorgang rückgängig und veranlasst automatisch eine vollständige Rückerstattung über Stripe.",
+        "Schließung oder Deaktivierung der Leinwand während des Zahlungsvorgangs (CANVAS_CLOSED_REFUNDED): Wird eine Leinwand vor der Zahlungsbestätigung administrativ geschlossen oder deaktiviert, führt die Plattform automatisch eine vollständige Rückerstattung des Betrags durch.",
+        "Doppelbelastung oder nachweisbarer technischer Fehler: Wird eine unbeabsichtigte Mehrfachbelastung aufgrund einer System- oder Zahlungsgateway-Störung ohne erbrachte digitale Gegenleistung festgestellt, wird der zu viel berechnete Betrag erstattet."
+      ],
+      "paragraphs": [
+        "SpriteBoard führt automatische vollständige Rückerstattungen in spezifischen technischen Fällen durch, in denen das System die Zuweisung des beauftragten Bereichs verhindert:",
+        "Sobald eine Rückerstattung in Stripe veranlasst wurde, erscheint die Gutschrift erfahrungsgemäß innerhalb eines geschätzten Zeitraums von fünf (5) bis zehn (10) Werktagen auf der Abrechnung des ursprünglichen Zahlungsmittels, abhängig von den Verarbeitungszeiten des kartenausgebenden Finanzinstituts."
+      ],
+      "title": "3. Automatische Rückerstattungen bei technischen Vorfällen"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Keine Bestimmung dieser Richtlinie schränkt unabdingbare gesetzliche Rechte ein oder schließt diese aus, die dem Nutzer in seiner Eigenschaft als Verbraucher durch die Verbraucherschutzgesetze seines Wohnsitzlandes zwingend eingeräumt werden.",
+        "title": "Vorrang zwingenden Rechts",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Die allgemeinen Rückerstattungsausschlüsse gelten im gesetzlich maximal zulässigen Umfang; gleichwohl sehen bestimmte Rechtsordnungen zwingende gesetzliche Widerrufs-, Rücktritts- oder Gewährleistungsrechte bei Vertragswidrigkeit vor:"
+      ],
+      "table": {
+        "headers": [
+          "Rechtsordnung",
+          "Anwendbarer Rechtsrahmen",
+          "Spezifische Regelung und Reichweite"
+        ],
+        "rows": [
+          [
+            "Europäische Union und Europäischer Wirtschaftsraum (EWR)",
+            "Richtlinie 2011/83/EU (Art. 9 und Art. 16 Buchst. m) sowie Richtlinie (EU) 2019/770",
+            "Verbrauchern steht bei Fernabsatzverträgen grundsätzlich ein 14-tägiges Widerrufsrecht zu. Gemäß Art. 16 Buchst. m der Richtlinie 2011/83/EU gilt dieses Widerrufsrecht jedoch NICHT für die Bereitstellung digitaler Inhalte, die nicht auf einem körperlichen Datenträger geliefert werden, sobald die Ausführung mit vorheriger ausdrücklicher Zustimmung des Verbrauchers und dessen Kenntnisnahme vom Verlust des Widerrufsrechts begonnen hat (wie bei der Zuweisung von Koordinaten oder der Aktivierung digitaler Vorteile). Abhilfe oder Erstattung greift bei nicht behobener technischer Vertragswidrigkeit der digitalen Dienstleistung (Richtlinie 2019/770)."
+          ],
+          [
+            "Vereinigtes Königreich",
+            "Consumer Contracts Regulations 2013 (Regs. 29 und 37) sowie Consumer Rights Act 2015",
+            "Es gilt eine gesetzliche Widerrufsfrist von 14 Tagen, sofern nicht die sofortige digitale Bereitstellung mit ausdrücklicher Zustimmung und Verzichtserklärung nach Regulation 37 begonnen hat. Gesetzliche Rechte bei fehlerhaften oder nicht vertragsgemäßen digitalen Inhalten bleiben uneingeschränkt gewahrt."
+          ],
+          [
+            "Brasilien",
+            "Código de Defesa do Consumidor (Gesetz Nr. 8.078/1990, Art. 49)",
+            "Verbraucher, die außerhalb physischer Geschäftsräume Verträge schließen, verfügen über ein unabdingbares Widerrufsrecht innerhalb von sieben (7) Kalendertagen nach Vertragsabschluss oder Erhalt des digitalen Dienstes, das sie nach brasilianischem Recht zur Stornierung und vollständigen Rückerstattung berechtigt."
+          ],
+          [
+            "Australien, Neuseeland, Québec und weitere Rechtsordnungen",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act sowie gleichwertige lokale Gesetze",
+            "Unabdingbare gesetzliche Gewährleistungsrechte hinsichtlich fachgerechter Ausführung und Gebrauchstauglichkeit werden anerkannt; bei einer wesentlichen, SpriteBoard zuzurechnenden Leistungsstörung steht dem Verbraucher der entsprechende gesetzliche Rechtsbehelf zu."
+          ]
+        ]
+      },
+      "title": "4. Zwingende gesetzliche Ausnahmen nach Rechtsordnung"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Während einer offenen Streitigkeit (charge.dispute.created): Die betroffene Veröffentlichung wird umgehend aus der öffentlichen Ansicht ausgeblendet und mit der bestrittenen Belastung verknüpfte SpriteBoard Pro-Vorteile werden präventiv ausgesetzt.",
+        "Nachteilige Entscheidung (dispute lost): Gibt das ausstellende Institut der Rückbuchung gegen die Plattform statt, werden die beanspruchten Koordinaten dauerhaft widerrufen, zugehörige Dateien in Cloudflare R2 gegebenenfalls gelöscht und SpriteBoard ist berechtigt, das Konto wegen Missbrauchs von Streitbeilegungsverfahren dauerhaft zu sperren.",
+        "Vorteilhafte Entscheidung (dispute won): Wird die Streitigkeit zugunsten von SpriteBoard entschieden und wurde die Veröffentlichung nicht durch administrative Moderation ausgeblendet, wird ihre Sichtbarkeit wiederhergestellt."
+      ],
+      "paragraphs": [
+        "Vor Einleitung einer Bankrückbuchung (Chargeback) oder Streitigkeit wird der Nutzer nachdrücklich gebeten, seine Transaktion unter Einstellungen → Kaufverlauf zu prüfen oder sich bei nicht erkannten Belastungen bzw. technischen Problemen zunächst an den Support zu wenden.",
+        "In automatischer Ausführung von Stripe-Webhook-Benachrichtigungen löst die Eröffnung einer Bankstreitigkeit folgende Maßnahmen aus:"
+      ],
+      "title": "5. Rückbuchungen (Chargebacks) und Bankstreitigkeiten"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Mit dem registrierten SpriteBoard-Konto verknüpfte E-Mail-Adresse.",
+        "Interne Rechnungsnummer (Format INV-YYYY-NNNNNN) oder Stripe PaymentIntent-Kennung, einsehbar unter Einstellungen → Kaufverlauf.",
+        "Genaues Transaktionsdatum und Betrag in USD.",
+        "Wohnsitzland sowie detaillierte Begründung des Antrags (nicht automatisch erstatteter technischer Vorfall oder Geltendmachung eines zwingenden gesetzlichen Rechts in der Rechtsordnung des Kontoinhabers)."
+      ],
+      "paragraphs": [
+        "Ist der Kontoinhaber der Auffassung, dass sein Fall unter eine zwingende gesetzliche Ausnahme oder einen ungelösten technischen Vorfall fällt, hat er einen formellen Antrag unter Angabe der folgenden Elemente einzureichen:"
+      ],
+      "title": "6. Formelles Antragsverfahren bei gesetzlicher Ausnahme oder technischem Vorfall"
+    }
+  ],
+  "subtitle": "Rahmenwerk für endgültige digitale Verkäufe, Kündigung periodischer Verlängerungen, automatische technische Rückerstattungen, zwingende gesetzliche Ausnahmen nach Rechtsordnung sowie die Bearbeitung von Rückbuchungen.",
+  "summary": "Der Erwerb von Leinwandbereichen sowie SpriteBoard Pro-Abonnements oder -Pässe sind nach digitaler Ausführung endgültig und nicht erstattungsfähig, ausgenommen automatische technische Rückerstattungen sowie unabdingbare gesetzliche Verbraucherrechte.",
+  "title": "Richtlinie zu Rückerstattungen, Kündigungen und Rückbuchungen",
+  "version": "v3.0 · Gültig"
+}

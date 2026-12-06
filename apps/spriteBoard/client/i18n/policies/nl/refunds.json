@@ -1,0 +1,117 @@
+{
+  "badge": "Betalingen & Geschillen",
+  "effectiveDate": "5 december 2026",
+  "lastUpdated": "5 december 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Als algemene regel geldt dat zodra de betaling is bevestigd en de digitale toewijzing van coördinaten of ruimte op het canvas is uitgevoerd, dan wel het SpriteBoard Pro-abonnement of de pas is geactiveerd, GEEN volledige of gedeeltelijke terugbetalingen plaatsvinden.",
+        "title": "Algemene Regel van Niet-Terugbetaalbaarheid",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Dit Beleid inzake Terugbetalingen, Opzeggingen en Terugboekingen is van toepassing op eenmalige verwervingen van ruimte op betaalde digitale canvassen (zowel specifieke grafische plaatsingen als aan coördinaten gekoppelde tekstuele publicaties), alsmede op terugkerende abonnementen en tijdelijke SpriteBoard Pro-passen die in Amerikaanse dollars (USD) via Stripe worden verwerkt.",
+        "Aangezien zowel de onmiddellijke toewijzing van coördinaten binnen een interactief canvas als de directe activering van Pro-functionaliteiten immateriële digitale inhoud en diensten van onmiddellijke uitvoering betreffen, is elke bevestigde transactie definitief en niet-terugbetaalbaar, behoudens in de automatische technische gevallen en dwingende wettelijke uitzonderingen die uitdrukkelijk in dit document zijn neergelegd."
+      ],
+      "title": "1. Algemene Regel van Definitieve en Niet-Terugbetaalbare Digitale Transacties"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Terugkerende SpriteBoard Pro-abonnementen: de Accounthouder kan de automatische verlenging te allen tijde opzeggen via Instellingen → Facturering. Opzegging stopt toekomstige periodieke afschrijvingen, maar geeft geen recht op terugbetaling of pro-rata tegoed voor resterende dagen van de reeds gefactureerde maand- of jaarperiode; Pro-toegang blijft actief tot het verstrijken van de betaalde cyclus.",
+        "Eenmalige tijdelijke passen (1, 6 of 12 maanden): kennen geen automatische verlenging en zijn na activering niet-terugbetaalbaar.",
+        "Vrijwillige verwijdering van publicaties: het handmatig verwijderen van een publicatie via de sectie \"Mijn publicaties\" geeft de bezette coördinaten onomkeerbaar vrij en verwijdert waar van toepassing bijbehorende bestanden uit Cloudflare R2, zonder recht op terugbetaling of tegoed.",
+        "Verberging of verwijdering wegens moderatie: beperking van de publieke zichtbaarheid of definitieve verwijdering van een grafisch bestand, tekst, naamsvermelding, titel of link die in strijd is met de Servicevoorwaarden (wegens verboden inhoud, fraude, phishing of inbreuk op intellectuele eigendom) verleent geen recht op terugbetaling."
+      ],
+      "paragraphs": [
+        "Er dient een duidelijk onderscheid te worden gemaakt tussen het opzeggen van toekomstige verlengingen en het terugbetalen van reeds vereffende kosten:"
+      ],
+      "title": "2. Opzegging van Verlengingen, Vrijwillige Verwijdering en Moderatie"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Gelijktijdige coördinatenbotsing (PIXEL_OVERLAP_REFUNDED): indien tussen het aanmaken van de betalingsintentie en de daadwerkelijke bevestiging een andere Gebruiker rechtsgeldig een of meer van dezelfde coördinaten opeist, draait de server de verrichting terug en verricht hij automatisch een volledige terugbetaling via Stripe.",
+        "Sluiting of deactivering van het canvas tijdens betaling (CANVAS_CLOSED_REFUNDED): indien een canvas voorafgaand aan de betalingsbevestiging administratief wordt gesloten of uitgeschakeld, voert het Platform automatisch een volledige terugbetaling van het bedrag uit.",
+        "Dubbele afschrijving of aantoonbare technische fout: indien een onbedoelde meervoudige afschrijving wordt vastgesteld die is veroorzaakt door een systeem- of gatewaystoring zonder geleverde digitale tegenprestatie, wordt het te veel in rekening gebrachte bedrag terugbetaald."
+      ],
+      "paragraphs": [
+        "SpriteBoard verricht automatische volledige terugbetalingen in specifieke technische scenario's waarin het systeem verhindert dat de gecontracteerde ruimte wordt toegewezen:",
+        "Zodra een terugbetaling in Stripe is verwerkt, verschijnt de creditering doorgaans binnen een geschatte termijn van vijf (5) tot tien (10) werkdagen op het overzicht van de oorspronkelijke betaalmethode, afhankelijk van de verwerkingstijden van de uitgevende financiële instelling."
+      ],
+      "title": "3. Automatische Terugbetalingen wegens Technische Incidenten"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Geen enkele bepaling in dit beleid beperkt of sluit niet-afstandbare wettelijke rechten uit die dwingendrechtelijk aan de Gebruiker worden toegekend door de consumentenbeschermingswetgeving van zijn land van verblijf wanneer hij handelt in de hoedanigheid van consument.",
+        "title": "Voorrang van Dwingend Recht",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Algemene uitsluitingen van terugbetaling zijn van toepassing voor zover maximaal wettelijk toegestaan; niettemin voorzien bepaalde rechtsgebieden in dwingende wettelijke herroepings-, bedenktijd- of garantierechten bij gebrek aan conformiteit:"
+      ],
+      "table": {
+        "headers": [
+          "Rechtsgebied",
+          "Toepasselijk juridisch kader",
+          "Specifieke regel en reikwijdte"
+        ],
+        "rows": [
+          [
+            "Europese Unie en Europese Economische Ruimte (EER)",
+            "Richtlijn 2011/83/EU (art. 9 en art. 16 onder m) en Richtlijn (EU) 2019/770",
+            "Consumenten beschikken doorgaans over een herroepingsrecht van 14 kalenderdagen bij overeenkomsten op afstand. Op grond van art. 16 onder m van Richtlijn 2011/83/EU is dat herroepingsrecht echter NIET van toepassing op de levering van digitale inhoud die niet op een materiële drager wordt geleverd zodra de uitvoering is begonnen met voorafgaande uitdrukkelijke toestemming en erkenning van het verlies van het herroepingsrecht (zoals bij de toewijzing van coördinaten of activering van digitale voordelen). Herstel of terugbetaling is van toepassing bij niet-verholpen technisch gebrek aan conformiteit van de digitale dienst (Richtlijn 2019/770)."
+          ],
+          [
+            "Verenigd Koninkrijk",
+            "Consumer Contracts Regulations 2013 (Regs. 29 en 37) en Consumer Rights Act 2015",
+            "Er geldt een wettelijke annuleringstermijn van 14 dagen tenzij onmiddellijke digitale levering is aangevangen met uitdrukkelijke toestemming en afstand op grond van Regulation 37. Wettelijke rechten blijven volledig gerespecteerd wanneer digitale inhoud gebrekkig is of niet aan de overeenkomst beantwoordt."
+          ],
+          [
+            "Brazilië",
+            "Código de Defesa do Consumidor (Wet nr. 8.078/1990, art. 49)",
+            "Consumenten die buiten fysieke bedrijfsruimten contracteren bezitten een niet-afstandbaar herroepingsrecht binnen zeven (7) kalenderdagen na contractsluiting of ontvangst van de digitale dienst, waardoor zij krachtens Braziliaans recht annulering en volledige restitutie kunnen verzoeken."
+          ],
+          [
+            "Australië, Nieuw-Zeeland, Québec en overige rechtsgebieden",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act en gelijkwaardige lokale wetgeving",
+            "Niet-uitsluitbare wettelijke garanties inzake zorgvuldige uitvoering en geschiktheid voor het doel worden erkend; in geval van een aan SpriteBoard toe te rekenen ernstige tekortkoming van de dienst heeft de consument-Gebruiker recht op de desbetreffende wettelijke remedie."
+          ]
+        ]
+      },
+      "title": "4. Dwingende Wettelijke Uitzonderingen per Rechtsgebied"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Tijdens een openstaand geschil (charge.dispute.created): de betrokken publicatie wordt onmiddellijk voor het publiek verborgen en aan de betwiste afschrijving gekoppelde SpriteBoard Pro-voordelen worden preventief opgeschort.",
+        "Nadelige beslissing (dispute lost): indien de uitgevende instelling de terugboeking ten nadele van het Platform handhaaft, worden de opgeëiste coördinaten definitief ingetrokken, worden bijbehorende bestanden in Cloudflare R2 waar van toepassing verwijderd en kan SpriteBoard het account wegens misbruik van geschillen permanent schorsen.",
+        "Gunstige beslissing (dispute won): indien het geschil ten gunste van SpriteBoard wordt beslecht en de publicatie niet via administratieve moderatie was verborgen, wordt de zichtbaarheid ervan hersteld."
+      ],
+      "paragraphs": [
+        "Alvorens een bankterugboeking (chargeback) of geschil te initiëren, wordt de Gebruiker dringend verzocht zijn transactie te controleren onder Instellingen → Aankoopgeschiedenis dan wel bij een niet-herkende afschrijving of technisch probleem eerst contact op te nemen met de ondersteuningskanalen.",
+        "In geautomatiseerde uitvoering van Stripe-webhookmeldingen activeert het openen van een bankgeschil de volgende maatregelen:"
+      ],
+      "title": "5. Terugboekingen (Chargebacks) en Bankgeschillen"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "E-mailadres gekoppeld aan het geregistreerde SpriteBoard-account.",
+        "Intern factuurnummer (formaat INV-YYYY-NNNNNN) of Stripe PaymentIntent-identificatie beschikbaar onder Instellingen → Aankoopgeschiedenis.",
+        "Exacte transactiedatum en bedrag in USD.",
+        "Land van verblijf en gedetailleerde onderbouwing van het verzoek (niet automatisch terugbetaald technisch incident of uitoefening van een dwingend wettelijk recht in het rechtsgebied van de Accounthouder)."
+      ],
+      "paragraphs": [
+        "Wanneer de Accounthouder van oordeel is dat zijn geval valt onder een dwingende wettelijke uitzondering of een niet-opgelost technisch incident, dient hij een formeel verzoek in onder verstrekking van de volgende gegevens:"
+      ],
+      "title": "6. Formele Verzoekprocedure onder Wettelijke Uitzondering of Technisch Incident"
+    }
+  ],
+  "subtitle": "Kader voor definitieve digitale verkopen, opzegging van periodieke verlengingen, automatische technische terugbetalingen, dwingende wettelijke uitzonderingen per rechtsgebied en afhandeling van terugboekingen.",
+  "summary": "Verwervingen van canvasruimte en SpriteBoard Pro-abonnementen of -passen zijn na digitale uitvoering definitief en niet-terugbetaalbaar, behoudens automatische technische terugbetalingen en niet-afstandbare wettelijke consumentenrechten.",
+  "title": "Beleid inzake Terugbetalingen, Opzeggingen en Terugboekingen",
+  "version": "v3.0 · Van kracht"
+}

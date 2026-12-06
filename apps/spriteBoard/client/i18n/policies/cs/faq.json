@@ -1,0 +1,126 @@
+{
+  "badge": "Centrum Nápovědy",
+  "effectiveDate": "5. prosince 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard provozuje tři odlišné režimy interaktivních prostorů v závislosti na konfiguraci každého plátna: (1) placené vyhrazené grafické prostory, kde jsou podklady PNG nebo SVG zveřejňovány na neobsazených oblastech souřadnic; (2) placené prostory textových publikací navázaných na souřadnice, kde je pořizována jednotlivá souřadnice spolu se zprávou a volitelnými metadaty; a (3) otevřené prostory spolupráce v reálném čase, umožňující bezplatnou autentizovanou účast po dávkách pixelů s nastavitelnou paletou a postupným dobíjením na účet.",
+          "id": "canvas-modalities-overview",
+          "question": "Jaké režimy interaktivních pláten platforma SpriteBoard poskytuje?"
+        },
+        {
+          "answer": "Vyhrazené grafické prostory přijímají soubory PNG nebo SVG do 5 MB a nejvýše 100 000 obsazených pixelů na jedno umístění, s volitelným názvem či sloganem a cílovou adresou URL HTTP/HTTPS. Textové publikace navázané na souřadnice přidělují jednotlivý pixel nesoucí zprávu o délce až 500 znaků na standardních účtech (nebo až 2 500 znaků s SpriteBoard Pro) a volitelná metadata o autorství, anonymitě či zemi. V obou placených režimech se poplatek vypočítává podle sazby plátna v USD, s výhradou minimální zpracovatelné částky ve službě Stripe ve výši $0.50 USD.",
+          "id": "how-paid-spaces-work",
+          "question": "Jak fungují placené režimy a jaké technické limity se uplatňují?"
+        },
+        {
+          "answer": "Účast v otevřených prostorech spolupráce v reálném čase vyžaduje autentizovanou relaci a probíhá přes připojení WebSocket podložené dočasným tokenem podepsaným algoritmem HMAC-SHA256 (platnost 2 hodiny) a paletou barev nastavenou na plátně (2 až 32 barev). Standardní účty obdrží až 5 pixelů na dávku s dobitím 1 náboje každých 45 sekund, zatímco účty SpriteBoard Pro obdrží až 15 pixelů na dávku s dobitím každých 15 sekund. Tyto příspěvky nejsou výhradní a nenesou žádnou záruku trvalosti.",
+          "id": "how-live-collaborative-works",
+          "question": "Jak fungují otevřené prostory spolupráce v reálném čase a jaké kvóty platí?"
+        },
+        {
+          "answer": "Po zahájení procesu dokončení platby v placeném režimu jsou vybrané souřadnice uzamčeny v rámci desetiminutové (10 minut) dočasné rezervace, aby se předešlo souběžným nákupům stejného prostoru. Není-li platba v této lhůtě potvrzena, rezervace vyprší a automatizované úklidové úlohy odstraní čekající umístění po třiceti (30) minutách — nebo po patnácti (15) minutách v případě zrušení či selhání — přičemž odstraní i související dočasné soubory ve službě Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "Co se děje s vybranými souřadnicemi během platebního procesu?"
+        },
+        {
+          "answer": "Platné placené publikace zůstávají zobrazeny po dobu, po kterou zůstává příslušné plátno aktivní a obsah je plně v souladu s Podmínkami používání služby. Je-li plátno administrativně uzavřeno, nepřijímá nová umístění ani úpravy, přičemž zachovává stávající platná umístění. Ze sekce „Moje publikace“ může Držitel účtu své placené publikace dobrovolně odstranit; tato akce je nevratná, uvolní obsazené souřadnice, odstraní související soubory ve službě Cloudflare R2, je-li to relevantní, a nezakládá nárok na vrácení platby ani kredit.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Jak dlouho zůstává placená publikace aktivní a jaké účinky má její odstranění?"
+        }
+      ],
+      "title": "Režimy interaktivních pláten a účast"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro zpřístupňuje analytické metriky v reálném čase pro každou publikaci (zobrazení při najetí kurzorem, kliknutí a přesměrování) s exportem přehledů ve formátu PDF; umožňuje úpravu povolených metadat u viditelných publikací po zveřejnění; rozšiřuje kapacitu textových publikací navázaných na souřadnice z 500 na 2 500 znaků; a zvyšuje kvótu v otevřených prostorech spolupráce v reálném čase na 15 pixelů na dávku s dobitím každých 15 sekund. Nabízí se jako opakované měsíční ($9.99 USD/měsíc) nebo roční ($7.99 USD/měsíc účtované v jediné platbě $95.88 USD/rok) předplatné, případně jako jednorázové průkazy na 1 měsíc ($9.99 USD), 6 měsíců ($49.99 USD) nebo 12 měsíců ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Jaké funkce jsou zahrnuty v SpriteBoard Pro a jaké tarify jsou k dispozici?"
+        },
+        {
+          "answer": "Veškeré platby za pořízení prostoru na plátně, opakovaná předplatná a průkazy Pro jsou zpracovávány výhradně v amerických dolarech (USD) prostřednictvím služby Stripe. SpriteBoard nikdy nepřijímá ani na svých serverech neukládá úplná čísla karet ani kódy CVV. Selže-li inkaso opakovaného obnovení předplatného, systém odešle automatické transakční e-mailové upozornění k aktualizaci platební metody.",
+          "id": "payment-methods-and-currency",
+          "question": "V jaké měně a prostřednictvím jaké brány jsou platby zpracovávány?"
+        },
+        {
+          "answer": "Automatické obnovování měsíčního nebo ročního předplatného lze kdykoli zrušit v sekci Nastavení → Fakturace. Zrušení zastaví budoucí pravidelné platby při zachování aktivních výhod Pro až do koncového data již uhrazeného období, bez poměrných náhrad. Jednorázové dočasné průkazy na 1, 6 nebo 12 měsíců automaticky vyprší na konci sjednané doby.",
+          "id": "cancel-pro-renewal",
+          "question": "Jak se spravuje zrušení automatického obnovování SpriteBoard Pro?"
+        },
+        {
+          "answer": "Po potvrzení platební transakce odešle Platforma na registrovanou e-mailovou adresu transakční potvrzení. Kromě toho může Držitel účtu kdykoli zkontrolovat svou kompletní historii transakcí a interní faktury (formát INV-YYYY-NNNNNN) v sekci Nastavení → Historie nákupů.",
+          "id": "receipts-and-history",
+          "question": "Kde lze zkontrolovat potvrzení o platbě a historii fakturace?"
+        }
+      ],
+      "title": "SpriteBoard Pro, fakturace a platby"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Každý odeslaný soubor a balíček metadat prochází před uložením ve službě Cloudflare R2 binární sanitizací, ověřením proti lokálním seznamům blokací a automatizovaným vyhodnocením prostřednictvím modelů umělé inteligence (Google Gemini), a to jak při zveřejnění, tak při úpravě. Porušuje-li publikace Podmínky nebo je-li sankcionována správou, může být skryta před veřejným zobrazením — při zachování technické rezervace souřadnic, je-li to relevantní —, může mít uzamčeny úpravy a vyvolat e-mailové oznámení Držiteli účtu s uvedením důvodu.",
+          "id": "how-moderation-works",
+          "question": "Jak funguje moderační systém a jaké důsledky má skrytí publikace?"
+        },
+        {
+          "answer": "Publikace ve zpřístupněných režimech podporují reakce nebo hlasování autentizovaných Uživatelů (jeden aktivní hlas na účet a publikaci), jakož i hlášení obsahu podaná Uživateli nebo návštěvníky ohledně údajně závadného materiálu. Hlášení posuzuje administrátorský tým a používání více účtů nebo automatizace za účelem manipulace s hlasováním či podávání zlovolných hlášení je přísně zakázáno.",
+          "id": "community-reports-and-votes",
+          "question": "Jak fungují komunitní hlasování a hlášení obsahu?"
+        },
+        {
+          "answer": "Za účelem ochrany stability Platformy před opakovanými podáními zamítnutými moderací (3 nebo více zamítnutí) či nahromaděním nedokončených plateb (4 nebo více pokusů) v okně třiceti (30) minut uplatňuje systém postupné dočasné ochranné lhůty (cooldown) v rozmezí 15 až 60 minut před povolením dalších pokusů.",
+          "id": "upload-cooldowns",
+          "question": "Z jakých důvodů může být při pokusu o zveřejnění uplatněna preventivní dočasná ochranná lhůta?"
+        },
+        {
+          "answer": "Protože se jedná o digitální obsah a služby s okamžitým plněním, po potvrzení nákupů na plátnech ani po aktivaci předplatných či průkazů Pro se žádné platby nevracejí. Jedinými výjimkami jsou automatické technické náhrady ve službě Stripe při souběžném překrytí souřadnic (PIXEL_OVERLAP_REFUNDED) nebo uzavření plátna během platby (CANVAS_CLOSED_REFUNDED), ověřené duplicitní platby a nezadatelná zákonná práva spotřebitelů podle kogentních předpisů (například EU/EHP, Spojeného království nebo Brazílie).",
+          "id": "refund-policy-summary",
+          "question": "Za jakých konkrétních okolností se poskytuje vrácení platby?"
+        },
+        {
+          "answer": "Po obdržení oficiálního oznámení o bankovním sporu ze služby Stripe (charge.dispute.created) jsou související publikace okamžitě skryty a navázané výhody Pro jsou preventivně pozastaveny. Je-li bankovní rozhodnutí pro Platformu nepříznivé, přidělené souřadnice jsou trvale odňaty, související soubory ve službě Cloudflare R2 jsou odstraněny, je-li to relevantní, a porušující účet může být trvale pozastaven.",
+          "id": "chargebacks-and-disputes",
+          "question": "Jaká technická opatření se spouštějí při zpětném zúčtování nebo bankovním sporu?"
+        }
+      ],
+      "title": "Moderace, integrita komunity, vracení plateb a spory"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Přihlášení lze provést pomocí e-mailové adresy s heslem chráněným algoritmem bcrypt nebo prostřednictvím Google OAuth 2.0. V sekci Nastavení → Zabezpečení lze zapnout dvoufaktorové ověření (2FA TOTP v souladu se standardem RFC 6238) s jednorázovými záložními kódy. Kritické formuláře integrují Cloudflare Turnstile a relace se opírají o soubory cookie HttpOnly podepsané algoritmem HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Jaké mechanismy autentizace a ochrany účtu SpriteBoard zavádí?"
+        },
+        {
+          "answer": "Jedna relace prohlížeče podporuje současné propojení nejvýše tří (3) aktivních účtů pro přepínání mezi nimi z uživatelské nabídky. Používání více účtů k obcházení kvót, časovačů dobíjení v reálném čase, moderačních omezení nebo integrity hlasování je však přísně zakázáno.",
+          "id": "multi-account-limit",
+          "question": "Jaký je limit současně propojených účtů v jednom prohlížeči?"
+        },
+        {
+          "answer": "Jak profilové avatary (PNG, JPEG nebo WEBP do 2 MB), tak grafické podklady pro plátna (PNG nebo SVG do 5 MB) jsou ukládány výhradně ve službě Cloudflare R2 po absolvování ověření binárního podpisu (magic bytes) a sanitizace proti škodlivému kódu, aniž by se soubory nahrané uživateli zapisovaly na lokální disk serveru.",
+          "id": "file-storage-location",
+          "question": "Kde a pod jakými kontrolami jsou ukládány nahrané obrázky a avatary?"
+        },
+        {
+          "answer": "Držitel účtu může aktualizovat profilové údaje, změnit e-mailovou adresu, stahovat přehledy svých publikací ve formátu PDF nebo provést trvalé smazání účtu v sekci Nastavení → Účet, jakož i uplatnit práva na přístup, opravu, výmaz, námitku a omezení stanovená v Zásadách ochrany osobních údajů.",
+          "id": "privacy-rights-requests",
+          "question": "Jak může Držitel účtu aktualizovat, exportovat nebo požádat o výmaz svých osobních údajů?"
+        }
+      ],
+      "title": "Účet, úložiště a ochrana údajů"
+    }
+  ],
+  "lastUpdated": "5. prosince 2026",
+  "sections": [],
+  "subtitle": "Formální informační kompendium pokrývající fungování tří režimů interaktivních pláten, pořízení prostorů a SpriteBoard Pro, automatizovanou moderaci, platby a technickou bezpečnost.",
+  "summary": "",
+  "title": "Často Kladené Otázky",
+  "version": "v3.0 · Platné"
+}

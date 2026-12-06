@@ -1,0 +1,90 @@
+{
+  "badge": "Technische Beveiliging",
+  "effectiveDate": "5 december 2026",
+  "lastUpdated": "5 december 2026",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Cryptografische wachtwoordhashing: alle gebruikerswachtwoorden worden uitsluitend opgeslagen via bcrypt met een unieke salt per account; inloggegevens worden nimmer in leesbare tekst bewaard.",
+        "Ondertekende sessies met constante-tijdverificatie: sessiecookies (HttpOnly, SameSite=Lax, Secure in HTTPS-omgevingen) worden ondertekend met HMAC-SHA256 met een strikte vervaltermijn van zeven (7) dagen en gevalideerd via constante-tijdvergelijking (crypto.timingSafeEqual).",
+        "Tweefactorauthenticatie (2FA): ingebouwde ondersteuning voor TOTP-authenticatieapplicaties (RFC 6238), eenmalige herstelcodes opgeslagen als cryptografische hashes en 2FA-aanmeldingstickets die na eenmalig gebruik in Redis ongeldig worden gemaakt.",
+        "Beveiliging van Google OAuth 2.0 en e-mailwijziging: autorisatiestromen koppelen een willekeurige nonce aan een HttpOnly-cookie van vijftien (15) minuten en verifiëren eenmalige kortstondige tokens om spoofing- of replay-aanvallen te neutraliseren.",
+        "Realtime authenticatie: deelname aan open collaboratieve ruimten vereist kortstondige, met HMAC-SHA256 ondertekende tokens met een maximale geldigheid van twee (2) uur, gebonden aan het geauthenticeerde account, het actieve lidmaatschapsniveau en het specifieke canvas."
+      ],
+      "paragraphs": [
+        "SpriteBoard handhaaft strikte cryptografische controles over alle identiteits-, authenticatie- en sessiebeheerlagen:"
+      ],
+      "title": "1. Authenticatie, Sessies en Identiteitsbescherming"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "Anti-CSRF-bescherming: elk toestandsveranderend verzoek dat via cookies wordt geauthenticeerd controleert de herkomstovereenstemming via de headers Origin, Referer en Sec-Fetch-Site.",
+        "Preventie van XSS en SQL-injectie: alle zowel aan serverzijde (SSR) als aan clientzijde weergegeven gegevens worden strikt geëscaped, HTTP-antwoorden dwingen defensieve headers af (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN en Referrer-Policy) en alle MySQL-query's gebruiken geparametriseerde prepared statements.",
+        "Gedistribueerde snelheidsbeperking, atomaire quota en anti-botbescherming: gevoelige authenticatie-, upload-, meldings-, gebeurtenis- en betalingsroutes handhaven door Redis ondersteunde gedistribueerde snelheidsbegrenzers en anti-botvalidatie via Cloudflare Turnstile; ondertussen voeren realtime WebSocket-servers atomaire quotahandhaving uit via Redis Lua-scripts."
+      ],
+      "paragraphs": [
+        "Backenddiensten passen voortdurende defensieve validatie toe op elk HTTP-verzoek en elke realtime verbinding:"
+      ],
+      "title": "2. Beveiliging van Webapplicatie, API en Realtime Verkeer"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Geen enkel door gebruikers geüpload bestand wordt uitgevoerd of opgeslagen op het lokale bestandssysteem van de applicatieserver. Elk geldig bestand wordt uitsluitend geïsoleerd in Cloudflare R2 nadat het binaire en syntactische inspectie heeft doorstaan.",
+        "title": "Strikte Isolatie van Geüploade Bestanden",
+        "tone": "info"
+      },
+      "items": [
+        "Verificatie van binaire handtekeningen (magic bytes): de server valideert de daadwerkelijke binaire header van avatars (PNG, JPEG of WEBP tot 2 MB) en canvasafbeeldingen (PNG of SVG tot 5 MB), waarbij PE/DLL-uitvoerbare bestanden, ELF/Mach-O-binaries, Java-bytecode of shellscripts worden geweigerd.",
+        "Diepgaande inhoudsinspectie en strikte SVG-blokkering: de volledige buffer wordt gescand om gevaarlijke actieve tags of externe verwijzingen (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, inline-eventattributen en gecodeerde HTML-entiteiten) te weigeren.",
+        "Veilige levering vanuit Cloudflare R2: SVG-bestanden worden geserveerd met een Content-Disposition: attachment-header om scriptuitvoering in de oorsprongscontext te voorkomen, en bestandsnamen worden willekeurig en veilig gegenereerd zonder path traversal."
+      ],
+      "paragraphs": [
+        "Het uploaden van avatars en grafische bestanden vormt een kritiek aanvalsoppervlak dat wordt beschermd door meerlaagse sanering:"
+      ],
+      "title": "3. Bestandssanering en Isolatie in Cloudflare R2"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Lokale blokkeerlijsten en URL-validatie: onveilige protocollen (javascript:, data:, vbscript:, file:), letterlijke IPv4-adressen in externe links en uitdrukkelijk verboden termen worden geblokkeerd.",
+        "Cryptografische cache en geautomatiseerde screening: inhoud en metadata worden geïdentificeerd via SHA-256-hash (waarbij goedgekeurde oordelen 7 dagen en afgewezen oordelen 30 dagen worden gecachet) en beoordeeld via Google Gemini onder fail-closed-beleid en een dagelijkse veiligheidsschakelaar.",
+        "Progressieve beheersing en periodieke opschoning: herhaalde afwijzingen of afgebroken checkouts activeren tijdelijke afkoelperioden van 15 tot 60 minuten, terwijl geautomatiseerde onderhoudstaken verlopen reserveringen en hun bijbehorende artefacten uit Cloudflare R2 verwijderen."
+      ],
+      "paragraphs": [
+        "De integriteit van interactieve ruimten wordt gewaarborgd door geautomatiseerde moderatie- en opschoningscontroles:"
+      ],
+      "title": "4. Inhoudsbeveiliging en Geautomatiseerde Moderatie"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "PCI-DSS-isolatie: gevoelige betaalkaartgegevens passeren nimmer over en verblijven nimmer op servers van SpriteBoard; zij worden volledig verwerkt via Stripe Elements en de Stripe-API.",
+        "Webhook-verificatie en gedistribueerde vergrendelingen: Stripe-webhooks vereisen een geldige cryptografische handtekening geverifieerd tegen de ruwe HTTP-body (express.raw), 24-uurs deduplicatie en gedistribueerde Redis-vergrendelingen om gelijktijdige dubbele verwerking te voorkomen.",
+        "Strikte server-side validatie: alvorens enig abonnement, pas of coördinatentoewijzing te bevestigen, verifieert de backend rechtstreeks bij Stripe dat de PaymentIntent de status succeeded heeft, luidt in USD, exact overeenkomt met het bedrag en aansluit bij het eigendom van het geauthenticeerde account."
+      ],
+      "paragraphs": [
+        "Elke financiële verrichting wordt volledig aan serverzijde tegenover Stripe gevalideerd voordat coördinaten of lidmaatschappen worden toegekend:"
+      ],
+      "title": "5. Betalingsintegriteit en Betalingsbeveiliging"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Op rollen gebaseerde toegangscontrole (RBAC) en auditspoor: administratieve handelingen vereisen applicatiegebonden granulaire machtigingen, gedetailleerde auditlogboeken en onmiddellijke cache-invalidatie bij intrekking.",
+        "Versleutelde back-ups met geverifieerde integriteit: via beheer aangestuurde databaseback-ups worden versleuteld met AES-256-GCM met SHA-256-integriteitsverificatie en opgeslagen in een geïsoleerde privé-bucket op Cloudflare R2.",
+        "Beschikbaarheidsmonitoring en gecontroleerde uitschakeling: het Platform stelt onafhankelijke liveness- (/api/health) en reële MySQL-/Redis-readiness-probes (/api/ready) beschikbaar en voert bij afsluiting geordende verbindingsafbouw en gebeurtenisverwerking uit."
+      ],
+      "paragraphs": [
+        "Indien een onderzoeker of Gebruiker een potentiële beveiligingskwetsbaarheid in SpriteBoard vaststelt, handelt deze overeenkomstig de beginselen van verantwoorde openbaarmaking (responsible disclosure) — waarbij toegang tot gegevens van derden, wijziging van records of aantasting van de beschikbaarheid van de dienst achterwege blijft — en meldt hij reproduceerbare technische details aan het beheerteam van het Platform."
+      ],
+      "title": "6. Infrastructuur, Governance, Versleutelde Back-ups en Verantwoorde Openbaarmaking"
+    }
+  ],
+  "subtitle": "Defensieve architectuur, cryptografische controles, isolatie in Cloudflare R2, betalingsvalidatie en realtime beveiliging geïmplementeerd binnen SpriteBoard.",
+  "summary": "SpriteBoard implementeert bcrypt-hashing, HMAC-SHA256-sessies, RFC 6238 2FA, CSRF-/XSS-mitigatie, binaire sanering voorafgaand aan opslag in Cloudflare R2, strikte Stripe-webhookverificatie, atomaire realtime quota en met AES-256-GCM versleutelde back-ups.",
+  "title": "Beveiligingsbeleid en Beveiligingspraktijken",
+  "version": "v3.0 · Van kracht"
+}

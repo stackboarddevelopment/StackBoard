@@ -1,0 +1,126 @@
+{
+  "badge": "Tukikeskus",
+  "effectiveDate": "5. joulukuuta 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoardissa toimii kunkin piirtoalustan määrityksen mukaisesti kolme erilaista vuorovaikutteisten tilojen toimintamuotoa: (1) maksulliset erilliset grafiikkatilat, joihin julkaistaan PNG- tai SVG-aineistoja vapaille koordinaattialueille; (2) maksulliset koordinaatteihin sidotut tekstijulkaisutilat, joissa hankitaan yksittäinen koordinaatti viestin ja valinnaisten metatietojen kera; sekä (3) avoimet reaaliaikaiset yhteistyötilat, jotka mahdollistavat maksuttoman todennetun osallistumisen pikselierinä määritettävän väripaletin ja tilikohtaisen asteittaisen latauksen puitteissa.",
+          "id": "canvas-modalities-overview",
+          "question": "Mitä vuorovaikutteisten piirtoalustojen toimintamuotoja SpriteBoard-alusta tarjoaa?"
+        },
+        {
+          "answer": "Erilliset grafiikkatilat hyväksyvät PNG- tai SVG-tiedostoja enintään 5 MB kokoisina ja enintään 100 000 varatulla pikselillä sijoitusta kohden, sisältäen valinnaisen otsikon tai iskulauseen sekä HTTP/HTTPS-kohdeosoitteen. Koordinaatteihin sidotut tekstijulkaisut varaavat yksittäisen pikselin enintään 500 merkin pituisella viestillä vakiotileillä (tai enintään 2 500 merkillä SpriteBoard Pro -tilillä) sekä valinnaisilla tekijä-, anonymiteetti- tai maatiedoilla. Molemmissa maksullisissa toimintamuodoissa maksu lasketaan piirtoalustan USD-hinnaston mukaisesti noudattaen Stripen $0.50 USD vähimmäiskäsittelyveloitusta.",
+          "id": "how-paid-spaces-work",
+          "question": "Miten maksulliset toimintamuodot toimivat ja mitä teknisiä rajoja sovelletaan?"
+        },
+        {
+          "answer": "Osallistuminen avoimiin reaaliaikaisiin yhteistyötiloihin edellyttää todennettua istuntoa ja toimii WebSocket-yhteyden kautta, jota tukee HMAC-SHA256-allekirjoitettu lyhytikäinen tunniste (voimassa 2 tuntia) sekä piirtoalustalle määritetty väripaletti (2–32 väriä). Vakiotilit saavat enintään 5 pikseliä erää kohden ja 1 latauksen joka 45. sekunti, kun taas SpriteBoard Pro -tilit saavat enintään 15 pikseliä erää kohden latautuessa joka 15. sekunti. Nämä lisäykset eivät ole yksinoikeudellisia eivätkä sisällä pysyvyystakuuta.",
+          "id": "how-live-collaborative-works",
+          "question": "Miten avoimet reaaliaikaiset yhteistyötilat toimivat ja mitä kiintiöitä sovelletaan?"
+        },
+        {
+          "answer": "Kun maksullisen toimintamuodon kassaprosessi (checkout) käynnistetään, valitut koordinaatit lukitaan kymmenen (10) minuutin väliaikaisella varauksella samanaikaisten ostojen estämiseksi samalle alueelle. Mikäli maksua ei vahvisteta kyseisessä ajassa, varaus raukeaa ja automatisoidut siivoustehtävät poistavat odottavat sijoitukset kolmenkymmenen (30) minuutin kuluttua — tai viidentoista (15) minuutin kuluttua, jos ne peruutettiin tai epäonnistuivat — poistaen samalla niihin liittyvät väliaikaiset tiedostot Cloudflare R2 -palvelusta.",
+          "id": "temporary-reservation-checkout",
+          "question": "Mitä valituille koordinaateille tapahtuu maksutapahtuman aikana?"
+        },
+        {
+          "answer": "Kelvolliset maksulliset julkaisut pysyvät esillä niin kauan kuin vastaava piirtoalusta pysyy aktiivisena ja sisältö noudattaa täysin Käyttöehtoja. Mikäli piirtoalusta suljetaan hallinnollisesti, se ei ota vastaan uusia sijoituksia tai muokkauksia säilyttäen kuitenkin olemassa olevat kelvolliset sijoitukset. Osiosta \"Omat julkaisut\" Tilinhaltija voi vapaaehtoisesti poistaa maksulliset julkaisunsa; tämä toimenpide on peruuttamaton, vapauttaa varatut koordinaatit, poistaa asiaankuuluvat tiedostot Cloudflare R2 -palvelusta soveltuvin osin eikä oikeuta palautukseen tai hyvitykseen.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Kuinka kauan maksullinen julkaisu pysyy aktiivisena ja mitä vaikutuksia sen poistamisella on?"
+        }
+      ],
+      "title": "Vuorovaikutteiset piirtoalustamuodot ja osallistuminen"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro avaa julkaisukohtaiset reaaliaikaiset analytiikkamittarit (hiiren kohdistusnäyttökerrat, napsautukset ja uudelleenohjaukset) PDF-raporttiviennillä; mahdollistaa sallittujen metatietojen jälkikäteisen muokkauksen näkyvissä julkaisuissa; laajentaa koordinaatteihin sidottujen tekstijulkaisujen kapasiteetin 500 merkistä 2 500 merkkiin; ja nostaa avoimen reaaliaikaisen yhteistyötilan kiintiön 15 pikseliin erää kohden latausvälillä 15 sekuntia. Sitä tarjotaan toistuvana kuukausitilauksena ($9.99 USD/kk) tai vuositilauksena ($7.99 USD/kk laskutettuna yhdellä $95.88 USD/vuosi veloituksella) taikka kertamaksullisina passeina 1 kuukaudeksi ($9.99 USD), 6 kuukaudeksi ($49.99 USD) tai 12 kuukaudeksi ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Mitä ominaisuuksia SpriteBoard Pro sisältää ja mitä tilausvaihtoehtoja on saatavilla?"
+        },
+        {
+          "answer": "Kaikki piirtoalustan tilahankintojen, toistuvien tilausten ja Pro-passien veloitukset käsitellään yksinomaan Yhdysvaltain dollareissa (USD) Stripen kautta. SpriteBoard ei koskaan vastaanota eikä tallenna täydellisiä korttinumeroita tai CVV-koodeja palvelimilleen. Mikäli toistuvan tilauksen uusimisveloitus epäonnistuu, järjestelmä lähettää automaattisen tapahtumasähköposti-ilmoituksen maksutavan päivittämiseksi.",
+          "id": "payment-methods-and-currency",
+          "question": "Missä valuutassa ja minkä maksuvälittäjän kautta maksut käsitellään?"
+        },
+        {
+          "answer": "Kuukausi- tai vuositilauksen automaattinen uusiminen voidaan peruuttaa milloin tahansa polusta Asetukset → Laskutus. Peruutus pysäyttää tulevat kausiveloitukset säilyttäen Pro-edut aktiivisina jo maksetun kauden päättymispäivään saakka ilman suhteutettuja palautuksia. Kertamaksulliset 1, 6 tai 12 kuukauden määräaikaiset passit päättyvät automaattisesti tilatun jakson lopussa.",
+          "id": "cancel-pro-renewal",
+          "question": "Miten SpriteBoard Pro -tilauksen automaattisen uusimisen peruutus hoidetaan?"
+        },
+        {
+          "answer": "Maksutapahtuman vahvistamisen jälkeen Alusta lähettää tapahtumakuitin rekisteröityyn sähköpostiosoitteeseen. Lisäksi Tilinhaltija voi tarkastella täydellistä maksutapahtumahistoriaansa ja sisäisiä laskujaan (muodossa INV-YYYY-NNNNNN) milloin tahansa polussa Asetukset → Ostohistoria.",
+          "id": "receipts-and-history",
+          "question": "Mistä maksukuitteja ja laskutushistoriaa voi tarkastella?"
+        }
+      ],
+      "title": "SpriteBoard Pro, laskutus ja maksut"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Jokainen lähetetty tiedosto ja metatietokuorma käy läpi binääripuhdistuksen ennen Cloudflare R2 -tallennusta, tarkistuksen paikallisia estolistoja vasten sekä automatisoidun arvioinnin tekoälymallien (Google Gemini) avulla sekä julkaisun että muokkauksen yhteydessä. Mikäli julkaisu rikkoo Ehtoja tai hallinto määrää sille seuraamuksen, se voidaan piilottaa julkisesta näkymästä — säilyttäen teknisen koordinaattivarauksen soveltuvin osin — lukita muokkaukselta ja lähettää Tilinhaltijalle sähköposti-ilmoitus syyn kera.",
+          "id": "how-moderation-works",
+          "question": "Miten moderointijärjestelmä toimii ja mitä seurauksia julkaisun piilottamisesta aiheutuu?"
+        },
+        {
+          "answer": "Käytössä olevien toimintamuotojen julkaisut tukevat todennettujen Käyttäjien reaktioita tai äänestyksiä (yksi aktiivinen ääni tiliä ja julkaisua kohden) sekä Käyttäjien tai vierailijoiden lähettämiä sisältöilmiantoja väitetysti sääntöjenvastaisesta materiaalista. Hallintatiimi arvioi ilmiannot, ja useiden tilien tai automaation käyttäminen äänestysten manipuloimiseksi taikka pahantahtoisten ilmiantojen lähettämiseksi on ehdottomasti kielletty.",
+          "id": "community-reports-and-votes",
+          "question": "Miten yhteisön äänestykset ja sisältöilmiannot toimivat?"
+        },
+        {
+          "answer": "Alustan vakauden suojaamiseksi toistuvilta moderoinnin hylkäämiltä lähetyksiltä (3 tai useampia hylkäyksiä) tai kertyneiltä hylätyiltä maksuvarauksilta (4 tai useampia yrityksiä) kolmenkymmenen (30) minuutin aikaikkunassa järjestelmä asettaa asteittaisia 15–60 minuutin tilapäisiä estoaikoja ennen uusien yritysten sallimista.",
+          "id": "upload-cooldowns",
+          "question": "Mistä syistä julkaisuyrityksen yhteydessä voidaan asettaa ennaltaehkäisevä tilapäinen estoaika?"
+        },
+        {
+          "answer": "Koska kyseessä ovat välittömästi suoritettavat digitaaliset sisällöt ja palvelut, palautuksia ei myönnetä piirtoalustaostosten vahvistamisen tai Pro-tilausten taikka -passien aktivoinnin jälkeen. Ainoat poikkeukset ovat Stripen automaattiset tekniset palautukset samanaikaisen koordinaattien päällekkäisyyden (PIXEL_OVERLAP_REFUNDED) tai maksutapahtuman aikaisen piirtoalustan sulkemisen (CANVAS_CLOSED_REFUNDED) vuoksi, todennetut kaksoisveloitukset sekä pakottavan lainsäädännön mukaiset luopumattomat kuluttajanoikeudet (kuten EU/ETA, Yhdistynyt kuningaskunta tai Brasilia).",
+          "id": "refund-policy-summary",
+          "question": "Missä nimenomaisissa tilanteissa palautus myönnetään?"
+        },
+        {
+          "answer": "Kun Stripeltä vastaanotetaan virallinen ilmoitus pankkikiistasta (charge.dispute.created), siihen liittyvät julkaisut piilotetaan välittömästi ja liitetyt Pro-edut keskeytetään ennaltaehkäisevästi. Mikäli pankkiratkaisu on Alustan kannalta kielteinen, varatut koordinaatit peruutetaan pysyvästi, asiaankuuluvat tiedostot Cloudflare R2 -tallennuksessa poistetaan soveltuvin osin ja rikkonut tili voidaan jäädyttää pysyvästi.",
+          "id": "chargebacks-and-disputes",
+          "question": "Mitä teknisiä toimenpiteitä takaisinveloitus tai pankkikiista käynnistää?"
+        }
+      ],
+      "title": "Moderointi, yhteisön eheys, palautukset ja kiistat"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Kirjautuminen voidaan suorittaa sähköpostiosoitteella ja bcrypt-suojatulla salasanalla tai Google OAuth 2.0 -palvelun kautta. Polusta Asetukset → Tietoturva voidaan ottaa käyttöön kaksivaiheinen tunnistautuminen (RFC 6238 -standardin mukainen 2FA TOTP) kertakäyttöisine varakoodeineen. Kriittiset lomakkeet integroivat Cloudflare Turnstile -suojauksen, ja istunnot perustuvat HMAC-SHA256-allekirjoitettuihin HttpOnly-evästeisiin.",
+          "id": "auth-and-2fa",
+          "question": "Mitä todentamis- ja tilinsuojausmekanismeja SpriteBoard käyttää?"
+        },
+        {
+          "answer": "Yksi selainistunto tukee enintään kolmen (3) aktiivisen tilin samanaikaista liittämistä niiden välillä vaihtamiseksi käyttäjävalikosta. Useiden tilien käyttäminen kiintiöiden, reaaliaikaisten latausajastimien, moderointirajoitusten tai äänestyseheyden kiertämiseksi on kuitenkin ehdottomasti kielletty.",
+          "id": "multi-account-limit",
+          "question": "Mikä on yhdessä selaimessa samanaikaisesti liitettyjen tilien enimmäismäärä?"
+        },
+        {
+          "answer": "Sekä profiiliavatarit (PNG, JPEG tai WEBP, enintään 2 MB) että piirtoalustan graafiset aineistot (PNG tai SVG, enintään 5 MB) tallennetaan yksinomaan Cloudflare R2 -palveluun binääritunnisteiden tarkistuksen (magic bytes) ja haitallisen koodin puhdistuksen jälkeen kirjoittamatta käyttäjien lataamia tiedostoja palvelimen paikalliselle levylle.",
+          "id": "file-storage-location",
+          "question": "Minne ja minkä kontrollien alaisuudessa ladatut kuvat ja avatarit tallennetaan?"
+        },
+        {
+          "answer": "Tilinhaltija voi päivittää profiilitietojaan, vaihtaa sähköpostiosoitteensa, ladata julkaisuistaan PDF-raportteja tai suorittaa tilin pysyvän poistamisen polusta Asetukset → Oma tili sekä käyttää Tietosuojakäytännössä määrättyjä pääsy-, oikaisu-, poisto-, vastustamis- ja rajoittamisoikeuksia.",
+          "id": "privacy-rights-requests",
+          "question": "Miten Tilinhaltija voi päivittää, viedä tai pyytää henkilötietojensa poistamista?"
+        }
+      ],
+      "title": "Tili, tallennus ja tietosuoja"
+    }
+  ],
+  "lastUpdated": "5. joulukuuta 2026",
+  "sections": [],
+  "subtitle": "Muodollinen tietokooste, joka kattaa kolmen vuorovaikutteisen piirtoalustamuodon toiminnan, tilahankinnat ja SpriteBoard Pro -jäsenyyden, automatisoidun moderoinnin, maksut sekä teknisen tietoturvan.",
+  "summary": "",
+  "title": "Usein Kysytyt Kysymykset",
+  "version": "v3.0 · Voimassa"
+}

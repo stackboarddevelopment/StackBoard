@@ -1,0 +1,117 @@
+{
+  "badge": "Betalinger & Indsigelser",
+  "effectiveDate": "5. december 2026",
+  "lastUpdated": "5. december 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Som hovedregel udstedes der INGEN fulde eller delvise refusioner, når betalingen er bekræftet, og den digitale tildeling af koordinater eller rum på lærredet er udført, eller SpriteBoard Pro-abonnementet eller adgangspasset er aktiveret.",
+        "title": "Generel Regel om Ikke-refunderbarhed",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "Denne Politik for Refusion, Opsigelse og Tilbageførsler regulerer engangserhvervelser af plads på betalte digitale lærreder (omfattende både dedikerede grafikplaceringer og koordinatkoblede tekstpublikationer) samt tilbagevendende abonnementer og midlertidige SpriteBoard Pro-adgangspas behandlet i amerikanske dollar (USD) via Stripe.",
+        "Eftersom både den øjeblikkelige tildeling af koordinater på et interaktivt lærred og den øjeblikkelige aktivering af Pro-funktioner udgør immaterielt digitalt indhold og tjenester med øjeblikkelig udførelse, er enhver bekræftet transaktion endelig og ikke-refunderbar, bortset fra i de automatiske tekniske scenarier og ufravigelige lovbestemte undtagelser, der udtrykkeligt er fastsat heri."
+      ],
+      "title": "1. Generel Regel om Endelige og Ikke-refunderbare Digitale Transaktioner"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Tilbagevendende SpriteBoard Pro-abonnementer: Kontoindehaveren kan til enhver tid opsige automatisk fornyelse fra Indstillinger → Fakturering. Opsigelsen standser fremtidige periodiske opkrævninger, men giver ingen refusion eller forholdsmæssig kredit for resterende dage af den allerede fakturerede månedlige eller årlige periode; Pro-adgang forbliver aktiv indtil udløbet af den betalte cyklus.",
+        "Engangs midlertidige adgangspas (1, 6 eller 12 måneder): har ingen automatisk fornyelse og kan ikke refunderes efter aktivering.",
+        "Frivillig sletning af publikationer: manuel sletning af en publikation fra sektionen »Mine udgivelser« frigiver uigenkaldeligt de optagne koordinater og fjerner tilknyttede filer fra Cloudflare R2, hvor det er relevant, uden at give ret til refusion eller kredit.",
+        "Skjulning eller fjernelse som følge af moderation: begrænsning af offentlig synlighed eller permanent fjernelse af et grafikaktiv, en tekst, kreditering, titel eller et link, der overtræder Servicevilkårene (på grund af forbudt indhold, svig, phishing eller krænkelse af intellektuel ejendomsret), giver ingen ret til refusion."
+      ],
+      "paragraphs": [
+        "Der skal sondres klart mellem opsigelse af fremtidige fornyelser og refusion af allerede afregnede opkrævninger:"
+      ],
+      "title": "2. Opsigelse af Fornyelser, Frivillig Sletning og Moderation"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Samtidig koordinatkollision (PIXEL_OVERLAP_REFUNDED): hvis en anden Bruger mellem oprettelsen af betalingshensigten og den effektive bekræftelse gyldigt gør krav på nogen af de samme koordinater, tilbagefører serveren operationen og udsteder automatisk fuld refusion via Stripe.",
+        "Lukning eller deaktivering af lærred under betaling (CANVAS_CLOSED_REFUNDED): hvis et lærred administrativt lukkes eller deaktiveres forud for betalingsbekræftelse, gennemfører Platformen automatisk fuld refusion af beløbet.",
+        "Dobbeltopkrævning eller verificerbar teknisk fejl: hvis der konstateres en utilsigtet flergangsopkrævning forårsaget af en system- eller gatewayfejl uden leveret digital modydelse, refunderes det overskydende opkrævede beløb."
+      ],
+      "paragraphs": [
+        "SpriteBoard gennemfører automatisk fuld refusion i specifikke tekniske scenarier, hvor systemet forhindrer tildeling af det aftalte rum:",
+        "Når en refusion er udstedt i Stripe, fremgår krediteringen typisk af kontoudtoget for den oprindelige betalingsmetode inden for en anslået periode på fem (5) til ti (10) bankdage, afhængigt af den udstedende finansielle institutions clearingtider."
+      ],
+      "title": "3. Automatiske Refusioner ved Tekniske Hændelser"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Ingen bestemmelse i denne politik begrænser eller udelukker ufravigelige lovbestemte rettigheder, som ufravigeligt tilkommer Brugeren i henhold til forbrugerbeskyttelseslovgivningen i dennes bopælsland, når vedkommende handler i egenskab af forbruger.",
+        "title": "Forrang for Ufravigelig Lovgivning",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "De generelle udelukkelser af refusion gælder i det videst mulige omfang tilladt ved lov; ikke desto mindre fastsætter visse jurisdiktioner ufravigelige lovbestemte rettigheder til fortrydelse, betænkningstid eller lovbestemt garanti ved manglende overensstemmelse:"
+      ],
+      "table": {
+        "headers": [
+          "Jurisdiktion",
+          "Gældende lovramme",
+          "Specifik regel og anvendelsesområde"
+        ],
+        "rows": [
+          [
+            "Den Europæiske Union og Det Europæiske Økonomiske Samarbejdsområde (EØS)",
+            "Direktiv 2011/83/EU (art. 9 og 16, litra m)) og Direktiv (EU) 2019/770",
+            "Forbrugere har som hovedregel 14 kalenderdages fortrydelsesret ved fjernsalgsaftaler. I henhold til art. 16, litra m), i Direktiv 2011/83/EU finder denne fortrydelsesret dog IKKE anvendelse på levering af digitalt indhold, som ikke leveres på et fysisk medium, når udførelsen er påbegyndt med forudgående udtrykkeligt samtykke og anerkendelse af fortabelse af retten (hvilket sker ved tildeling af koordinater eller aktivering af digitale fordele). Afhjælpning eller refusion finder anvendelse i tilfælde af uafhjulpen teknisk manglende overensstemmelse af den digitale tjeneste (Direktiv 2019/770)."
+          ],
+          [
+            "Det Forenede Kongerige",
+            "Consumer Contracts Regulations 2013 (Regs. 29 og 37) og Consumer Rights Act 2015",
+            "En lovbestemt 14-dages fortrydelsesfrist gælder, medmindre øjeblikkelig digital levering er påbegyndt med udtrykkeligt samtykke og afkald i henhold til Regulation 37. Lovbestemte rettigheder respekteres fuldt ud, hvor digitalt indhold er fejlbehæftet eller ikke svarer til det aftalte."
+          ],
+          [
+            "Brasilien",
+            "Código de Defesa do Consumidor (Lov nr. 8.078/1990, art. 49)",
+            "Forbrugere, der indgår aftale uden for fysiske forretningslokaler, har en ufravigelig fortrydelsesret inden for syv (7) kalenderdage efter aftaleindgåelsen eller modtagelsen af den digitale tjeneste, hvilket berettiger dem til at anmode om annullering og fuld tilbagebetaling i henhold til brasiliansk lov."
+          ],
+          [
+            "Australien, New Zealand, Quebec og øvrige jurisdiktioner",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act og tilsvarende lokale love",
+            "Ikke-ekskluderbare lovbestemte garantier vedrørende fornøden omhu og egnethed til formålet anerkendes; i tilfælde af en væsentlig tjenestefejl, der kan henføres til SpriteBoard, er forbruger-Brugeren berettiget til det tilsvarende lovbestemte retsmiddel."
+          ]
+        ]
+      },
+      "title": "4. Ufravigelige Lovbestemte Undtagelser efter Jurisdiktion"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Under en åben indsigelse (charge.dispute.created): den berørte publikation skjules øjeblikkeligt fra offentlig visning, og SpriteBoard Pro-fordele tilknyttet den omtvistede opkrævning suspenderes præventivt.",
+        "Ugunstig afgørelse (indsigelse tabt): hvis den udstedende institution opretholder tilbageførslen mod Platformen, tilbagekaldes de pågældende koordinater permanent, tilknyttede filer i Cloudflare R2 slettes, hvor det er relevant, og SpriteBoard kan permanent suspendere kontoen for misbrug af indsigelsesprocedurer.",
+        "Gunstig afgørelse (indsigelse vundet): hvis indsigelsen afgøres til fordel for SpriteBoard, og publikationen ikke var blevet skjult via administrativ moderation, genoprettes dens synlighed."
+      ],
+      "paragraphs": [
+        "Forud for indledning af en banktilbageførsel eller indsigelse opfordres Brugeren til først at gennemgå sin transaktion under Indstillinger → Købshistorik eller kontakte supportkanalerne vedrørende enhver ikke-genkendt opkrævning eller ethvert teknisk problem.",
+        "Ved automatiseret udførelse af Stripes webhook-notifikationer udløser åbningen af en bankindsigelse følgende foranstaltninger:"
+      ],
+      "title": "5. Tilbageførsler (Chargebacks) og Bankindsigelser"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "E-mailadresse tilknyttet den registrerede SpriteBoard-konto.",
+        "Internt fakturanummer (format INV-YYYY-NNNNNN) eller Stripe PaymentIntent-identifikator tilgængelig under Indstillinger → Købshistorik.",
+        "Nøjagtig transaktionsdato og beløb i USD.",
+        "Bopælsland og detaljeret begrundelse for anmodningen (teknisk hændelse, der ikke er refunderet automatisk, eller udøvelse af en ufravigelig lovbestemt rettighed i Kontoindehaverens jurisdiktion)."
+      ],
+      "paragraphs": [
+        "Hvor Kontoindehaveren vurderer, at dennes sag falder ind under en ufravigelig lovbestemt undtagelse eller en uløst teknisk hændelse, skal vedkommende indsende en formel anmodning indeholdende følgende oplysninger:"
+      ],
+      "title": "6. Formel Anmodningsprocedure ved Lovbestemt Undtagelse eller Teknisk Hændelse"
+    }
+  ],
+  "subtitle": "Regelsæt for endeligt digitalt salg, opsigelse af periodiske fornyelser, automatiske tekniske refusioner, ufravigelige lovbestemte undtagelser efter jurisdiktion og håndtering af tilbageførsler.",
+  "summary": "Erhvervelse af plads på lærreder samt SpriteBoard Pro-abonnementer eller adgangspas er endelige og ikke-refunderbare ved digital udførelse, bortset fra automatiske tekniske refusioner og ufravigelige lovbestemte forbrugerrettigheder.",
+  "title": "Politik for Refusion, Opsigelse og Tilbageførsler",
+  "version": "v3.0 · Gældende"
+}

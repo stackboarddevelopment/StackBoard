@@ -1,0 +1,90 @@
+{
+  "badge": "Teknik Güvenlik",
+  "effectiveDate": "5 Aralık 2026",
+  "lastUpdated": "5 Aralık 2026",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Kriptografik parola özetleme (hashing): tüm kullanıcı parolaları münhasıran hesap başına benzersiz bir tuz (salt) ile bcrypt üzerinden saklanır; kimlik bilgileri hiçbir zaman düz metin olarak tutulmaz.",
+        "Sabit zamanlı doğrulamalı imzalı oturumlar: oturum çerezleri (HTTPS ortamlarında HttpOnly, SameSite=Lax, Secure) kesin yedi (7) günlük süre dolumuyla HMAC-SHA256 kullanılarak imzalanır ve sabit zamanlı karşılaştırma (crypto.timingSafeEqual) ile doğrulanır.",
+        "İki faktörlü kimlik doğrulama (2FA): TOTP kimlik doğrulama uygulamaları (RFC 6238), kriptografik özetler olarak saklanan tek kullanımlık yedek kodlar ve Redis'te tek bir kullanımdan sonra geçersiz kılınan 2FA oturum açma biletleri için yerel destek.",
+        "Google OAuth 2.0 ve e-posta değişikliği güvenliği: yetkilendirme akışları, sahtecilik veya tekrar saldırılarını etkisiz hale getirmek amacıyla on beş (15) dakikalık bir HttpOnly çereze rastgele bir nonce bağlar ve tek kullanımlık geçici belirteçleri doğrular.",
+        "Gerçek zamanlı kimlik doğrulama: açık iş birliği alanlarına katılım; kimliği doğrulanmış hesaba, aktif üyelik seviyesine ve belirli bir tuvale bağlı, en fazla iki (2) saat geçerliliğe sahip HMAC-SHA256 ile imzalanmış kısa ömürlü belirteçler gerektirir."
+      ],
+      "paragraphs": [
+        "SpriteBoard; tüm kimlik, kimlik doğrulama ve oturum yönetimi katmanlarında sıkı kriptografik kontroller uygular:"
+      ],
+      "title": "1. Kimlik Doğrulama, Oturumlar ve Kimlik Koruması"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "CSRF karşıtı koruma: çerezler aracılığıyla kimliği doğrulanan durum değiştirici her istek; Origin, Referer ve Sec-Fetch-Site üstbilgileri üzerinden köken uyumunu doğrular.",
+        "XSS ve SQL enjeksiyonu önleme: hem sunucu (SSR) hem de istemci taraflarında oluşturulan tüm veriler titizlikle kaçış karakterleriyle güvenli hale getirilir (escaped), HTTP yanıtları savunma amaçlı üstbilgileri (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN ve Referrer-Policy) zorunlu kılar ve tüm MySQL sorguları parametrelendirilmiş hazır ifadeler (prepared statements) kullanır.",
+        "Dağıtılmış hız sınırlama, atomik kotalar ve bot karşıtı koruma: hassas kimlik doğrulama, yükleme, bildirim, olay ve ödeme rotaları Redis destekli dağıtılmış hız sınırlayıcıları ve Cloudflare Turnstile aracılığıyla bot karşıtı doğrulamayı uygular; öte yandan gerçek zamanlı WebSocket sunucuları Redis Lua betikleri aracılığıyla atomik kota denetimi yürütür."
+      ],
+      "paragraphs": [
+        "Arka uç (backend) hizmetleri her HTTP isteğine ve her gerçek zamanlı bağlantıya sürekli savunma doğrulaması uygular:"
+      ],
+      "title": "2. Web Uygulaması, API ve Gerçek Zamanlı Savunmalar"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Kullanıcı tarafından yüklenen hiçbir dosya uygulama sunucusunun yerel dosya sisteminde çalıştırılmaz veya saklanmaz. Geçerli her dosya, ikili ve sözdizimsel incelemeyi geçtikten sonra münhasıran Cloudflare R2 üzerinde yalıtılır.",
+        "title": "Yüklenen Dosyaların Sıkı Yalıtımı",
+        "tone": "info"
+      },
+      "items": [
+        "İkili imza doğrulaması (magic bytes): sunucu; avatarların (2 MB'a kadar PNG, JPEG veya WEBP) ve tuval grafiklerinin (5 MB'a kadar PNG veya SVG) gerçek ikili üstbilgisini doğrular ve PE/DLL çalıştırılabilir dosyalarını, ELF/Mach-O ikili dosyalarını, Java bayt kodunu veya kabuk (shell) betiklerini reddeder.",
+        "Derinlemesine içerik incelemesi ve sıkı SVG engellemesi: tüm arabellek (buffer) tehlikeli etkin etiketleri veya harici referansları (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, satır içi olay öznitelikleri ve kodlanmış HTML varlıkları) reddetmek üzere taranır.",
+        "Cloudflare R2 üzerinden güvenli teslimat: SVG dosyaları kaynak bağlamında betik yürütülmesini önlemek amacıyla Content-Disposition: attachment üstbilgisiyle sunulur ve dosya adları yol geçişinden (path traversal) arındırılmış şekilde rastgele ve güvenli olarak oluşturulur."
+      ],
+      "paragraphs": [
+        "Avatar ve grafik varlık yüklemeleri, çok katmanlı sterilizasyon yoluyla korunan kritik bir saldırı yüzeyi oluşturur:"
+      ],
+      "title": "3. Dosya Sterilizasyonu ve Cloudflare R2 Üzerinde Yalıtım"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Yerel engelleme listeleri ve URL doğrulaması: güvenli olmayan protokoller (javascript:, data:, vbscript:, file:), harici bağlantılardaki düz IPv4 adresleri ve açıkça yasaklanmış terimler engellenir.",
+        "Kriptografik önbellek ve otomatik tarama: içerik ve meta veriler SHA-256 özeti ile tanımlanır (onaylanan kararlar 7 gün, reddedilen kararlar 30 gün önbellekte tutulur) ve fail-closed politikaları ile günlük güvenlik devre kesicisi kapsamında Google Gemini aracılığıyla değerlendirilir.",
+        "Kademeli sınırlama ve periyodik temizleme: tekrarlanan retler veya terk edilmiş ödemeler 15 ila 60 dakikalık geçici bekleme sürelerini tetiklerken, otomatik bakım görevleri süresi dolmuş rezervasyonları ve bunların Cloudflare R2 üzerindeki ilişkili yapılarını kaldırır."
+      ],
+      "paragraphs": [
+        "Etkileşimli alanların bütünlüğü otomatik moderasyon ve temizleme kontrolleri aracılığıyla korunur:"
+      ],
+      "title": "4. İçerik Güvenliği ve Otomatik Moderasyon"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "PCI-DSS yalıtımı: hassas ödeme kartı verileri hiçbir zaman SpriteBoard sunucularından geçmez veya bu sunucularda barındırılmaz; tamamen Stripe Elements ve Stripe API üzerinden işlenir.",
+        "Webhook doğrulaması ve dağıtılmış kilitler: Stripe webhook'ları ham HTTP gövdesi (express.raw) üzerinden doğrulanmış geçerli bir kriptografik imza, 24 saatlik tekilleştirme (deduplication) ve eş zamanlı mükerrer işlemeyi önlemek üzere Redis dağıtılmış kilitleri gerektirir.",
+        "Sunucu tarafında sıkı doğrulama: herhangi bir aboneliği, geçiş kartını veya koordinat tahsisini onaylamadan önce arka uç doğrudan Stripe ile PaymentIntent'in succeeded durumunda, USD cinsinden, kesin tutar için ve kimliği doğrulanmış hesap sahipliğiyle eşleştiğini doğrular."
+      ],
+      "paragraphs": [
+        "Her finansal işlem, koordinatlar veya üyelikler tanımlanmadan önce sunucu tarafında Stripe karşısında tamamen doğrulanır:"
+      ],
+      "title": "5. Ödeme Bütünlüğü ve Güvenliği"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Rol tabanlı erişim kontrolü (RBAC) ve denetim izi: idari işlemler uygulama kapsamlı ayrıntılı izinler, detaylı denetim günlüğü kaydı ve yetki iptali durumunda anında önbellek geçersiz kılma gerektirir.",
+        "Doğrulanmış bütünlüğe sahip şifrelenmiş yedekler: yönetim aracılığıyla yönetilen veritabanı yedekleri SHA-256 bütünlük doğrulamasıyla AES-256-GCM kullanılarak şifrelenir ve Cloudflare R2 üzerindeki yalıtılmış özel bir depolama alanında (bucket) saklanır.",
+        "Kullanılabilirlik izleme ve düzgün kapanma: Platform bağımsız canlılık (/api/health) ve gerçek MySQL/Redis hazırlık (/api/ready) yoklamalarını sunar ve kapanış sırasında düzenli bağlantı boşaltma ile olay aktarma işlemlerini yürütür."
+      ],
+      "paragraphs": [
+        "Bir araştırmacı veya Kullanıcı SpriteBoard'te olası bir güvenlik açığı tespit ederse üçüncü taraf verilere erişmekten, kayıtları değiştirmekten veya hizmet kullanılabilirliğini düşürmekten kaçınarak sorumlu bildirim ilkelerine uygun hareket etmeli ve tekrarlanabilir teknik ayrıntıları Platform yönetim ekibine bildirmelidir."
+      ],
+      "title": "6. Altyapı, Yönetişim, Şifrelenmiş Yedekler ve Sorumlu Bildirim"
+    }
+  ],
+  "subtitle": "SpriteBoard genelinde uygulanan savunma mimarisi, kriptografik kontroller, Cloudflare R2 yalıtımı, ödeme doğrulaması ve gerçek zamanlı güvenlik.",
+  "summary": "SpriteBoard; bcrypt özetleme, HMAC-SHA256 oturumlar, RFC 6238 2FA, CSRF/XSS önleme, Cloudflare R2 depolaması öncesi ikili sterilizasyon, sıkı Stripe webhook doğrulaması, atomik gerçek zamanlı kotalar ve AES-256-GCM şifrelenmiş yedekler uygular.",
+  "title": "Güvenlik Politikası ve Uygulamaları",
+  "version": "v3.0 · Yürürlükte"
+}

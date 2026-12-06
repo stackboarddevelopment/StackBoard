@@ -1,0 +1,117 @@
+{
+  "badge": "Pagamentos e Disputas",
+  "effectiveDate": "05 de decembro de 2026",
+  "lastUpdated": "05 de decembro de 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Por regra xeral, unha vez confirmado o pagamento e executada a asignación dixital de coordenadas ou espazo no lenzo, ou activada a subscrición ou pase SpriteBoard Pro, NON proceden reembolsos totais nin parciais.",
+        "title": "Regra Xeral de Non Reembolso",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "A presente Política de Reembolsos, Cancelacións e Contracargos regula as adquisicións únicas de espazo nos lenzos dixitais de pagamento (tanto colocacións gráficas dedicadas como publicacións textuais vinculadas a coordenadas), así como a contratación de subscricións recorrentes e pases temporais SpriteBoard Pro procesados en dólares estadounidenses (USD) mediante Stripe.",
+        "Dado que tanto a asignación inmediata de coordenadas dentro dun lenzo interactivo como a habilitación instantánea de funcionalidades Pro constitúen contidos e servizos dixitais de execución inmediata e natureza non tanxible, toda transacción confirmada adquire carácter definitivo e non reembolsable, salvo nos supostos técnicos automáticos e excepcións legais imperativas expresamente previstos neste documento."
+      ],
+      "title": "1. Regra Xeral de Operacións Dixitais Definitivas e Non Reembolsables"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Subscricións recorrentes SpriteBoard Pro: o Titular poderá cancelar a renovación automática en calquera momento desde Configuración → Facturación. A cancelación detén futuros cobramentos periódicos, pero non xera reembolso nin crédito prorrateado polos días remanentes do período mensual ou anual xa facturado, conservándose o acceso Pro ata a expiración do ciclo pagado.",
+        "Pases temporais de pagamento único (1, 6 ou 12 meses): carecen de renovación automática e non son reembolsables unha vez activados.",
+        "Eliminación voluntaria de publicacións: suprimir manualmente unha publicación desde a sección «As miñas publicacións» libera de forma irreversible as coordenadas ocupadas e elimina os ficheiros asociados en Cloudflare R2 cando corresponda, sen xerar dereito a reembolso nin crédito.",
+        "Ocultamento ou eliminación por moderación: a restrición de visibilidade pública ou a retirada definitiva dunha peza gráfica, texto, atribución, título ou ligazón que infrinxa os Termos e Condicións (por contido prohibido, fraude, phishing ou infracción de propiedade intelectual) non outorga dereito a devolución."
+      ],
+      "paragraphs": [
+        "Debe distinguirse con precisión entre a cancelación de renovacións futuras e a devolución de cargos xa liquidados:"
+      ],
+      "title": "2. Cancelación de Renovacións, Eliminación Voluntaria e Moderación"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Colisión concorrente de coordenadas (PIXEL_OVERLAP_REFUNDED): se entre a creación do intento de pagamento e a confirmación efectiva outro usuario reclama validamente algunha das mesmas coordenadas, o servidor reverte a operación e emite automaticamente un reembolso íntegro mediante Stripe.",
+        "Peche ou desactivación do lenzo durante o pagamento (CANVAS_CLOSED_REFUNDED): se un lenzo é pechado ou deshabilitado administrativamente antes de confirmarse o pagamento, a Plataforma executa automaticamente a devolución total do importe.",
+        "Cobramento duplicado ou erro técnico verificable: se se acredita un cargo múltiple involuntario derivado dunha incidencia do sistema ou da pasarela sen contraprestación dixital entregada, procederase á restitución do excedente cobrado."
+      ],
+      "paragraphs": [
+        "SpriteBoard executa reembolsos automáticos e íntegros nos supostos técnicos puntuais en que o sistema impide asignar o espazo contratado:",
+        "Unha vez emitido un reembolso en Stripe, o aboamento adoita reflectirse no estado de conta do método de pagamento orixinal dentro dun prazo estimado de cinco (5) a dez (10) días hábiles, suxeito aos tempos de compensación da entidade financeira emisora."
+      ],
+      "title": "3. Reembolsos Automáticos por Incidencias Técnicas"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Ningunha disposición desta política restrinxe nin exclúe os dereitos irrenunciables que a normativa de protección ao consumidor do país de residencia recoñeza imperativamente ao Usuario cando actúe en calidade de consumidor.",
+        "title": "Primacía da Lexislación Imperativa",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "As exclusións xerais de reembolso aplícanse en toda a extensión permitida pola lei; non obstante, determinadas xurisdicións establecen dereitos legais obrigatorios de desistencia, arrepentimento ou garantía legal por falta de conformidade:"
+      ],
+      "table": {
+        "headers": [
+          "Xurisdición",
+          "Marco normativo aplicable",
+          "Regra e alcance específico"
+        ],
+        "rows": [
+          [
+            "Unión Europea e Espazo Económico Europeo (EEE)",
+            "Directiva 2011/83/UE (Arts. 9 e 16.m) e Directiva (UE) 2019/770",
+            "O consumidor dispón xeralmente de 14 días naturais de desistencia en contratos a distancia. Non obstante, conforme ao Art. 16.m da Directiva 2011/83/UE, o devandito dereito NON resulta aplicable á subministración de contido dixital sen soporte material unha vez iniciada a súa execución con consentimento expreso previo e recoñecemento de perda do dereito (como ocorre ao asignar coordenadas ou activar beneficios dixitais). Si procede remedio ou reembolso ante falta de conformidade técnica do servizo dixital non emendada (Directiva 2019/770)."
+          ],
+          [
+            "Reino Unido",
+            "Consumer Contracts Regulations 2013 (Reg. 29 e 37) e Consumer Rights Act 2015",
+            "Rexe un prazo legal de cancelación de 14 días salvo cando se iniciase a entrega dixital inmediata con consentimento e renuncia expresa conforme á Regulación 37. Respéctanse integramente os dereitos legais en caso de contido dixital defectuoso ou non conforme co contratado."
+          ],
+          [
+            "Brasil",
+            "Código de Defesa do Consumidor (Lei nº 8.078/1990, Art. 49)",
+            "O consumidor que contrate fóra do establecemento comercial físico goza do dereito irrenunciable de arrepentimento dentro dos sete (7) días naturais seguintes á contratación ou recepción do servizo dixital, podendo solicitar a cancelación e restitución íntegra conforme á lexislación brasileira."
+          ],
+          [
+            "Australia, Nova Zelandia, Quebec e outras xurisdicións",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act e leis locais equivalentes",
+            "Recoñécense as garantías legais non excluíbles sobre prestación dilixente e adecuación ao propósito; ante unha falla grave do servizo atribuíble a SpriteBoard, o Usuario consumidor terá dereito ao remedio legal correspondente."
+          ]
+        ]
+      },
+      "title": "4. Excepcións Legais Imperativas por Xurisdición"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Durante unha disputa aberta (charge.dispute.created): a publicación afectada ocúltase inmediatamente da vista pública e os beneficios SpriteBoard Pro vinculados ao cargo disputado quedan suspendidos preventivamente.",
+        "Resolución desfavorable (dispute lost): se a entidade emisora resolve o contracargo en contra da Plataforma, revóganse definitivamente as coordenadas reclamadas, elimínase o ficheiro asociado en Cloudflare R2 cando corresponda e SpriteBoard poderá suspender permanentemente a conta por abuso de disputas.",
+        "Resolución favorable (dispute won): se a disputa se resolve a favor de SpriteBoard e a publicación non fose ocultada por moderación administrativa, restablécese a súa visibilidade."
+      ],
+      "paragraphs": [
+        "Antes de promover un contracargo ou reclamación bancaria (chargeback), exhórtase ao Usuario a verificar a súa transacción en Configuración → Rexistro de compras ou contactar previamente coas canles de soporte ante calquera cargo non recoñecido ou incidencia técnica.",
+        "En execución automática das notificacións webhook de Stripe, a apertura dunha disputa bancaria activa as seguintes medidas:"
+      ],
+      "title": "5. Contracargos (Chargebacks) e Disputas Bancarias"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Enderezo de correo electrónico asociado á conta rexistrada en SpriteBoard.",
+        "Número de factura interna (formato INV-AAAA-NNNNNN) ou identificador de pagamento Stripe (PaymentIntent) dispoñible en Configuración → Rexistro de compras.",
+        "Data exacta e importe da transacción en USD.",
+        "País de residencia e fundamento detallado da solicitude (incidencia técnica non reembolsada automaticamente ou exercicio dun dereito legal imperativo na xurisdición do Titular)."
+      ],
+      "paragraphs": [
+        "Cando o Titular considere que o seu caso encadra nunha excepción legal obrigatoria ou nunha incidencia técnica non resolta de forma automática, deberá presentar a súa solicitude formal achegando os seguintes elementos:"
+      ],
+      "title": "6. Procedemento Formal de Solicitude baixo Excepción Legal ou Incidencia Técnica"
+    }
+  ],
+  "subtitle": "Réxime aplicable a vendas dixitais definitivas, cancelación de renovacións periódicas, reembolsos técnicos automáticos, excepcións legais imperativas por xurisdición e xestión de contracargos.",
+  "summary": "As adquisicións de espazo en lenzos e as subscricións ou pases SpriteBoard Pro son definitivas e non reembolsables tras a súa execución dixital, salvo reembolsos técnicos automáticos e dereitos irrenunciables previstos por leis imperativas de consumo.",
+  "title": "Política de Reembolsos, Cancelacións e Contracargos",
+  "version": "v3.0 · Vixente"
+}

@@ -1,0 +1,123 @@
+{
+  "badge": "Cookies a Úložiště",
+  "effectiveDate": "5. prosince 2026",
+  "lastUpdated": "5. prosince 2026",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard nepoužívá soubory cookie pro behaviorální reklamu, sledovací prvky sociálních sítí, komerční profilování ani sledovací analytiku třetích stran.",
+        "title": "Žádné Reklamní Soubory Cookie",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Tyto Zásady používání souborů cookie podrobně popisují soubory cookie protokolu HTTP a mechanismy místního úložiště prohlížeče (localStorage) používané platformou SpriteBoard, včetně uvedení jejich původu, přesného technického účelu, bezpečnostních atributů a doby uchovávání.",
+        "Platforma používá výhradně nezbytně nutné technické a funkční soubory cookie potřebné pro zachování autentizovaných relací, zapamatování jazyka rozhraní při vykreslování na straně serveru, prevenci útoků CSRF, omezení automatizovaného provozu a umožnění bezpečného zpracování plateb prostřednictvím služby Stripe."
+      ],
+      "title": "1. Zásada Minimálního a Nezbytně Nutného Používání"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "Níže je uveden kompletní přehled souborů cookie protokolu HTTP vydávaných platformou SpriteBoard a jejími nezbytnými poskytovateli zabezpečení a plateb:"
+      ],
+      "table": {
+        "headers": [
+          "Název souboru cookie",
+          "Původ a klasifikace",
+          "Technický účel",
+          "Doba trvání a atributy"
+        ],
+        "rows": [
+          [
+            "spriteboard_session (nebo název nakonfigurovaný prostředím)",
+            "Vlastní · Nezbytně nutný",
+            "Udržuje autentizovanou relaci Uživatele a seznam až 3 propojených účtů kryptograficky podepsaný algoritmem HMAC-SHA256.",
+            "7 dnů · HttpOnly, SameSite=Lax, Secure přes HTTPS"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "Vlastní · Zabezpečení OAuth",
+            "Kryptograficky váže parametr state toku Google OAuth 2.0 na výchozí prohlížeč za účelem prevence útoků CSRF a útoků přehráním (replay).",
+            "15 minut (vymazán po dokončení callbacku) · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "Vlastní · Funkční předvolba",
+            "Uchovává zvolený kód jazyka pro synchronizaci úvodního vykreslování na straně serveru (SSR) a lokalizovaného směrování.",
+            "1 rok (Max-Age=31536000) · Path=/, SameSite=Lax"
+          ],
+          [
+            "Technické soubory cookie Stripe Elements",
+            "Třetí strana (Stripe) · Bezpečná platba",
+            "Prevence podvodů, hodnocení rizik a bezpečná tokenizace platebních metod při dokončení platby.",
+            "Podle životního cyklu relace Stripe během platby"
+          ],
+          [
+            "Technické soubory cookie Cloudflare Turnstile",
+            "Třetí strana (Cloudflare) · Ochrana proti botům",
+            "Interaktivní nebo tiché ověření výzvy proti automatizovanému provozu ve formulářích přihlášení, registrace a obnovení účtu.",
+            "Přísně dočasné po dobu bezpečnostní výzvy"
+          ]
+        ]
+      },
+      "title": "2. Přehled Používaných Souborů Cookie HTTP"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "Doplňkově používá webová aplikace konkrétní záznamy místního úložiště prohlížeče (localStorage) pro uchování předvoleb rozhraní a přechodných technických stavů bez přenosu jakýchkoli údajů pro reklamní sledování:"
+      ],
+      "table": {
+        "headers": [
+          "Klíč localStorage",
+          "Technický účel",
+          "Doba uložení"
+        ],
+        "rows": [
+          [
+            "theme",
+            "Uchovává vizuální motiv zvolený Uživatelem (světlý, tmavý nebo systémový).",
+            "Trvalý do ruční změny nebo vymazání úložiště prohlížeče"
+          ],
+          [
+            "app_language",
+            "Uchovává zvolený jazyk rozhraní na straně klienta.",
+            "Trvalý v prohlížeči"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "Místně ukládá předvolby jazyka, motivu, vysokého kontrastu, omezení pohybu a rozšířených upozornění v režimu hosta.",
+            "Trvalý v prohlížeči"
+          ],
+          [
+            "spriteboard_cached_session",
+            "Lehká vizuální mezipaměť relace zabraňující problikávání postranního panelu při počátečním načtení stránky.",
+            "Aktualizován nebo vymazán při odhlášení"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Dočasný komunikační kanál mezi vyskakovacím oknem ověření Google OAuth 2.0 a hlavní kartou nastavení.",
+            "Dočasný po dobu průběhu ověřovacího procesu"
+          ]
+        ]
+      },
+      "title": "3. Využití Místního Úložiště Prohlížeče (localStorage)"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "Nezbytně nutné a funkční soubory cookie: jelikož jsou nepostradatelné pro udržení relace HttpOnly, zachování zabezpečení OAuth/anti-bot, zapamatování jazyka vykreslování a zpracování plateb Stripe, jejich zablokování nebo odstranění znemožní přihlášení, dokončení bezpečnostních kontrol nebo provádění nákupů na Platformě.",
+        "Správa na úrovni prohlížeče: Uživatel může soubory cookie a údaje localStorage kdykoli zkontrolovat, omezit nebo odstranit v nastavení ochrany soukromí svého prohlížeče (Chrome, Firefox, Safari, Edge nebo Brave)."
+      ],
+      "paragraphs": [
+        "Uživatel si po celou dobu zachovává přímou technickou kontrolu nad úložištěm ve svém prohlížeči."
+      ],
+      "title": "4. Kontrola, Správa a Omezení ze Strany Uživatele"
+    }
+  ],
+  "subtitle": "Podrobný technický přehled souborů cookie protokolu HTTP a položek místního úložiště (localStorage) používaných platformou SpriteBoard.",
+  "summary": "SpriteBoard používá výhradně technické a funkční soubory cookie pro správu relací, zabezpečení OAuth, jazykové předvolby, Stripe a Cloudflare Turnstile společně s místními záznamy pro předvolby rozhraní.",
+  "title": "Zásady Používání Souborů Cookie a Místního Úložiště",
+  "version": "v3.0 · Platné"
+}

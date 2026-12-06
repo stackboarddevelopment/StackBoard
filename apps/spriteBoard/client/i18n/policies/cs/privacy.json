@@ -1,0 +1,128 @@
+{
+  "badge": "Ochrana Údajů",
+  "effectiveDate": "5. prosince 2026",
+  "lastUpdated": "5. prosince 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "Tyto Zásady ochrany osobních údajů transparentně popisují, jak SpriteBoard shromažďuje, používá, uchovává a chrání osobní údaje zpracovávané, když Uživatel přistupuje k webové aplikaci, vytváří si účet, účastní se prostorů spolupráce v reálném čase, zveřejňuje grafické podklady nebo textový obsah navázaný na souřadnice či si objednává službu SpriteBoard Pro.",
+        "Zpracování informací se řídí přísnými zásadami minimalizace údajů, důvěrnosti, technického zabezpečení již od návrhu (security by design) a výhradního omezení na legitimní účely podrobně popsané v tomto dokumentu."
+      ],
+      "title": "1. Rozsah a Zásady Zpracování"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Identifikační a profilové údaje účtu: uživatelské jméno, e-mailová adresa, stav ověření e-mailu, předvolby rozhraní (jazyk, vizuální motiv, vysoký kontrast, omezení pohybu a rozšířená upozornění) a adresa URL avataru uloženého ve službě Cloudflare R2 nebo přiřazeného profilem.",
+        "Přístupové údaje a bezpečnostní prvky: heslo uložené výhradně jako kryptografický hash vygenerovaný pomocí algoritmu bcrypt, tajný klíč dvoufaktorového ověření (2FA TOTP), hashe jednorázových záložních kódů a v případě použití Google OAuth 2.0 federovaný identifikátor účtu Google.",
+        "Fakturační a transakční údaje: identifikátor zákazníka ve službě Stripe, identifikátor předplatného, PaymentIntent, stav platby nebo sporu, měna (USD), částky a interní záznamy o nákupech či fakturách. SpriteBoard nikdy nepřijímá ani neukládá úplná čísla platebních karet ani kódy CVV.",
+        "Údaje o publikacích a aktivitě na plátnech: sanitizované grafické soubory PNG/SVG uložené ve službě Cloudflare R2, pořízené souřadnice a pixely, názvy či slogany, texty nebo zprávy navázané na souřadnice, volitelná metadata (označení autora, preference anonymity, kód země či regionu a cílová adresa URL), pixelové příspěvky v živých prostorech spolupráce, stav moderace a souhrnné metriky zobrazení při najetí kurzorem, kliknutí a přesměrování.",
+        "Údaje o komunitních interakcích: záznamy hlasování nebo reakcí udělených k publikacím a hlášení obsahu podaná autentizovanými Uživateli nebo návštěvníky (včetně identifikátoru účtu nahlašující osoby nebo hashe SHA-256 její IP adresy, důvodu a podrobností).",
+        "Technické síťové, moderační a auditní protokoly: IP adresa připojení (a její hash SHA-256 v distribuovaných čítačích moderace a omezování rychlosti požadavků v systému Redis), řetězec User-Agent, stopy požadavků HTTP, hashe SHA-256 a výroky automatizované moderace, jakož i správní auditní záznamy pro kritické úkony."
+      ],
+      "paragraphs": [
+        "SpriteBoard shromažďuje výhradně informace nezbytně nutné pro bezpečný a ověřitelný provoz všech režimů Platformy:"
+      ],
+      "title": "2. Kategorie Zpracovávaných Údajů"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Plnění smlouvy o poskytování služeb: vytváření a správa účtu, autentizace, propojení více účtů v relaci (až 3 aktivní účty v relaci), zpracování nákupů v placených režimech, umožnění relací spolupráce v reálném čase, aktivace služby SpriteBoard Pro a zobrazování publikací na plátnech.",
+        "Bezpečnost, prevence podvodů a moderace (oprávněný zájem): ochrana proti botům prostřednictvím Cloudflare Turnstile, binární sanitizace souborů proti malwaru či škodlivým skriptům, vynucování kvót WebSocket a distribuované omezování rychlosti požadavků (rate limiting), automatizované prověřování protiprávního obsahu a správa bankovních sporů.",
+        "Plnění právních a daňových povinností: uchovávání transakčních potvrzení, interních faktur, záznamů o vrácení plateb nebo zpětných zúčtováních a vyřizování zákonných žádostí příslušných orgánů.",
+        "Nezbytná transakční komunikace: doručování ověřovacích kódů, odkazů pro obnovení hesla, potvrzení změny e-mailové adresy, potvrzení o nákupu, upozornění na selhání obnovení Pro a oznámení týkajících se moderačních opatření."
+      ],
+      "paragraphs": [
+        "SpriteBoard neprodává osobní údaje třetím stranám ani s nimi neobchoduje, ani nevytváří behaviorální reklamní profily."
+      ],
+      "title": "3. Účely a Právní Základy Zpracování"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "K zajištění provozní dostupnosti, kryptografické bezpečnosti a zpracování plateb sdílí SpriteBoard pouze nezbytné údaje s následujícími technologickými poskytovateli vystupujícími jako zpracovatelé údajů nebo specializované platební brány:"
+      ],
+      "table": {
+        "headers": [
+          "Poskytovatel / Služba",
+          "Konkrétní účel",
+          "Zpracovávané údaje"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Zpracování plateb, předplatných, průkazů, vracení plateb a správa sporů",
+            "E-mailová adresa, uživatelské jméno, ID zákazníka, částky v USD a metadata objednávky"
+          ],
+          [
+            "Cloudflare R2",
+            "Izolovaný hosting avatarů, sanitizovaných grafických podkladů a šifrovaných záloh",
+            "Sanitizované obrázky (PNG, JPEG, WEBP, SVG) a zálohy šifrované pomocí AES-256-GCM"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 a Gemini API)",
+            "Volitelné federované přihlášení a automatizovaná moderace grafiky, textu a metadat",
+            "Základní autorizovaný profil OAuth; rastrovaný obrázek, text, název, jméno autora a URL pro moderaci"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Ochrana proti botům ve formulářích autentizace, registrace a zabezpečení",
+            "Ověřovací token a technické signály prohlížeče"
+          ],
+          [
+            "Transakční služba SMTP",
+            "Doručování bezpečnostních kódů, platebních dokladů a oznámení k účtu",
+            "E-mailová adresa, uživatelské jméno a obsah transakčního oznámení"
+          ]
+        ]
+      },
+      "title": "4. Příjemci a Zpracovatelé Údajů"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Dočasné tokeny a relace: ověřovací kódy (10 minut), odkazy pro obnovení hesla, autentizační lístky 2FA, hodnoty nonce Google OAuth (15 minut) a tokeny relace spolupráce WebSocket (2 hodiny) automaticky vyprší a jsou odstraněny.",
+        "Mezipaměť výroků moderace: hashe SHA-256 a výroky automatizované moderace jsou ukládány do mezipaměti po dobu sedmi (7) dnů v případě schválení a po dobu třiceti (30) dnů v případě zamítnutí, aby se předešlo opakovaným pokusům o zneužití.",
+        "Nedokončené platby a zastaralé artefakty: dočasné rezervace při platbě trvají deset (10) minut; vypršelá čekající umístění po třiceti (30) minutách a zrušená či neúspěšná umístění po patnácti (15) minutách jsou pravidelně odstraňována včetně smazání souvisejících souborů ve službě Cloudflare R2 a zastaralé záznamy jsou trvale vymazány po sedmi (7) dnech.",
+        "Trvalé smazání účtu: po provedení trvalého smazání v sekci Nastavení → Účet jsou identifikační údaje, předvolby, aktivní relace a avatar ve službě Cloudflare R2 trvale odstraněny nebo anonymizovány, přičemž jsou uchovávány pouze minimální informace vyžadované platnými daňovými nebo účetními předpisy po příslušnou zákonnou dobu."
+      ],
+      "paragraphs": [
+        "SpriteBoard uchovává osobní údaje výhradně po dobu nezbytnou ke splnění stanovených účelů a platných zákonných povinností:"
+      ],
+      "title": "5. Doba Uchovávání a Automatické Mazání"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "V sekci Nastavení → Účet může Držitel účtu aktualizovat svůj profil, změnit e-mailovou adresu prostřednictvím dvoufázového ověření, spravovat zabezpečení 2FA a provést trvalé smazání svého účtu. Kromě toho může z pohledu „Moje publikace“ exportovat analytický přehled svých publikací ve formátu PDF.",
+        "title": "Přímý Výkon Práv na Platformě",
+        "tone": "info"
+      },
+      "items": [
+        "Přístup a přenositelnost: nahlížení do profilových údajů, kompletní historie transakcí a faktur v sekci Nastavení → Historie nákupů a výkonnostních metrik svých publikací.",
+        "Oprava: aktualizace uživatelského jména, ověřené e-mailové adresy, avataru, předvoleb a povolených upravitelných metadat u viditelných publikací.",
+        "Výmaz: nevratné odstranění vlastních publikací nebo podání žádosti o trvalé zrušení účtu v mezích zákonných daňových lhůt uchovávání.",
+        "Námitka, omezení a lidský přezkum: vznesení námitky proti zpracování založenému na oprávněném zájmu nebo žádost o lidský správní přezkum rozhodnutí automatizované moderace.",
+        "Stížnost u dozorového úřadu: Subjekty údajů s bydlištěm v Evropském hospodářském prostoru nebo v jurisdikcích s úřadem pro ochranu údajů si po celou dobu zachovávají právo podat stížnost u příslušného orgánu."
+      ],
+      "paragraphs": [
+        "V souladu s mezinárodními regulačními rámci, jako jsou GDPR (Evropská unie), LFPDPPP (Mexiko), LGPD (Brazílie) a obdobné právní předpisy, může Držitel účtu uplatnit následující práva:"
+      ],
+      "title": "6. Práva Subjektu Údajů k Osobním Údajům"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Vzhledem k distribuované infrastruktuře technologických poskytovatelů, jako jsou Stripe, Google a Cloudflare, mohou být určité technické nebo transakční údaje zpracovávány mimo zemi bydliště Držitele účtu na základě standardních smluvních doložek, technických izolačních záruk a šifrování přenosu TLS/SSL.",
+        "Platforma SpriteBoard není určena nezletilým osobám, které postrádají právní způsobilost k uzavírání smluv podle práva své jurisdikce, a vědomě neshromažďuje osobní údaje nezletilých osob bez platného zmocnění jejich zákonných zástupců."
+      ],
+      "title": "7. Mezinárodní Předávání Údajů a Ochrana Nezletilých"
+    }
+  ],
+  "subtitle": "Institucionální prohlášení podrobně vymezující kategorie osobních údajů zpracovávaných na Platformě SpriteBoard, oprávněné technologické zpracovatele, lhůty uchovávání a uplatňování práv subjektů údajů.",
+  "summary": "SpriteBoard zpracovává výhradně údaje nezbytné pro správu účtů, validaci a hostování sanitizovaných souborů ve službě Cloudflare R2, provoz relací v reálném čase, moderování protiprávního obsahu a zpracování plateb prostřednictvím služby Stripe, aniž by údaje prodával nebo nasazoval reklamní sledovací nástroje.",
+  "title": "Zásady Ochrany Osobních Údajů",
+  "version": "v3.0 · Platné"
+}

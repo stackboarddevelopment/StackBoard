@@ -1,0 +1,117 @@
+{
+  "badge": "Paiements et Litiges",
+  "effectiveDate": "05 décembre 2026",
+  "lastUpdated": "05 décembre 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "En règle générale, une fois le paiement confirmé et l'attribution numérique de coordonnées ou d'espace sur le tableau exécutée, ou l'abonnement ou pass SpriteBoard Pro activé, AUCUN remboursement total ni partiel n'est accordé.",
+        "title": "Règle Générale de Non-Remboursement",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "La présente Politique de Remboursements, Annulations et Rétrofacturations régit les acquisitions ponctuelles d'espace sur les tableaux numériques payants (couvrant tant les emplacements graphiques dédiés que les publications textuelles liées à des coordonnées), ainsi que la souscription d'abonnements récurrents et de pass temporaires SpriteBoard Pro traités en dollars américains (USD) via Stripe.",
+        "Attendu que tant l'attribution immédiate de coordonnées au sein d'un tableau interactif que l'activation instantanée des fonctionnalités Pro constituent des contenus et services numériques d'exécution immédiate et de nature immatérielle, toute transaction confirmée revêt un caractère définitif et non remboursable, sous réserve des hypothèses techniques automatiques et des exceptions légales impératives expressément prévues au présent document."
+      ],
+      "title": "1. Règle Générale des Opérations Numériques Définitives et Non Remboursables"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Abonnements récurrents SpriteBoard Pro : le Titulaire peut résilier le renouvellement automatique à tout moment depuis Paramètres → Facturation. La résiliation interrompt les prélèvements périodiques futurs, mais n'ouvre droit à aucun remboursement ni crédit au prorata pour les jours restants de la période mensuelle ou annuelle déjà facturée, l'accès Pro demeurant actif jusqu'à l'expiration du cycle acquitté.",
+        "Pass temporaires à paiement unique (1, 6 ou 12 mois) : ils sont dépourvus de renouvellement automatique et ne sont pas remboursables une fois activés.",
+        "Suppression volontaire de publications : la suppression manuelle d'une publication depuis la section « Mes publications » libère de manière irréversible les coordonnées occupées et efface les fichiers associés sur Cloudflare R2 le cas échéant, sans ouvrir droit à un remboursement ni à un crédit.",
+        "Masquage ou suppression par la modération : la restriction de visibilité publique ou le retrait définitif d'une création graphique, d'un texte, d'une attribution, d'un titre ou d'un lien contrevenant aux Conditions Générales (contenu prohibé, fraude, phishing ou atteinte à la propriété intellectuelle) ne confère aucun droit à remboursement."
+      ],
+      "paragraphs": [
+        "Il convient de distinguer précisément entre l'annulation des renouvellements futurs et la restitution de frais déjà réglés :"
+      ],
+      "title": "2. Annulation des Renouvellements, Suppression Volontaire et Modération"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Collision concurrente de coordonnées (PIXEL_OVERLAP_REFUNDED) : si, entre la création de l'intention de paiement et la confirmation effective, un autre utilisateur revendique valablement l'une quelconque des mêmes coordonnées, le serveur annule l'opération et émet automatiquement un remboursement intégral via Stripe.",
+        "Fermeture ou désactivation du tableau pendant le paiement (CANVAS_CLOSED_REFUNDED) : si un tableau est fermé ou désactivé administrativement avant la confirmation du paiement, la Plateforme exécute automatiquement la restitution totale du montant.",
+        "Double facturation ou erreur technique vérifiable : s'il est établi un prélèvement multiple involontaire résultant d'un incident du système ou de la passerelle sans contrepartie numérique délivrée, le trop-perçu est restitué."
+      ],
+      "paragraphs": [
+        "SpriteBoard exécute des remboursements automatiques et intégraux dans les cas techniques précis où le système empêche d'attribuer l'espace contracté :",
+        "Une fois un remboursement émis sur Stripe, le crédit apparaît généralement sur le relevé du moyen de paiement d'origine dans un délai estimé de cinq (5) à dix (10) jours ouvrés, sous réserve des délais de compensation de l'établissement financier émetteur."
+      ],
+      "title": "3. Remboursements Automatiques pour Incidents Techniques"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Aucune stipulation de la présente politique ne restreint ni n'exclut les droits impératifs auxquels l'Utilisateur ne peut renoncer et que la réglementation de protection des consommateurs de son pays de résidence lui reconnaît lorsqu'il agit en qualité de consommateur.",
+        "title": "Primauté de la Législation Impérative",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Les exclusions générales de remboursement s'appliquent dans toute la mesure autorisée par la loi ; néanmoins, certaines juridictions instituent des droits légaux obligatoires de rétractation, de renonciation ou de garantie légale pour défaut de conformité :"
+      ],
+      "table": {
+        "headers": [
+          "Juridiction",
+          "Cadre réglementaire applicable",
+          "Règle et portée spécifique"
+        ],
+        "rows": [
+          [
+            "Union européenne et Espace économique européen (EEE)",
+            "Directive 2011/83/UE (art. 9 et 16, point m) et Directive (UE) 2019/770",
+            "Le consommateur dispose en principe d'un délai de rétractation de 14 jours calendaires pour les contrats à distance. Toutefois, conformément à l'art. 16, point m) de la Directive 2011/83/UE, ce droit NE s'applique PAS à la fourniture d'un contenu numérique non fourni sur un support matériel lorsque l'exécution a commencé avec l'accord préalable exprès du consommateur et la reconnaissance de la perte de son droit de rétractation (tel qu'il advient lors de l'attribution de coordonnées ou de l'activation d'avantages numériques). Un recours ou remboursement demeure ouvert en cas de défaut de conformité technique du service numérique non corrigé (Directive 2019/770)."
+          ],
+          [
+            "Royaume-Uni",
+            "Consumer Contracts Regulations 2013 (rég. 29 et 37) et Consumer Rights Act 2015",
+            "Un délai légal d'annulation de 14 jours s'applique, sauf lorsque la fourniture numérique immédiate a débuté avec consentement exprès et renonciation conformément à la Réglementation 37. Les droits légaux demeurent intégralement respectés en cas de contenu numérique défectueux ou non conforme à ce qui a été convenu."
+          ],
+          [
+            "Brésil",
+            "Código de Defesa do Consumidor (Loi nº 8.078/1990, art. 49)",
+            "Le consommateur qui contracte hors établissement commercial physique jouit du droit impératif de rétractation dans les sept (7) jours calendaires suivant la souscription ou la réception du service numérique, pouvant demander l'annulation et la restitution intégrale conformément à la législation brésilienne."
+          ],
+          [
+            "Australie, Nouvelle-Zélande, Québec et autres juridictions",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act et lois locales équivalentes",
+            "Sont reconnues les garanties légales non excluables relatives à la prestation diligente et à l'adéquation à l'usage ; en cas de défaillance majeure du service imputable à SpriteBoard, l'Utilisateur consommateur aura droit au recours légal correspondant."
+          ]
+        ]
+      },
+      "title": "4. Exceptions Légales Impératives par Juridiction"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Durant un litige ouvert (charge.dispute.created) : la publication concernée est immédiatement masquée de la vue publique et les avantages SpriteBoard Pro rattachés au paiement contesté sont suspendus à titre préventif.",
+        "Issue défavorable (dispute lost) : si l'établissement émetteur tranche la rétrofacturation en défaveur de la Plateforme, les coordonnées réclamées sont définitivement révoquées, le fichier associé sur Cloudflare R2 est supprimé le cas échéant et SpriteBoard pourra suspendre définitivement le compte pour abus de litiges.",
+        "Issue favorable (dispute won) : si le litige est tranché en faveur de SpriteBoard et que la publication n'avait pas été masquée par modération administrative, sa visibilité est rétablie."
+      ],
+      "paragraphs": [
+        "Avant d'engager une rétrofacturation (chargeback) ou réclamation bancaire, l'Utilisateur est invité à vérifier sa transaction dans Paramètres → Historique des achats ou à contacter préalablement les canaux d'assistance pour toute opération non reconnue ou incident technique.",
+        "En exécution automatique des notifications webhook de Stripe, l'ouverture d'un litige bancaire déclenche les mesures suivantes :"
+      ],
+      "title": "5. Rétrofacturations (Chargebacks) et Litiges Bancaires"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Adresse de courrier électronique associée au compte enregistré sur SpriteBoard.",
+        "Numéro de facture interne (format INV-AAAA-NNNNNN) ou identifiant de paiement Stripe (PaymentIntent) disponible dans Paramètres → Historique des achats.",
+        "Date exacte et montant de la transaction en USD.",
+        "Pays de résidence et fondement détaillé de la demande (incident technique non remboursé automatiquement ou exercice d'un droit légal impératif dans la juridiction du Titulaire)."
+      ],
+      "paragraphs": [
+        "Lorsque le Titulaire estime que sa situation relève d'une exception légale obligatoire ou d'un incident technique non résolu automatiquement, il devra soumettre sa demande formelle en fournissant les éléments suivants :"
+      ],
+      "title": "6. Procédure Formelle de Demande au Titre d'une Exception Légale ou d'un Incident Technique"
+    }
+  ],
+  "subtitle": "Régime applicable aux ventes numériques définitives, à l'annulation des renouvellements périodiques, aux remboursements techniques automatiques, aux exceptions légales impératives par juridiction et à la gestion des rétrofacturations.",
+  "summary": "Les acquisitions d'espace sur les tableaux et les abonnements ou pass SpriteBoard Pro sont définitifs et non remboursables après exécution numérique, sous réserve des remboursements techniques automatiques et des droits impératifs reconnus par les lois de protection des consommateurs.",
+  "title": "Politique de Remboursements, Annulations et Rétrofacturations",
+  "version": "v3.0 · En vigueur"
+}

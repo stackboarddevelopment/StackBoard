@@ -1,0 +1,90 @@
+{
+  "badge": "技术安全",
+  "effectiveDate": "2026年12月5日",
+  "lastUpdated": "2026年12月5日",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "密码加密哈希：所有用户密码均仅通过结合每账户独立盐值的 bcrypt 算法加密存储；凭据绝不以明文形式保留。",
+        "带恒定时间校验的签名会话：会话 Cookie（HttpOnly、SameSite=Lax，在 HTTPS 环境下启用 Secure）使用 HMAC-SHA256 签名，设有严格的七（7）天有效期，并通过恒定时间比较（crypto.timingSafeEqual）进行校验。",
+        "双因素认证（2FA）：原生支持 TOTP 身份验证器应用（RFC 6238）、以加密哈希存储的一次性备用恢复码，以及在 Redis 中单次使用后即失效的 2FA 登录凭据。",
+        "Google OAuth 2.0 与邮箱变更安全：授权流程将随机 nonce 绑定至十五（15）分钟有效的 HttpOnly Cookie，并校验一次性短期令牌以中和欺骗或重放攻击。",
+        "实时身份验证：参与开放式协作空间需要使用以 HMAC-SHA256 签名且最长有效期为两（2）小时的短期令牌，该令牌与已验证账户、有效会员等级及特定画布相绑定。"
+      ],
+      "paragraphs": [
+        "SpriteBoard 在所有身份识别、认证及会话管理层级均强制实施严格的密码学控制："
+      ],
+      "title": "1. 身份认证、会话与身份保护"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "反 CSRF 保护：所有通过 Cookie 验证的状态变更请求均通过 Origin、Referer 及 Sec-Fetch-Site 请求头校验来源一致性。",
+        "XSS 与 SQL 注入防护：服务器端（SSR）与客户端渲染的所有数据均经过严格转义，HTTP 响应强制附带防御性响应头（X-Content-Type-Options: nosniff、X-Frame-Options: SAMEORIGIN 与 Referrer-Policy），且所有 MySQL 查询均采用参数化预处理语句。",
+        "分布式速率限制、原子配额与反机器人保护：敏感的身份认证、上传、举报、事件及支付路由均实施基于 Redis 的分布式速率限制器及 Cloudflare Turnstile 反机器人验证；同时，实时 WebSocket 服务器通过 Redis Lua 脚本执行原子化配额控制。"
+      ],
+      "paragraphs": [
+        "后端服务对每一次 HTTP 请求及每一条实时连接持续应用防御性校验："
+      ],
+      "title": "2. Web 应用、API 与实时防护"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "任何用户上传的文件均不会在应用服务器的本地文件系统中执行或存储。所有有效文件在通过二进制及语法检查后，均排他性地隔离存储于 Cloudflare R2 中。",
+        "title": "上传文件的严格隔离",
+        "tone": "info"
+      },
+      "items": [
+        "二进制签名校验（magic bytes）：服务器验证头像（最大 2 MB 的 PNG、JPEG 或 WEBP）及画布图形（最大 5 MB 的 PNG 或 SVG）的真实二进制文件头，拒绝 PE/DLL 可执行文件、ELF/Mach-O 二进制文件、Java 字节码或 Shell 脚本。",
+        "深度内容检查与严格 SVG 拦截：扫描完整缓冲区，拒绝危险的活动标签或外部引用（<script>、<style>、<foreignObject>、<iframe>、<object>、<embed>、<handler>、<animate*>、<set>、<feImage>、内联事件属性及编码的 HTML 实体）。",
+        "自 Cloudflare R2 安全分发：SVG 文件附带 Content-Disposition: attachment 响应头分发以防止在源站上下文中执行脚本，且文件名随机安全生成，不存在路径遍历风险。"
+      ],
+      "paragraphs": [
+        "头像及图形资产上传构成关键攻击面，通过多层净化机制予以保护："
+      ],
+      "title": "3. 文件净化与 Cloudflare R2 隔离"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "本地屏蔽列表与 URL 校验：拦截不安全协议（javascript:、data:、vbscript:、file:）、外部链接中的字面 IPv4 地址以及明确禁止的词汇。",
+        "加密缓存与自动化筛查：内容与元数据通过 SHA-256 哈希识别（通过判定缓存 7 天，拒绝判定缓存 30 天），并在故障关闭（fail-closed）策略及每日安全熔断机制下通过 Google Gemini 进行评估。",
+        "渐进式遏制与定期清理：重复被拒或放弃结账将触发 15 至 60 分钟的临时冷却期，同时自动化清理任务会删除过期预留及 Cloudflare R2 中的关联产物。"
+      ],
+      "paragraphs": [
+        "交互式空间的完整性通过自动化审核与清理控制加以保障："
+      ],
+      "title": "4. 内容安全与自动化审核"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "PCI-DSS 隔离：敏感的支付卡数据绝不经由或驻留于 SpriteBoard 服务器，完全通过 Stripe Elements 与 Stripe API 处理。",
+        "Webhook 验证与分布式锁：Stripe Webhook 要求基于原始 HTTP 请求体（express.raw）验证有效的加密签名、24 小时去重以及使用 Redis 分布式锁防止并发重复处理。",
+        "严格的服务端校验：在确认任何订阅、通行证或坐标分配前，后端直接向 Stripe 核验 PaymentIntent 是否处于 succeeded 状态、计价币种为 USD、金额准确无误且与已验证账户归属相匹配。"
+      ],
+      "paragraphs": [
+        "每笔资金操作在授予坐标或会员资格前，均在服务端对照 Stripe 完成全面核验："
+      ],
+      "title": "5. 支付完整性与安全"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "基于角色的访问控制（RBAC）与审计追踪：管理操作要求应用级细粒度权限、详尽的审计日志记录以及权限撤销时的即时缓存失效。",
+        "经完整性校验的加密备份：通过管理后台执行的数据库备份采用带有 SHA-256 完整性校验的 AES-256-GCM 算法加密，并存储在 Cloudflare R2 上的独立私有存储桶中。",
+        "可用性监控与优雅停机：平台暴露独立的存活探针（/api/health）及面向真实 MySQL/Redis 的就绪探针（/api/ready），并在停机时执行有序的连接排空与事件刷新。"
+      ],
+      "paragraphs": [
+        "若安全研究人员或用户在 SpriteBoard 中发现潜在安全漏洞，应当遵循负责任披露原则——避免访问第三方数据、篡改记录或降低服务可用性——并将可复现的技术细节报告给平台管理团队。"
+      ],
+      "title": "6. 基础设施、治理、加密备份与负责任披露"
+    }
+  ],
+  "subtitle": "SpriteBoard 全平台实施的防御架构、密码学控制、Cloudflare R2 隔离、支付校验与实时安全体系。",
+  "summary": "SpriteBoard 实施了 bcrypt 哈希、HMAC-SHA256 会话、RFC 6238 2FA、CSRF/XSS 缓解、存入 Cloudflare R2 前的二进制净化、严格的 Stripe Webhook 校验、原子化实时配额及 AES-256-GCM 加密备份。",
+  "title": "安全政策与实践",
+  "version": "v3.0 · 现行有效"
+}

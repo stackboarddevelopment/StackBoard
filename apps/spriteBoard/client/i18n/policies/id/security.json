@@ -1,0 +1,90 @@
+{
+  "badge": "Keamanan Teknis",
+  "effectiveDate": "5 Desember 2026",
+  "lastUpdated": "5 Desember 2026",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Hashing kata sandi kriptografis: seluruh kata sandi pengguna disimpan secara eksklusif melalui bcrypt dengan salt unik per akun; kredensial tidak pernah disimpan dalam bentuk teks biasa.",
+        "Sesi bertanda tangan dengan verifikasi waktu konstan: cookie sesi (HttpOnly, SameSite=Lax, Secure pada lingkungan HTTPS) ditandatangani dengan HMAC-SHA256 dengan masa kedaluwarsa ketat tujuh (7) hari dan divalidasi melalui perbandingan waktu konstan (crypto.timingSafeEqual).",
+        "Autentikasi dua faktor (2FA): dukungan bawaan untuk aplikasi autentikator TOTP (RFC 6238), kode cadangan sekali pakai yang disimpan sebagai hash kriptografis, serta tiket masuk 2FA yang dibatalkan setelah satu kali penggunaan di Redis.",
+        "Keamanan Google OAuth 2.0 dan perubahan surel: alur otorisasi mengikat nonce acak pada cookie HttpOnly berdurasi lima belas (15) menit serta memverifikasi token sementara sekali pakai guna menetralkan serangan pemalsuan atau replay.",
+        "Autentikasi waktu nyata: partisipasi dalam ruang kolaboratif terbuka mensyaratkan token berumur pendek yang ditandatangani dengan HMAC-SHA256 dan masa berlaku maksimum dua (2) jam, yang terikat pada akun terautentikasi, tingkat keanggotaan aktif, dan kanvas spesifik."
+      ],
+      "paragraphs": [
+        "SpriteBoard memberlakukan kontrol kriptografis yang ketat di seluruh lapisan identitas, autentikasi, dan manajemen sesi:"
+      ],
+      "title": "1. Autentikasi, Sesi, dan Perlindungan Identitas"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "Perlindungan anti-CSRF: setiap permintaan pengubah status yang diautentikasi melalui cookie memverifikasi keselarasan asal melalui header Origin, Referer, dan Sec-Fetch-Site.",
+        "Pencegahan XSS dan injeksi SQL: seluruh data yang dirender baik di sisi server (SSR) maupun klien di-escape secara ketat, respons HTTP memberlakukan header pertahanan (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN, dan Referrer-Policy), serta seluruh kueri MySQL menggunakan prepared statements berparameter.",
+        "Pembatasan laju terdistribusi, kuota atomik, dan perlindungan anti-bot: rute sensitif untuk autentikasi, unggahan, pelaporan, peristiwa, dan pembayaran memberlakukan pembatas laju terdistribusi berbasis Redis serta validasi anti-bot melalui Cloudflare Turnstile; sementara itu, server WebSocket waktu nyata menjalankan penegakan kuota atomik melalui skrip Lua Redis."
+      ],
+      "paragraphs": [
+        "Layanan backend menerapkan validasi defensif berkelanjutan pada setiap permintaan HTTP dan setiap koneksi waktu nyata:"
+      ],
+      "title": "2. Pertahanan Aplikasi Web, API, dan Waktu Nyata"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Tidak ada berkas unggahan pengguna yang dieksekusi atau disimpan pada sistem berkas lokal server aplikasi. Setiap berkas yang sah diisolasi secara eksklusif di Cloudflare R2 setelah lolos pemeriksaan biner dan sintaktis.",
+        "title": "Isolasi Ketat atas Berkas yang Diunggah",
+        "tone": "info"
+      },
+      "items": [
+        "Verifikasi tanda tangan biner (magic bytes): server memvalidasi header biner sejati milik avatar (PNG, JPEG, atau WEBP hingga 2 MB) dan grafis kanvas (PNG atau SVG hingga 5 MB), menolak berkas eksekusi PE/DLL, biner ELF/Mach-O, bytecode Java, atau skrip shell.",
+        "Inspeksi konten mendalam dan pemblokiran SVG ketat: keseluruhan buffer dipindai untuk menolak tag aktif berbahaya atau referensi eksternal (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, atribut peristiwa inline, dan entitas HTML tersandi).",
+        "Pengiriman aman dari Cloudflare R2: berkas SVG disajikan dengan header Content-Disposition: attachment guna mencegah eksekusi skrip dalam konteks asal, dan nama berkas dihasilkan secara acak serta aman bebas dari path traversal."
+      ],
+      "paragraphs": [
+        "Unggahan avatar dan aset grafis merupakan permukaan serangan kritis yang dilindungi melalui sanitasi berlapis:"
+      ],
+      "title": "3. Sanitasi Berkas dan Isolasi di Cloudflare R2"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Daftar blokir lokal dan validasi URL: protokol tidak aman (javascript:, data:, vbscript:, file:), alamat IPv4 literal pada tautan eksternal, dan istilah yang secara tegas dilarang diblokir.",
+        "Cache kriptografis dan penyaringan otomatis: konten dan metadata diidentifikasi melalui hash SHA-256 (menyimpan putusan yang disetujui dalam cache selama 7 hari dan putusan yang ditolak selama 30 hari) serta dievaluasi melalui Google Gemini di bawah kebijakan fail-closed dan pemutus sirkuit pengaman harian.",
+        "Penahanan progresif dan pembersihan berkala: penolakan berulang atau checkout yang ditinggalkan memicu masa jeda sementara selama 15 hingga 60 menit, sedangkan tugas pemeliharaan otomatis menghapus reservasi kedaluwarsa beserta artefak terkaitnya dari Cloudflare R2."
+      ],
+      "paragraphs": [
+        "Integritas ruang interaktif dijaga melalui pengendalian moderasi otomatis dan pembersihan:"
+      ],
+      "title": "4. Keamanan Konten dan Moderasi Otomatis"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "Isolasi PCI-DSS: data sensitif kartu pembayaran tidak pernah melintasi atau tersimpan pada server SpriteBoard; data tersebut diproses sepenuhnya melalui Stripe Elements dan Stripe API.",
+        "Verifikasi webhook dan penguncian terdistribusi: webhook Stripe mensyaratkan tanda tangan kriptografis yang sah yang diverifikasi terhadap isi HTTP mentah (express.raw), deduplikasi 24 jam, dan penguncian terdistribusi Redis guna mencegah pemrosesan ganda secara bersamaan.",
+        "Validasi sisi server yang ketat: sebelum mengonfirmasi langganan, pas, atau penetapan koordinat apa pun, backend memverifikasi secara langsung kepada Stripe bahwa PaymentIntent berstatus succeeded, berdenominasi USD, sesuai dengan nominal yang tepat, dan cocok dengan kepemilikan akun terautentikasi."
+      ],
+      "paragraphs": [
+        "Setiap operasi keuangan divalidasi sepenuhnya di sisi server terhadap Stripe sebelum memberikan koordinat atau keanggotaan:"
+      ],
+      "title": "5. Integritas dan Keamanan Pembayaran"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Kontrol akses berbasis peran (RBAC) dan jejak audit: operasi administratif mensyaratkan izin granular berlingkup aplikasi, pencatatan audit terperinci, serta invalidasi cache seketika saat pencabutan.",
+        "Cadangan terenkripsi dengan integritas terverifikasi: cadangan basis data yang dikelola melalui administrasi dienkripsi menggunakan AES-256-GCM dengan verifikasi integritas SHA-256 dan disimpan di bucket privat terisolasi pada Cloudflare R2.",
+        "Pemantauan ketersediaan dan penghentian teratur: Platform menyediakan probe keaktifan (/api/health) dan kesiapan nyata MySQL/Redis (/api/ready) secara independen, menjalankan pengurasan koneksi teratur serta pengosongan peristiwa saat penonaktifan."
+      ],
+      "paragraphs": [
+        "Apabila peneliti atau Pengguna mengidentifikasi potensi kerentanan keamanan pada SpriteBoard, pihak tersebut wajib bertindak sesuai dengan prinsip pengungkapan yang bertanggung jawab—menahan diri dari mengakses data pihak ketiga, mengubah catatan, atau menurunkan ketersediaan layanan—dan melaporkan rincian teknis yang dapat direproduksi kepada tim administrasi Platform."
+      ],
+      "title": "6. Infrastruktur, Tata Kelola, Cadangan Terenkripsi, dan Pengungkapan Bertanggung Jawab"
+    }
+  ],
+  "subtitle": "Arsitektur defensif, kontrol kriptografis, isolasi Cloudflare R2, validasi pembayaran, dan keamanan waktu nyata yang diterapkan di seluruh SpriteBoard.",
+  "summary": "SpriteBoard menerapkan hashing bcrypt, sesi HMAC-SHA256, 2FA RFC 6238, mitigasi CSRF/XSS, sanitasi biner sebelum penyimpanan Cloudflare R2, verifikasi webhook Stripe yang ketat, kuota waktu nyata atomik, serta cadangan terenkripsi AES-256-GCM.",
+  "title": "Kebijakan dan Praktik Keamanan",
+  "version": "v3.0 · Berlaku"
+}

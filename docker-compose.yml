@@ -1,0 +1,208 @@
+name: boardstack
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: boardstack-mysql
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MYSQL_DATABASE: ${CENTRAL_DB_NAME}
+      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
+      APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
+      SPRITEBOARD_DB_NAME: ${SPRITEBOARD_DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - boardstack_mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./database/grants.sh:/docker-entrypoint-initdb.d/02-grants.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 --protocol=TCP -u\"$$MYSQL_USER\" -D \"$$SPRITEBOARD_DB_NAME\" -e \"SELECT 1 FROM canvases LIMIT 1\" >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+
+  redis:
+    image: redis:7-alpine
+    container_name: boardstack-redis
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    ports:
+      - "6379:6379"
+    volumes:
+      - boardstack_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  minio:
+    image: elestio/minio:latest
+    container_name: boardstack-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    env_file:
+      - .env
+    environment:
+      MINIO_ROOT_USER: ${AWS_S3_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${AWS_S3_SECRET_ACCESS_KEY}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - boardstack_minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  board-app-template:
+    image: boardstack-app-template:latest
+    build:
+      context: ./apps/boardAppTemplate
+      dockerfile: Dockerfile
+    container_name: boardstack-app-template
+    restart: unless-stopped
+    ports:
+      - "${APP_TEMPLATE_PORT:-3000}:${APP_TEMPLATE_PORT:-3000}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./logs/template:/app/logs
+    env_file:
+      - .env
+    environment:
+      APP_CODE: board_app_template
+      PORT: ${APP_TEMPLATE_PORT}
+      APP_URL: ${APP_TEMPLATE_URL}
+      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
+      APP_DB_NAME: ${APP_TEMPLATE_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_TEMPLATE}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  spriteboard:
+    image: boardstack-spriteboard:latest
+    build:
+      context: ./apps/spriteBoard
+      dockerfile: Dockerfile
+    container_name: boardstack-spriteboard
+    restart: unless-stopped
+    ports:
+      - "${SPRITEBOARD_PORT:-3002}:${SPRITEBOARD_PORT:-3002}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./logs/spriteboard:/app/logs
+    env_file:
+      - .env
+    environment:
+      APP_CODE: spriteboard
+      PORT: ${SPRITEBOARD_PORT}
+      APP_URL: ${SPRITEBOARD_URL}
+      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
+      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
+      GOOGLE_CALLBACK_URL: ${SPRITEBOARD_GOOGLE_CALLBACK_URL}
+      PLACE_WS_URL: ${PLACE_WS_URL}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3002) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  board-app-admin:
+    image: boardstack-app-admin:latest
+    build:
+      context: ./apps/boardAppAdmin
+      dockerfile: Dockerfile
+    container_name: boardstack-app-admin
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_PORT:-3001}:${ADMIN_PORT:-3001}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./logs/admin:/app/logs
+    env_file:
+      - .env
+    environment:
+      APP_CODE: board_app_admin
+      PORT: ${ADMIN_PORT}
+      APP_URL: ${ADMIN_APP_URL}
+      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
+      APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
+      SPRITEBOARD_DB_NAME: ${SPRITEBOARD_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_ADMIN}
+      GOOGLE_CALLBACK_URL: ${ADMIN_GOOGLE_CALLBACK_URL}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3001) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  board-place-ws:
+    image: boardstack-place-ws:latest
+    build:
+      context: ./services/boardPlaceWs
+      dockerfile: Dockerfile
+    container_name: boardstack-place-ws
+    restart: unless-stopped
+    ports:
+      - "${PLACE_WS_PORT:-3003}:${PLACE_WS_PORT:-3003}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+      PLACE_WS_PORT: ${PLACE_WS_PORT}
+      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
+      ALLOWED_WS_ORIGINS: ${ALLOWED_WS_ORIGINS}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:$${PLACE_WS_PORT:-3003}/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  boardstack_mysql_data:
+  boardstack_redis_data:
+  boardstack_minio_data:

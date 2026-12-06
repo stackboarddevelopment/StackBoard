@@ -1,0 +1,123 @@
+{
+  "badge": "Çerezler ve Depolama",
+  "effectiveDate": "5 Aralık 2026",
+  "lastUpdated": "5 Aralık 2026",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard; davranışsal reklam çerezleri, sosyal medya izleyicileri, ticari profilleme veya üçüncü taraf izleme analitiği kullanmaz.",
+        "title": "Sıfır Reklam Çerezi",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "İşbu Çerez Politikası; SpriteBoard tarafından kullanılan HTTP çerezlerini ve tarayıcı yerel depolama mekanizmalarını (localStorage) kaynağını, kesin teknik amacını, güvenlik özniteliklerini ve saklama süresini belirterek detaylandırır.",
+        "Platform; kimliği doğrulanmış oturumları korumak, sunucu tarafı oluşturma (SSR) sırasında arayüz dilini hatırlamak, CSRF saldırılarını önlemek, otomatik trafiği azaltmak ve Stripe üzerinden güvenli ödeme işlenmesini sağlamak için yalnızca kesinlikle gerekli teknik ve işlevsel çerezleri kullanır."
+      ],
+      "title": "1. Asgari ve Kesinlikle Gerekli Kullanım Politikası"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "Aşağıda SpriteBoard ve temel güvenlik ile ödeme sağlayıcıları tarafından düzenlenen HTTP çerezlerinin eksiksiz envanteri yer almaktadır:"
+      ],
+      "table": {
+        "headers": [
+          "Çerez adı",
+          "Köken ve sınıflandırma",
+          "Teknik amaç",
+          "Süre ve öznitelikler"
+        ],
+        "rows": [
+          [
+            "spriteboard_session (veya ortama göre yapılandırılan ad)",
+            "Birinci taraf · Kesinlikle gerekli",
+            "Kullanıcının kimliği doğrulanmış oturumunu ve HMAC-SHA256 ile kriptografik olarak imzalanmış en fazla 3 bağlı hesap listesini korur.",
+            "7 gün · HttpOnly, SameSite=Lax, HTTPS üzerinde Secure"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "Birinci taraf · OAuth güvenliği",
+            "CSRF ve tekrar saldırılarını (replay) önlemek için Google OAuth 2.0 akışının state parametresini kaynak tarayıcıya kriptografik olarak bağlar.",
+            "15 dakika (geri çağırma tamamlandığında temizlenir) · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "Birinci taraf · İşlevsel tercih",
+            "İlk sunucu tarafı oluşturmayı (SSR) ve yerelleştirilmiş yönlendirmeyi senkronize etmek için seçilen dil kodunu saklar.",
+            "1 yıl (Max-Age=31536000) · Path=/, SameSite=Lax"
+          ],
+          [
+            "Stripe Elements teknik çerezleri",
+            "Üçüncü taraf (Stripe) · Güvenli ödeme",
+            "Ödeme (checkout) sırasında dolandırıcılık önleme, risk değerlendirmesi ve ödeme yöntemlerinin güvenli belirteçleştirilmesi (tokenization).",
+            "Ödeme sırasında Stripe oturum yaşam döngüsüne göre"
+          ],
+          [
+            "Cloudflare Turnstile teknik çerezleri",
+            "Üçüncü taraf (Cloudflare) · Bot karşıtı güvenlik",
+            "Oturum açma, kayıt ve kurtarma formlarında otomatik trafiğe karşı etkileşimli veya sessiz doğrulama sınaması.",
+            "Güvenlik doğrulaması süresince kesinlikle geçici"
+          ]
+        ]
+      },
+      "title": "2. Kullanılan HTTP Çerezlerinin Envanteri"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "Tamamlayıcı olarak web uygulaması, reklam izleme verileri iletmeksizin arayüz tercihlerini ve geçici teknik durumları korumak amacıyla belirli tarayıcı yerel depolama girişlerini (localStorage) kullanır:"
+      ],
+      "table": {
+        "headers": [
+          "localStorage anahtarı",
+          "Teknik amaç",
+          "Kalıcılık"
+        ],
+        "rows": [
+          [
+            "theme",
+            "Kullanıcı tarafından seçilen görsel temayı (açık, koyu veya sistem) korur.",
+            "Manuel değişiklik yapılıncaya veya tarayıcı depolaması temizleninceye kadar kalıcı"
+          ],
+          [
+            "app_language",
+            "Seçilen arayüz dilini istemci tarafında korur.",
+            "Tarayıcıda kalıcı"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "Misafir modunda dil, tema, yüksek kontrast, azaltılmış hareket ve genişletilmiş uyarı tercihlerini yerel olarak saklar.",
+            "Tarayıcıda kalıcı"
+          ],
+          [
+            "spriteboard_cached_session",
+            "İlk sayfa yüklemesi sırasında kenar çubuğu arayüz titremesini önlemek için hafif görsel oturum önbelleği.",
+            "Çıkış yapıldığında güncellenir veya temizlenir"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Google OAuth 2.0 doğrulama açılır penceresi ile birincil ayarlar sekmesi arasındaki geçici iletişim kanalı.",
+            "Doğrulama akışı süresince geçici"
+          ]
+        ]
+      },
+      "title": "3. Tarayıcı Yerel Depolama Kullanımı (localStorage)"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "Kesinlikle gerekli ve işlevsel çerezler: HttpOnly oturumunu sürdürmek, OAuth/bot karşıtı güvenliği korumak, oluşturma dilini hatırlamak ve Stripe ödemelerini işlemek için vazgeçilmez olduklarından, bunların engellenmesi veya silinmesi oturum açılmasını, güvenlik kontrollerinin tamamlanmasını ya da Platformda satın alma yapılmasını engelleyecektir.",
+        "Tarayıcı düzeyinde yönetim: Kullanıcı, tarayıcısının (Chrome, Firefox, Safari, Edge veya Brave) gizlilik ayarları üzerinden çerezleri ve localStorage verilerini istediği zaman inceleyebilir, kısıtlayabilir veya silebilir."
+      ],
+      "paragraphs": [
+        "Kullanıcı, tarayıcısı içindeki depolama üzerinde her zaman doğrudan teknik kontrolü elinde tutar."
+      ],
+      "title": "4. Kullanıcı Kontrolü, Yönetimi ve Kısıtlama"
+    }
+  ],
+  "subtitle": "SpriteBoard tarafından kullanılan HTTP çerezlerinin ve yerel depolama (localStorage) girişlerinin ayrıntılı teknik envanteri.",
+  "summary": "SpriteBoard; arayüz tercihleri için yerel girişlerle birlikte oturum yönetimi, OAuth güvenliği, dil tercihi, Stripe ve Cloudflare Turnstile için yalnızca teknik ve işlevsel çerezler kullanır.",
+  "title": "Çerezler ve Yerel Depolama Politikası",
+  "version": "v3.0 · Yürürlükte"
+}

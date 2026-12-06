@@ -1,0 +1,128 @@
+{
+  "badge": "Perlindungan Data",
+  "effectiveDate": "5 Desember 2026",
+  "lastUpdated": "5 Desember 2026",
+  "sections": [
+    {
+      "id": "responsable-alcance",
+      "paragraphs": [
+        "Kebijakan Privasi ini secara transparan menguraikan bagaimana SpriteBoard mengumpulkan, menggunakan, menyimpan, dan melindungi data pribadi yang diproses ketika Pengguna mengakses aplikasi web, membuat akun, berpartisipasi dalam ruang kolaboratif waktu nyata, memublikasikan aset grafis atau konten tekstual yang tertaut pada koordinat, maupun memesan SpriteBoard Pro.",
+        "Pemrosesan informasi diatur oleh prinsip ketat minimalisasi data, kerahasiaan, keamanan teknis sejak perancangan (security by design), dan pembatasan eksklusif hanya pada tujuan sah yang dirinci dalam dokumen ini."
+      ],
+      "title": "1. Ruang Lingkup dan Prinsip Pemrosesan"
+    },
+    {
+      "id": "datos-recopilados",
+      "items": [
+        "Data identifikasi dan profil akun: nama pengguna, alamat surel, status verifikasi surel, preferensi antarmuka (bahasa, tema visual, kontras tinggi, pengurangan gerak, dan peringatan diperluas), serta URL avatar yang disimpan di Cloudflare R2 atau ditetapkan menurut profil.",
+        "Kredensial dan kontrol keamanan: kata sandi yang disimpan secara eksklusif sebagai hash kriptografis yang dihasilkan melalui bcrypt, kunci rahasia autentikasi dua faktor (2FA TOTP), hash kode cadangan sekali pakai, dan, apabila Google OAuth 2.0 digunakan, pengenal akun Google terfederasi.",
+        "Data penagihan dan transaksi: pengenal pelanggan Stripe, pengenal langganan, PaymentIntent, status pembayaran atau sengketa, mata uang (USD), nominal, serta catatan pembelian atau faktur internal. SpriteBoard tidak pernah menerima ataupun menyimpan nomor lengkap kartu pembayaran maupun kode CVV.",
+        "Data publikasi dan aktivitas kanvas: berkas grafis PNG/SVG yang telah disanitasi dan disimpan di Cloudflare R2, koordinat dan piksel yang diperoleh, judul atau slogan, teks atau pesan tertaut koordinat, metadata opsional (atribusi penulis, preferensi anonimitas, kode negara atau wilayah, dan URL tujuan), kontribusi piksel di ruang kolaboratif langsung, status moderasi, serta metrik agregat tayangan saat kursor diarahkan, klik, dan pengalihan.",
+        "Data interaksi komunitas: catatan pemungutan suara atau reaksi yang diberikan pada publikasi serta laporan konten yang diajukan oleh Pengguna terautentikasi atau pengunjung (termasuk pengenal akun pelapor atau hash SHA-256 alamat IP-nya, alasan, dan rincian).",
+        "Log teknis jaringan, moderasi, dan audit: alamat IP koneksi (serta hash SHA-256-nya dalam penghitung moderasi dan pembatasan laju terdistribusi Redis), string User-Agent, jejak permintaan HTTP, hash SHA-256 dan putusan moderasi otomatis, serta log audit administratif untuk tindakan kritis."
+      ],
+      "paragraphs": [
+        "SpriteBoard hanya mengumpulkan informasi yang mutlak diperlukan untuk mengoperasikan seluruh modalitas Platform secara aman dan dapat diverifikasi:"
+      ],
+      "title": "2. Kategori Data yang Menjadi Objek Pemrosesan"
+    },
+    {
+      "id": "finalidades-bases",
+      "items": [
+        "Pelaksanaan kontrak layanan: pembuatan dan pengelolaan akun, autentikasi, penautan sesi multi-akun (hingga 3 akun aktif dalam sesi), pemrosesan pembelian pada modalitas berbayar, pengaktifan sesi kolaboratif waktu nyata, aktivasi SpriteBoard Pro, serta penayangan publikasi pada kanvas.",
+        "Keamanan, pencegahan penipuan, dan moderasi (kepentingan sah): verifikasi anti-bot melalui Cloudflare Turnstile, sanitasi berkas biner terhadap malware atau skrip berbahaya, penegakan kuota WebSocket dan pembatasan laju terdistribusi, penyaringan otomatis konten melanggar hukum, serta pengelolaan sengketa bank.",
+        "Kepatuhan terhadap kewajiban hukum dan fiskal: penyimpanan tanda terima transaksi, faktur internal, catatan pengembalian dana atau tagihan balik, serta pemenuhan permintaan yang sah dari otoritas berwenang.",
+        "Komunikasi transaksional esensial: pengiriman kode verifikasi, tautan pengaturan ulang kata sandi, otorisasi perubahan surel, tanda terima pembelian, pemberitahuan kegagalan perpanjangan Pro, dan pemberitahuan terkait tindakan moderasi."
+      ],
+      "paragraphs": [
+        "SpriteBoard tidak menjual atau memperdagangkan data pribadi kepada pihak ketiga, dan tidak pula menyusun profil periklanan berbasis perilaku."
+      ],
+      "title": "3. Tujuan dan Dasar Hukum Pemrosesan"
+    },
+    {
+      "id": "encargados-proveedores",
+      "paragraphs": [
+        "Untuk menjamin ketersediaan operasional, keamanan kriptografis, dan pemrosesan pembayaran, SpriteBoard hanya membagikan data yang mutlak diperlukan kepada penyedia teknologi berikut yang bertindak sebagai pemroses data atau gerbang khusus:"
+      ],
+      "table": {
+        "headers": [
+          "Penyedia / Layanan",
+          "Tujuan spesifik",
+          "Data yang diproses"
+        ],
+        "rows": [
+          [
+            "Stripe",
+            "Pemrosesan pembayaran, langganan, pas, pengembalian dana, dan pengelolaan sengketa",
+            "Alamat surel, nama pengguna, ID pelanggan, nominal USD, dan metadata pesanan"
+          ],
+          [
+            "Cloudflare R2",
+            "Penghosan terisolasi atas avatar, aset grafis tersanitasi, dan cadangan terenkripsi",
+            "Gambar tersanitasi (PNG, JPEG, WEBP, SVG) dan cadangan terenkripsi AES-256-GCM"
+          ],
+          [
+            "Google LLC (Google OAuth 2.0 dan Gemini API)",
+            "Masuk terfederasi opsional dan moderasi otomatis grafis, teks, serta metadata",
+            "Profil OAuth dasar yang diotorisasi; gambar terasterisasi, teks, judul, nama penulis, dan URL untuk moderasi"
+          ],
+          [
+            "Cloudflare Turnstile",
+            "Perlindungan anti-bot pada formulir autentikasi, pendaftaran, dan keamanan",
+            "Token tantangan dan sinyal teknis peramban"
+          ],
+          [
+            "Layanan SMTP transaksional",
+            "Pengiriman kode keamanan, tanda terima pembayaran, dan pemberitahuan akun",
+            "Alamat surel, nama pengguna, dan konten pemberitahuan transaksional"
+          ]
+        ]
+      },
+      "title": "4. Penerima dan Pemroses Data"
+    },
+    {
+      "id": "conservacion-y-depuracion",
+      "items": [
+        "Token sementara dan sesi: kode verifikasi (10 menit), tautan pengaturan ulang kata sandi, tiket autentikasi 2FA, nonce Google OAuth (15 menit), dan token sesi kolaboratif WebSocket (2 jam) kedaluwarsa secara otomatis dan dibersihkan.",
+        "Cache putusan moderasi: hash SHA-256 dan putusan moderasi otomatis disimpan dalam cache selama tujuh (7) hari apabila disetujui dan selama tiga puluh (30) hari apabila ditolak guna mencegah percobaan ulang yang menyalahgunakan sistem.",
+        "Checkout yang ditinggalkan dan artefak kedaluwarsa: reservasi checkout sementara berlangsung selama sepuluh (10) menit; penempatan tertunda yang kedaluwarsa setelah tiga puluh (30) menit serta penempatan yang dibatalkan atau gagal setelah lima belas (15) menit dibersihkan secara berkala dengan menghapus berkas terkaitnya di Cloudflare R2, dan baris data usang dihapus secara permanen setelah tujuh (7) hari.",
+        "Penghapusan akun permanen: setelah menjalankan penghapusan permanen dari Pengaturan → Akun Anda, data identifikasi, preferensi, sesi aktif, dan avatar Cloudflare R2 dihapus atau dianonimkan secara permanen, dengan hanya mempertahankan informasi minimum yang diwajibkan oleh peraturan perundang-undangan perpajakan atau akuntansi yang berlaku selama jangka waktu wajib menurut hukum."
+      ],
+      "paragraphs": [
+        "SpriteBoard menyimpan data pribadi secara eksklusif selama jangka waktu yang diperlukan untuk memenuhi tujuan yang dinyatakan serta kewajiban hukum yang berlaku:"
+      ],
+      "title": "5. Jangka Waktu Penyimpanan dan Pembersihan Otomatis"
+    },
+    {
+      "id": "derechos-usuario",
+      "callout": {
+        "body": "Dari Pengaturan → Akun Anda, Subjek Data dapat memperbarui profilnya, mengubah alamat surelnya melalui verifikasi dua langkah, mengelola keamanan 2FA, dan menjalankan penghapusan akunnya secara permanen. Selain itu, ia dapat mengekspor laporan analitis PDF atas publikasinya dari tampilan \"Publikasi Saya\".",
+        "title": "Pelaksanaan Hak secara Langsung pada Platform",
+        "tone": "info"
+      },
+      "items": [
+        "Akses dan portabilitas: memeriksa data profil, riwayat lengkap transaksi dan faktur di bawah Pengaturan → Riwayat pembelian, serta metrik kinerja publikasinya.",
+        "Perbaikan: memperbarui nama pengguna, alamat surel terverifikasi, avatar, preferensi, dan metadata yang diizinkan untuk disunting pada publikasi yang terlihat.",
+        "Penghapusan: menghapus publikasinya sendiri secara tidak dapat dibatalkan atau meminta penghentian akun permanen dalam batas penyimpanan fiskal menurut undang-undang.",
+        "Keberatan, pembatasan, dan peninjauan manusia: mengajukan keberatan terhadap pemrosesan yang didasarkan pada kepentingan sah atau meminta peninjauan administratif oleh manusia atas keputusan moderasi otomatis.",
+        "Pengaduan kepada otoritas pengawas: Subjek Data yang berdomisili di Wilayah Ekonomi Eropa atau di yurisdiksi yang memiliki otoritas perlindungan data setiap saat tetap berhak mengajukan pengaduan kepada otoritas yang berwenang."
+      ],
+      "paragraphs": [
+        "Sesuai dengan kerangka regulasi internasional seperti GDPR (Uni Eropa), LFPDPPP (Meksiko), LGPD (Brasil), dan peraturan perundang-undangan yang setara, Subjek Data dapat melaksanakan hak-hak berikut:"
+      ],
+      "title": "6. Hak Subjek Data atas Data Pribadi"
+    },
+    {
+      "id": "transferencias-y-menores",
+      "paragraphs": [
+        "Karena infrastruktur terdistribusi milik penyedia teknologi seperti Stripe, Google, dan Cloudflare, data teknis atau transaksional tertentu dapat diproses di luar negara domisili Subjek Data berdasarkan klausul kontraktual standar, perlindungan isolasi teknis, dan enkripsi TLS/SSL saat transit.",
+        "SpriteBoard tidak ditujukan bagi anak di bawah umur yang belum memiliki kecakapan hukum untuk mengadakan kontrak berdasarkan hukum di yurisdiksinya, dan tidak secara sengaja mengumpulkan data pribadi dari anak di bawah umur tanpa otorisasi sah dari perwakilan hukumnya."
+      ],
+      "title": "7. Transfer Internasional dan Perlindungan Anak di Bawah Umur"
+    }
+  ],
+  "subtitle": "Pernyataan kelembagaan yang merinci kategori data pribadi yang diproses di SpriteBoard, pemroses teknologi yang berwenang, jadwal penyimpanan, dan pelaksanaan hak Subjek Data.",
+  "summary": "SpriteBoard memproses secara eksklusif data yang diperlukan untuk mengelola akun, memvalidasi serta menghos berkas tersanitasi di Cloudflare R2, mengoperasikan sesi waktu nyata, memoderasi konten melanggar hukum, dan memproses pembayaran melalui Stripe, tanpa menjual data atau memasang pelacak periklanan.",
+  "title": "Kebijakan Privasi dan Perlindungan Data",
+  "version": "v3.0 · Berlaku"
+}

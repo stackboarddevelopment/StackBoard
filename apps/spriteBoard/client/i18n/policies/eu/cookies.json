@@ -1,0 +1,123 @@
+{
+  "badge": "Cookieak eta Biltegiratzea",
+  "effectiveDate": "2026ko abenduaren 5a",
+  "lastUpdated": "2026ko abenduaren 5a",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard-ek ez du portaera-publizitateko cookierik, sare sozialik, merkataritza-profilatzerik ezta hirugarrenen jarraipen-analitikarik ere erabiltzen.",
+        "title": "Publizitate-cookierik Ez Egoteko Berme Osoa",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Cookie Politika honek SpriteBoard-ek erabiltzen dituen HTTP cookieak eta nabigatzailearen tokiko biltegiratze-mekanismoak (localStorage) zehazten ditu, horien jatorria, helburu tekniko zehatza, segurtasun-atributuak eta kontserbazio-epea adieraziz.",
+        "Plataformak saio autentifikatua gordetzeko, zerbitzariaren aldeko errenderizazioan interfazearen hizkuntza gogoratzeko, CSRF erasoak saihesteko, trafiko automatizatua arintzeko eta Stripe bidezko ordainketa seguruak gaitzeko guztiz beharrezkoak diren cookie teknikoak eta funtzionalak soilik erabiltzen ditu."
+      ],
+      "title": "1. Gutxieneko eta Guztiz Beharrezko Erabilera Politika"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "Jarraian, SpriteBoard-ek eta bere funtsezko segurtasun- eta ordainketa-hornitzaileek jaulkitako HTTP cookieen inbentario osoa aurkezten da:"
+      ],
+      "table": {
+        "headers": [
+          "Cookiearen izena",
+          "Jatorria eta sailkapena",
+          "Helburu teknikoa",
+          "Iraupena eta atributuak"
+        ],
+        "rows": [
+          [
+            "spriteboard_session (edo ingurunearen arabera konfiguratutako izena)",
+            "Propia · Guztiz beharrezkoa",
+            "Erabiltzailearen saio autentifikatua eta HMAC-SHA256 bidez kriptografikoki sinatutako gehienez 3 kontu lotuen zerrenda mantentzen ditu.",
+            "7 egun · HttpOnly, SameSite=Lax, Secure HTTPS-n"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "Propia · OAuth segurtasuna",
+            "Google OAuth 2.0 fluxuaren state parametroa kriptografikoki lotzen du eskaera sortu zuen nabigatzailearekin, CSRF eta errepikatze-erasoak saihesteko.",
+            "15 minutu (callback-a osatzean ezabatzen da) · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "Propia · Lehentasun funtzionala",
+            "Hautatutako hizkuntza-kodea gordetzen du zerbitzarian hasierako errenderizazioa (SSR) eta lokalizatutako bideratzea sinkronizatzeko.",
+            "Urte 1 (Max-Age=31536000) · Path=/, SameSite=Lax"
+          ],
+          [
+            "Stripe Elements-en cookie teknikoak",
+            "Hirugarrena (Stripe) · Ordainketa segurua",
+            "Iruzurraren prebentzioa, arrisku-ebaluazioa eta checkout-ean ordainketa-metodoen tokenizazio segurua.",
+            "Stripe-ren saio-zikloaren arabera checkout-ean zehar"
+          ],
+          [
+            "Cloudflare Turnstile-ren cookie teknikoak",
+            "Hirugarrena (Cloudflare) · Bot-en aurkako segurtasuna",
+            "Sarbide-, erregistro- eta berreskuratze-formularioetan trafiko automatizatuaren aurkako erronka interaktibo edo isilaren balidazioa.",
+            "Guztiz aldi baterakoa segurtasun-erronkan zehar"
+          ]
+        ]
+      },
+      "title": "2. Erabilitako HTTP Cookieen Inbentarioa"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "Osagarri gisa, web-aplikazioak nabigatzaileko tokiko biltegiratzeko sarrera espezifikoak (localStorage) erabiltzen ditu interfaze-lehentasunak eta egoera tekniko iragankorrak gordetzeko, publizitate-jarraipeneko daturik transmititu gabe:"
+      ],
+      "table": {
+        "headers": [
+          "Gakoa localStorage-n",
+          "Helburu teknikoa",
+          "Iraunkortasuna"
+        ],
+        "rows": [
+          [
+            "theme",
+            "Erabiltzaileak hautatutako gai bisuala gordetzea (argia, iluna edo sistemarena).",
+            "Iraunkorra eskuz aldatu edo nabigatzailea garbitu arte"
+          ],
+          [
+            "app_language",
+            "Bezeroan hautatutako interfaze-hizkuntza gordetzea.",
+            "Iraunkorra nabigatzailean"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "Gonbidatu-moduan hizkuntza, gaia, kontraste handia, mugimendu-murrizketa eta alerta zabalduen lehentasunak lokalean gordetzea.",
+            "Iraunkorra nabigatzailean"
+          ],
+          [
+            "spriteboard_cached_session",
+            "Saioaren cache bisual arina, hasierako kargan alboko barran interfaze-keinuak saihesteko.",
+            "Saioa ixtean eguneratzen edo ezabatzen da"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Google OAuth 2.0 bidezko egiaztapen-leiho gainerakorraren eta ezarpenen fitxa nagusiaren arteko aldi baterako komunikazio-kanala.",
+            "Aldi baterakoa egiaztapen-fluxuan zehar"
+          ]
+        ]
+      },
+      "title": "3. Nabigatzailearen Tokiko Biltegiratzearen Erabilera (localStorage)"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "Guztiz beharrezkoak eta funtzionalak diren cookieak: HttpOnly saioa mantentzeko, OAuth/bot-en aurkako segurtasuna zaintzeko, errenderizazio-hizkuntza gogoratzeko eta Stripe bidez ordainketak prozesatzeko ezinbestekoak direnez, horiek blokeatzeak edo ezabatzeak saioa hastea, egiaztapenak osatzea edo Plataforman erosketak egitea eragotziko du.",
+        "Nabigatzailetik kudeatzea: Erabiltzaileak edozein unetan ikuska, murriztu edo ezaba ditzake cookieak eta localStorage datuak bere nabigatzaileko (Chrome, Firefox, Safari, Edge edo Brave) pribatutasun-hobespenetatik."
+      ],
+      "paragraphs": [
+        "Erabiltzaileak uneoro gordetzen du bere nabigatzaileko biltegiratzearen gaineko zuzeneko kontrol teknikoa."
+      ],
+      "title": "4. Erabiltzailearen aldetiko Kontrola, Kudeaketa eta Murrizketa"
+    }
+  ],
+  "subtitle": "SpriteBoard-ek erabiltzen dituen HTTP cookieen eta tokiko biltegiratzeko (localStorage) sarreren inbentario tekniko zehatza.",
+  "summary": "SpriteBoard-ek saioko, OAuth segurtasuneko, hizkuntza-lehentasuneko, Stripe-ko eta Cloudflare Turnstile-ko cookie tekniko eta funtzionalak soilik erabiltzen ditu, interfaze-lehentasunen tokiko sarrerekin batera.",
+  "title": "Cookieen eta Tokiko Biltegiratzearen Politika",
+  "version": "v3.0 · Indarrean"
+}

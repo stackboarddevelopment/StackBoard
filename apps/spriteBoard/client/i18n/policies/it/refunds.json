@@ -1,0 +1,117 @@
+{
+  "badge": "Pagamenti e Contestazioni",
+  "effectiveDate": "05 dicembre 2026",
+  "lastUpdated": "05 dicembre 2026",
+  "sections": [
+    {
+      "id": "regla-general",
+      "callout": {
+        "body": "Di norma generale, una volta confermato il pagamento ed eseguita l'assegnazione digitale di coordinate o spazio sulla tela, oppure attivato l'abbonamento o pass SpriteBoard Pro, NON spettano rimborsi totali né parziali.",
+        "title": "Regola Generale di Non Rimborsabilità",
+        "tone": "warning"
+      },
+      "paragraphs": [
+        "La presente Politica di Rimborsi, Cancellazioni e Chargeback disciplina gli acquisti singoli di spazio sulle tele digitali a pagamento (tanto i posizionamenti grafici dedicati quanto le pubblicazioni testuali collegate a coordinate), nonché la sottoscrizione di abbonamenti ricorrenti e pass temporanei SpriteBoard Pro elaborati in dollari statunitensi (USD) tramite Stripe.",
+        "Poiché sia l'assegnazione immediata di coordinate all'interno di una tela interattiva sia l'abilitazione istantanea delle funzionalità Pro costituiscono contenuti e servizi digitali a esecuzione immediata e di natura immateriale, ogni transazione confermata assume carattere definitivo e non rimborsabile, fatte salve le ipotesi tecniche automatiche e le eccezioni legali imperative espressamente previste nel presente documento."
+      ],
+      "title": "1. Regola Generale delle Operazioni Digitali Definitive e Non Rimborsabili"
+    },
+    {
+      "id": "cancelaciones-y-moderacion",
+      "items": [
+        "Abbonamenti ricorrenti SpriteBoard Pro: il Titolare potrà annullare il rinnovo automatico in qualsiasi momento da Impostazioni → Fatturazione. La cancellazione arresta i futuri addebiti periodici, ma non genera alcun rimborso né credito proporzionale per i giorni residui del periodo mensile o annuale già fatturato, mantenendosi l'accesso Pro fino alla scadenza del ciclo corrisposto.",
+        "Pass temporanei a pagamento unico (1, 6 o 12 mesi): non prevedono rinnovo automatico e non sono rimborsabili una volta attivati.",
+        "Eliminazione volontaria di pubblicazioni: rimuovere manualmente una pubblicazione dalla sezione \"Le mie pubblicazioni\" libera in modo irreversibile le coordinate occupate ed elimina i file associati su Cloudflare R2 ove applicabile, senza generare diritto a rimborso né a credito.",
+        "Oscuramento o eliminazione per moderazione: la limitazione di visibilità pubblica o la rimozione definitiva di un'opera grafica, testo, attribuzione, titolo o link che violi i Termini e Condizioni (per contenuto vietato, frode, phishing o violazione di proprietà intellettuale) non conferisce alcun diritto a rimborso."
+      ],
+      "paragraphs": [
+        "Occorre distinguere con precisione tra la cancellazione dei rinnovi futuri e la restituzione di addebiti già liquidati:"
+      ],
+      "title": "2. Cancellazione dei Rinnovi, Eliminazione Volontaria e Moderazione"
+    },
+    {
+      "id": "reembolsos-automaticos",
+      "items": [
+        "Collisione concorrente di coordinate (PIXEL_OVERLAP_REFUNDED): qualora tra la creazione dell'intento di pagamento e la conferma effettiva un altro utente rivendichi validamente una qualsiasi delle medesime coordinate, il server annulla l'operazione ed emette automaticamente un rimborso integrale tramite Stripe.",
+        "Chiusura o disattivazione della tela durante il pagamento (CANVAS_CLOSED_REFUNDED): qualora una tela venga chiusa o disabilitata amministrativamente prima della conferma del pagamento, la Piattaforma esegue automaticamente la restituzione totale dell'importo.",
+        "Addebito duplicato o errore tecnico verificabile: qualora venga accertato un addebito multiplo involontario derivante da un incidente del sistema o del gateway senza controprestazione digitale erogata, si procederà alla restituzione dell'eccedenza addebitata."
+      ],
+      "paragraphs": [
+        "SpriteBoard esegue rimborsi automatici e integrali nelle specifiche ipotesi tecniche in cui il sistema impedisce di assegnare lo spazio contrattualizzato:",
+        "Una volta emesso un rimborso su Stripe, l'accredito viene solitamente riflesso sull'estratto conto del metodo di pagamento originario entro un termine stimato da cinque (5) a dieci (10) giorni lavorativi, soggetto ai tempi di compensazione dell'istituto finanziario emittente."
+      ],
+      "title": "3. Rimborsi Automatici per Incidenti Tecnici"
+    },
+    {
+      "id": "excepciones-legales-jurisdiccion",
+      "callout": {
+        "body": "Nessuna disposizione della presente politica limita né esclude i diritti irrinunciabili che la normativa a tutela dei consumatori del paese di residenza riconosca imperativamente all'Utente quando agisce in qualità di consumatore.",
+        "title": "Primato della Legislazione Imperativa",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Le esclusioni generali di rimborso si applicano nella massima estensione consentita dalla legge; tuttavia, determinate giurisdizioni stabiliscono diritti legali obbligatori di recesso, ripensamento o garanzia legale per difetto di conformità:"
+      ],
+      "table": {
+        "headers": [
+          "Giurisdizione",
+          "Quadro normativo applicabile",
+          "Regola e ambito specifico"
+        ],
+        "rows": [
+          [
+            "Unione Europea e Spazio Economico Europeo (SEE)",
+            "Direttiva 2011/83/UE (artt. 9 e 16, lett. m) e Direttiva (UE) 2019/770",
+            "Il consumatore dispone generalmente di 14 giorni di calendario per il recesso nei contratti a distanza. Tuttavia, ai sensi dell'art. 16, lett. m) della Direttiva 2011/83/UE, tale diritto NON si applica alla fornitura di contenuto digitale non fornito su un supporto materiale una volta iniziata l'esecuzione con previo consenso espresso e accettazione della perdita del diritto (come avviene al momento dell'assegnazione delle coordinate o dell'attivazione dei vantaggi digitali). Spetta rimedio o rimborso in caso di difetto di conformità tecnica del servizio digitale non risolto (Direttiva 2019/770)."
+          ],
+          [
+            "Regno Unito",
+            "Consumer Contracts Regulations 2013 (reg. 29 e 37) e Consumer Rights Act 2015",
+            "Vige un termine legale di cancellazione di 14 giorni, salvo qualora sia iniziata la consegna digitale immediata con consenso espresso e rinuncia ai sensi del Regolamento 37. Sono integralmente rispettati i diritti legali in caso di contenuto digitale difettoso o non conforme a quanto pattuito."
+          ],
+          [
+            "Brasile",
+            "Código de Defesa do Consumidor (Legge nº 8.078/1990, art. 49)",
+            "Il consumatore che contratti al di fuori dei locali commerciali fisici gode del diritto irrinunciabile di ripensamento entro sette (7) giorni di calendario successivi alla stipula o alla ricezione del servizio digitale, potendo richiedere la cancellazione e la restituzione integrale secondo la legislazione brasiliana."
+          ],
+          [
+            "Australia, Nuova Zelanda, Québec e altre giurisdizioni",
+            "Australian Consumer Law (ACL), Consumer Guarantees Act e leggi locali equivalenti",
+            "Vengono riconosciute le garanzie legali non escludibili sulla prestazione diligente e sull'idoneità allo scopo; in presenza di un grave disservizio imputabile a SpriteBoard, l'Utente consumatore avrà diritto al relativo rimedio legale."
+          ]
+        ]
+      },
+      "title": "4. Eccezioni Legali Imperative per Giurisdizione"
+    },
+    {
+      "id": "contracargos-disputas",
+      "items": [
+        "Durante una disputa aperta (charge.dispute.created): la pubblicazione interessata viene immediatamente nascosta alla vista pubblica e i vantaggi SpriteBoard Pro collegati all'addebito contestato restano sospesi in via preventiva.",
+        "Esito sfavorevole (dispute lost): qualora l'istituto emittente risolva il chargeback a sfavore della Piattaforma, vengono revocate definitivamente le coordinate rivendicate, viene eliminato il file associato su Cloudflare R2 ove applicabile e SpriteBoard potrà sospendere permanentemente l'account per abuso di contestazioni.",
+        "Esito favorevole (dispute won): qualora la disputa venga risolta a favore di SpriteBoard e la pubblicazione non fosse stata oscurata tramite moderazione amministrativa, ne viene ripristinata la visibilità."
+      ],
+      "paragraphs": [
+        "Prima di promuovere un chargeback o reclamo bancario, si invita l'Utente a verificare la propria transazione in Impostazioni → Cronologia acquisti oppure a contattare previamente i canali di supporto per qualsiasi addebito non riconosciuto o incidente tecnico.",
+        "In esecuzione automatica delle notifiche webhook di Stripe, l'apertura di una contestazione bancaria attiva le seguenti misure:"
+      ],
+      "title": "5. Chargeback e Contestazioni Bancarie"
+    },
+    {
+      "id": "procedimiento-solicitud",
+      "items": [
+        "Indirizzo di posta elettronica associato all'account registrato su SpriteBoard.",
+        "Numero di fattura interna (formato INV-AAAA-NNNNNN) oppure identificativo di pagamento Stripe (PaymentIntent) disponibile in Impostazioni → Cronologia acquisti.",
+        "Data esatta e importo della transazione in USD.",
+        "Paese di residenza e motivazione dettagliata della richiesta (incidente tecnico non rimborsato automaticamente oppure esercizio di un diritto legale imperativo nella giurisdizione del Titolare)."
+      ],
+      "paragraphs": [
+        "Qualora il Titolare ritenga che il proprio caso rientri in un'eccezione legale obbligatoria o in un incidente tecnico non risolto automaticamente, dovrà presentare la propria richiesta formale fornendo i seguenti elementi:"
+      ],
+      "title": "6. Procedura Formale di Richiesta per Eccezione Legale o Incidente Tecnico"
+    }
+  ],
+  "subtitle": "Regime applicabile alle vendite digitali definitive, alla cancellazione dei rinnovi periodici, ai rimborsi tecnici automatici, alle eccezioni legali imperative per giurisdizione e alla gestione dei chargeback.",
+  "summary": "Gli acquisti di spazio sulle tele e gli abbonamenti o pass SpriteBoard Pro sono definitivi e non rimborsabili dopo la loro esecuzione digitale, fatti salvi i rimborsi tecnici automatici e i diritti irrinunciabili previsti da leggi imperative a tutela dei consumatori.",
+  "title": "Politica di Rimborsi, Cancellazioni e Chargeback",
+  "version": "v3.0 · Vigente"
+}

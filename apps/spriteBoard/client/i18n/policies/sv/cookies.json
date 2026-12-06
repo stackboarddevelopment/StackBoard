@@ -1,0 +1,123 @@
+{
+  "badge": "Cookies & Lagring",
+  "effectiveDate": "5 december 2026",
+  "lastUpdated": "5 december 2026",
+  "sections": [
+    {
+      "id": "principio-uso",
+      "callout": {
+        "body": "SpriteBoard använder inte cookies för beteendebaserad annonsering, sociala medier, kommersiell profilering eller spårningsanalys från tredje part.",
+        "title": "Inga Annonscookies",
+        "tone": "info"
+      },
+      "paragraphs": [
+        "Denna Cookiepolicy redogör i detalj för de HTTP-cookies och mekanismer för lokal lagring i webbläsaren (localStorage) som används av SpriteBoard, med angivande av deras ursprung, exakta tekniska ändamål, säkerhetsattribut och lagringstid.",
+        "Plattformen använder uteslutande strikt nödvändiga tekniska och funktionella cookies som krävs för att upprätthålla autentiserade sessioner, komma ihåg gränssnittets språk vid servergenererad rendering, förhindra CSRF-attacker, motverka automatiserad trafik och möjliggöra säker betalningshantering genom Stripe."
+      ],
+      "title": "1. Policy för Minimal och Strikt Nödvändig Användning"
+    },
+    {
+      "id": "cookies-http",
+      "paragraphs": [
+        "Nedan följer en fullständig förteckning över de HTTP-cookies som utfärdas av SpriteBoard samt av dess nödvändiga säkerhets- och betalningsleverantörer:"
+      ],
+      "table": {
+        "headers": [
+          "Cookiens namn",
+          "Ursprung och klassificering",
+          "Tekniskt ändamål",
+          "Varaktighet och attribut"
+        ],
+        "rows": [
+          [
+            "spriteboard_session (eller miljökonfigurerat namn)",
+            "Förstapart · Strikt nödvändig",
+            "Upprätthåller Användarens autentiserade session och listan över upp till 3 länkade konton, kryptografiskt signerad med HMAC-SHA256.",
+            "7 dagar · HttpOnly, SameSite=Lax, Secure över HTTPS"
+          ],
+          [
+            "spriteboard_oauth_nonce",
+            "Förstapart · OAuth-säkerhet",
+            "Binder kryptografiskt state-parametern i Google OAuth 2.0-flödet till den ursprungliga webbläsaren för att förhindra CSRF- och återuppspelningsattacker.",
+            "15 minuter (rensas när callback slutförts) · HttpOnly, SameSite=Lax"
+          ],
+          [
+            "app_language",
+            "Förstapart · Funktionell preferens",
+            "Sparar den valda språkkoden för att synkronisera initial servergenererad rendering (SSR) och lokaliserad dirigering.",
+            "1 år (Max-Age=31536000) · Path=/, SameSite=Lax"
+          ],
+          [
+            "Tekniska cookies från Stripe Elements",
+            "Tredjepart (Stripe) · Säker betalning",
+            "Bedrägeribekämpning, riskbedömning och säker tokenisering av betalningsmetoder i kassan.",
+            "Enligt Stripes sessionscykel under betalningsprocessen"
+          ],
+          [
+            "Tekniska cookies från Cloudflare Turnstile",
+            "Tredjepart (Cloudflare) · Antibott-säkerhet",
+            "Interaktiv eller tyst utmaningsvalidering mot automatiserad trafik i inloggnings-, registrerings- och återställningsformulär.",
+            "Strikt tillfällig under säkerhetskontrollen"
+          ]
+        ]
+      },
+      "title": "2. Förteckning över Använda HTTP-Cookies"
+    },
+    {
+      "id": "almacenamiento-local",
+      "paragraphs": [
+        "Som komplement använder webbapplikationen specifika poster i webbläsarens lokala lagring (localStorage) för att bevara gränssnittspreferenser och övergående tekniska tillstånd utan att överföra data för annonsspårning:"
+      ],
+      "table": {
+        "headers": [
+          "localStorage-nyckel",
+          "Tekniskt ändamål",
+          "Lagringstid"
+        ],
+        "rows": [
+          [
+            "theme",
+            "Sparar det visuella tema som valts av Användaren (ljust, mörkt eller systemets).",
+            "Beständig tills manuell ändring eller rensning av webbläsarlagring sker"
+          ],
+          [
+            "app_language",
+            "Sparar det valda gränssnittsspråket på klientsidan.",
+            "Beständig i webbläsaren"
+          ],
+          [
+            "spriteboard_guest_prefs",
+            "Lagrar lokalt preferenser för språk, tema, hög kontrast, minskad rörelse och utökade aviseringar i gästläge.",
+            "Beständig i webbläsaren"
+          ],
+          [
+            "spriteboard_cached_session",
+            "Lättviktig visuell sessionscache för att förhindra UI-flimmer i sidomenyn vid initial sidladdning.",
+            "Uppdateras eller rensas vid utloggning"
+          ],
+          [
+            "spriteboard_google_verify_result",
+            "Tillfällig kommunikationskanal mellan verifieringsfönstret för Google OAuth 2.0 och huvudfliken för inställningar.",
+            "Tillfällig under verifieringsflödet"
+          ]
+        ]
+      },
+      "title": "3. Användning av Lokal Webbläsarlagring (localStorage)"
+    },
+    {
+      "id": "gestion-y-bloqueo",
+      "items": [
+        "Strikt nödvändiga och funktionella cookies: eftersom de är oumbärliga för att upprätthålla HttpOnly-sessionen, skydda OAuth-/antibott-säkerheten, komma ihåg renderingsspråket och behandla betalningar via Stripe, medför blockering eller radering av dem att det inte går att logga in, slutföra säkerhetskontroller eller genomföra köp på Plattformen.",
+        "Hantering på webbläsarnivå: Användaren kan när som helst granska, begränsa eller radera cookies och localStorage-data via sekretessinställningarna i sin webbläsare (Chrome, Firefox, Safari, Edge eller Brave)."
+      ],
+      "paragraphs": [
+        "Användaren behåller alltid direkt teknisk kontroll över lagringen i sin webbläsare."
+      ],
+      "title": "4. Användarens Kontroll, Hantering och Begränsning"
+    }
+  ],
+  "subtitle": "Detaljerad teknisk förteckning över de HTTP-cookies och poster i lokal lagring (localStorage) som används av SpriteBoard.",
+  "summary": "SpriteBoard använder uteslutande tekniska och funktionella cookies för sessionshantering, OAuth-säkerhet, språkpreferens, Stripe och Cloudflare Turnstile, tillsammans med lokala poster för gränssnittspreferenser.",
+  "title": "Policy för Cookies och Lokal Lagring",
+  "version": "v3.0 · Gällande"
+}

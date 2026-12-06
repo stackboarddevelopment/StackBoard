@@ -1,0 +1,16 @@
+node_modules/
+dist/
+target/
+.vite/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+*.log
+logs/
+*.txt
+*.pdf
+*.rtf
+.DS_Store
+Thumbs.db

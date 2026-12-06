@@ -1,0 +1,126 @@
+{
+  "badge": "Hilfecenter",
+  "effectiveDate": "05. Dezember 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard betreibt je nach Konfiguration der jeweiligen Leinwand drei unterschiedliche Modalitäten interaktiver Bereiche: (1) kostenpflichtige dedizierte Grafikbereiche, in denen PNG- oder SVG-Grafiken auf freien Koordinatenregionen veröffentlicht werden; (2) kostenpflichtige Bereiche für koordinatengebundene Textveröffentlichungen, in denen eine einzelne Koordinate zusammen mit einer Nachricht und optionalen Metadaten erworben wird; sowie (3) offene kollaborative Echtzeitbereiche, die eine kostenlose authentifizierte Teilnahme in Pixelstapeln mit konfigurierbarer Farbpalette und progressiver kontobezogener Wiederaufladung ermöglichen.",
+          "id": "canvas-modalities-overview",
+          "question": "Welche interaktiven Leinwandmodalitäten bietet die Plattform SpriteBoard?"
+        },
+        {
+          "answer": "Dedizierte Grafikbereiche akzeptieren PNG- oder SVG-Dateien bis zu 5 MB und maximal 100.000 belegte Pixel pro Platzierung, mit optionalem Titel oder Slogan und einer HTTP/HTTPS-Ziel-URL. Koordinatengebundene Textveröffentlichungen weisen einen einzelnen Pixel mit einer Nachricht von bis zu 500 Zeichen bei Standardkonten (oder bis zu 2.500 Zeichen mit SpriteBoard Pro) sowie optionalen Metadaten zu Urheberschaft, Anonymität oder Land zu. In beiden kostenpflichtigen Modalitäten berechnet sich das Entgelt nach dem Tarif der Leinwand in USD, vorbehaltlich des von Stripe verarbeitbaren Mindestbetrags von $0.50 USD.",
+          "id": "how-paid-spaces-work",
+          "question": "Wie funktionieren die kostenpflichtigen Modalitäten und welche technischen Grenzen gelten?"
+        },
+        {
+          "answer": "Die Teilnahme an offenen kollaborativen Echtzeitbereichen erfordert eine authentifizierte Sitzung und erfolgt über eine WebSocket-Verbindung auf Basis eines kurzlebigen, mit HMAC-SHA256 signierten Tokens (Gültigkeit 2 Stunden) sowie der für die Leinwand konfigurierten Farbpalette (2 bis 32 Farben). Standardkonten erhalten bis zu 5 Pixel pro Stapel bei Wiederaufladung von 1 Ladung alle 45 Sekunden, während SpriteBoard Pro-Konten bis zu 15 Pixel pro Stapel mit Wiederaufladung alle 15 Sekunden erhalten. Diese Beiträge sind nicht exklusiv und bieten keine Bestandsgarantie.",
+          "id": "how-live-collaborative-works",
+          "question": "Wie arbeiten offene kollaborative Echtzeitbereiche und welche Kontingente gelten?"
+        },
+        {
+          "answer": "Beim Start des Checkout-Prozesses in einer kostenpflichtigen Modalität werden die ausgewählten Koordinaten unter einer zehnminütigen (10 Minuten) vorübergehenden Reservierung gesperrt, um gleichzeitige Käufe desselben Bereichs zu verhindern. Wird die Zahlung nicht innerhalb dieser Frist bestätigt, läuft die Reservierung ab und automatisierte Bereinigungsaufgaben entfernen ausstehende Platzierungen nach dreißig (30) Minuten – oder nach fünfzehn (15) Minuten bei Stornierung bzw. Fehlschlag – samt den zugehörigen temporären Dateien in Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "Was geschieht mit ausgewählten Koordinaten während des Zahlungsvorgangs?"
+        },
+        {
+          "answer": "Gültige kostenpflichtige Veröffentlichungen bleiben sichtbar, solange die zugehörige Leinwand aktiv bleibt und der Inhalt den Nutzungsbedingungen vollständig entspricht. Wird eine Leinwand administrativ geschlossen, lässt sie keine neuen Platzierungen oder Bearbeitungen mehr zu, behält jedoch bestehende gültige Platzierungen bei. Im Bereich „Meine Veröffentlichungen“ kann der Kontoinhaber seine kostenpflichtigen Veröffentlichungen freiwillig löschen; diese Handlung ist unwiderruflich, gibt die belegten Koordinaten frei, löscht zugehörige Dateien gegebenenfalls in Cloudflare R2 und begründet keinen Anspruch auf Rückerstattung oder Gutschrift.",
+          "id": "publication-lifecycle-deletion",
+          "question": "Wie lange bleibt eine kostenpflichtige Veröffentlichung aktiv und welche Folgen hat deren Löschung?"
+        }
+      ],
+      "title": "Interaktive Leinwandmodalitäten und Teilnahme"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro schaltet analytische Echtzeit-Metriken je Veröffentlichung (Hover-Impressionen, Klicks und Weiterleitungen) samt PDF-Berichtsexport frei; ermöglicht die nachträgliche Bearbeitung zulässiger Metadaten bei sichtbaren Veröffentlichungen; erweitert die Kapazität koordinatengebundener Textveröffentlichungen von 500 auf 2.500 Zeichen; und erhöht das Kontingent in offenen kollaborativen Echtzeitbereichen auf 15 Pixel pro Stapel mit Wiederaufladung alle 15 Sekunden. Das Angebot umfasst ein wiederkehrendes monatliches ($9.99 USD/Monat) oder jährliches ($7.99 USD/Monat, abgerechnet als Einmalbetrag von $95.88 USD/Jahr) Abonnement sowie Einmal-Pässe für 1 Monat ($9.99 USD), 6 Monate ($49.99 USD) oder 12 Monate ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "Welche Leistungen sind in SpriteBoard Pro enthalten und welche Tarife stehen zur Verfügung?"
+        },
+        {
+          "answer": "Sämtliche Entgelte für den Erwerb von Leinwandbereichen, wiederkehrende Abonnements und Pro-Pässe werden ausschließlich in US-Dollar (USD) über Stripe abgewickelt. SpriteBoard empfängt oder speichert zu keinem Zeitpunkt vollständige Kartennummern oder CVV-Codes auf eigenen Servern. Schlägt eine wiederkehrende Abonnementbelastung fehl, versendet das System automatisch eine transaktionale E-Mail-Benachrichtigung zur Aktualisierung der Zahlungsmethode.",
+          "id": "payment-methods-and-currency",
+          "question": "In welcher Währung und über welchen Zahlungsdienstleister werden Zahlungen abgewickelt?"
+        },
+        {
+          "answer": "Die automatische Verlängerung eines Monats- oder Jahresabonnements kann jederzeit unter Einstellungen → Abrechnung gekündigt werden. Die Kündigung stoppt künftige periodische Belastungen, erhält die aktiven Pro-Vorteile jedoch bis zum Enddatum des bereits beglichenen Zeitraums aufrecht, ohne anteilige Rückerstattungen zu gewähren. Einmalige zeitlich befristete Pässe über 1, 6 oder 12 Monate laufen nach Ende der vereinbarten Laufzeit automatisch ab.",
+          "id": "cancel-pro-renewal",
+          "question": "Wie wird die Kündigung der automatischen Verlängerung von SpriteBoard Pro verwaltet?"
+        },
+        {
+          "answer": "Nach Bestätigung eines Zahlungsvorgangs sendet die Plattform einen transaktionalen Beleg an die registrierte E-Mail-Adresse. Darüber hinaus kann der Kontoinhaber seinen vollständigen Transaktionsverlauf sowie interne Rechnungen (Format INV-YYYY-NNNNNN) jederzeit unter Einstellungen → Kaufverlauf einsehen.",
+          "id": "receipts-and-history",
+          "question": "Wo können Zahlungsbelege und der Abrechnungsverlauf eingesehen werden?"
+        }
+      ],
+      "title": "SpriteBoard Pro, Abrechnung und Zahlungen"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Jede eingereichte Datei und Nutzlast an Metadaten durchläuft vor der Speicherung in Cloudflare R2 eine binäre Bereinigung, eine Prüfung anhand lokaler Sperrlisten sowie eine automatisierte Bewertung durch KI-Modelle (Google Gemini), sowohl bei der Veröffentlichung als auch bei der Bearbeitung. Verstößt eine Veröffentlichung gegen die Bedingungen oder wird sie von der Administration sanktioniert, kann sie aus der öffentlichen Ansicht ausgeblendet werden – gegebenenfalls unter Beibehaltung der technischen Koordinatenreservierung –, ihre Bearbeitung kann gesperrt werden und der Kontoinhaber erhält eine E-Mail-Benachrichtigung unter Angabe des Grundes.",
+          "id": "how-moderation-works",
+          "question": "Wie funktioniert das Moderationssystem und welche Folgen hat die Ausblendung einer Veröffentlichung?"
+        },
+        {
+          "answer": "Veröffentlichungen in aktivierten Modalitäten unterstützen Reaktionen oder Abstimmungen authentifizierter Nutzer (eine aktive Stimme je Konto und Veröffentlichung) sowie Inhaltsmeldungen von Nutzern oder Besuchern wegen mutmaßlich regelwidrigen Materials. Meldungen werden vom Administrationsteam geprüft; der Einsatz mehrerer Konten oder von Automatisierung zur Manipulation von Abstimmungen oder zur Abgabe böswilliger Meldungen ist strengstens untersagt.",
+          "id": "community-reports-and-votes",
+          "question": "Wie funktionieren Community-Abstimmungen und Inhaltsmeldungen?"
+        },
+        {
+          "answer": "Zum Schutz der Plattformstabilität gegen wiederholte moderationsbedingte Ablehnungen (3 oder mehr Ablehnungen) oder gehäufte abgebrochene Checkouts (4 oder mehr Versuche) innerhalb eines Zeitfensters von dreißig (30) Minuten verhängt das System progressive vorübergehende Abklingzeiten zwischen 15 und 60 Minuten, bevor weitere Versuche zugelassen werden.",
+          "id": "upload-cooldowns",
+          "question": "Aus welchen Gründen kann beim Veröffentlichungsversuch eine vorübergehende präventive Abklingzeit verhängt werden?"
+        },
+        {
+          "answer": "Da es sich um digitale Inhalte und Dienstleistungen mit sofortiger Ausführung handelt, werden nach Bestätigung von Leinwandkäufen oder Aktivierung von Pro-Abonnements bzw. -Pässen keine Rückerstattungen gewährt. Einzige Ausnahmen sind automatische technische Rückerstattungen in Stripe bei gleichzeitiger Koordinatenüberschneidung (PIXEL_OVERLAP_REFUNDED) oder Schließung der Leinwand während des Checkouts (CANVAS_CLOSED_REFUNDED), nachgewiesene Doppelbelastungen sowie unabdingbare gesetzliche Verbraucherrechte nach zwingendem Recht (wie EU/EWR, Vereinigtes Königreich oder Brasilien).",
+          "id": "refund-policy-summary",
+          "question": "Unter welchen konkreten Umständen erfolgt eine Rückerstattung?"
+        },
+        {
+          "answer": "Nach Eingang einer offiziellen Meldung über eine Bankstreitigkeit durch Stripe (charge.dispute.created) werden zugehörige Veröffentlichungen umgehend ausgeblendet und verknüpfte Pro-Vorteile präventiv ausgesetzt. Fällt die Bankentscheidung zu Ungunsten der Plattform aus, werden die zugewiesenen Koordinaten dauerhaft widerrufen, zugehörige Dateien in Cloudflare R2 gegebenenfalls gelöscht und das betreffende Konto kann dauerhaft gesperrt werden.",
+          "id": "chargebacks-and-disputes",
+          "question": "Welche technischen Maßnahmen werden bei einer Rückbuchung oder Bankstreitigkeit ausgelöst?"
+        }
+      ],
+      "title": "Moderation, Community-Integrität, Rückerstattungen und Streitigkeiten"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Die Anmeldung kann über eine E-Mail-Adresse mit einem durch bcrypt geschützten Passwort oder über Google OAuth 2.0 erfolgen. Unter Einstellungen → Sicherheit lässt sich eine Zwei-Faktor-Authentifizierung (2FA TOTP gemäß RFC 6238) mit einmaligen Wiederherstellungscodes aktivieren. Kritische Formulare binden Cloudflare Turnstile ein, und Sitzungen basieren auf mit HMAC-SHA256 signierten HttpOnly-Cookies.",
+          "id": "auth-and-2fa",
+          "question": "Welche Authentifizierungs- und Kontoschutzmechanismen setzt SpriteBoard ein?"
+        },
+        {
+          "answer": "Eine einzelne Browsersitzung unterstützt die gleichzeitige Verknüpfung von bis zu maximal drei (3) aktiven Konten, um über das Benutzermenü zwischen ihnen zu wechseln. Die Nutzung mehrerer Konten zur Umgehung von Kontingenten, Echtzeit-Wiederaufladetimern, Moderationsbeschränkungen oder der Abstimmungsintegrität ist jedoch strengstens untersagt.",
+          "id": "multi-account-limit",
+          "question": "Wie hoch ist das Limit gleichzeitig verknüpfter Konten innerhalb eines Browsers?"
+        },
+        {
+          "answer": "Sowohl Profil-Avatare (PNG, JPEG oder WEBP bis zu 2 MB) als auch Leinwandgrafiken (PNG oder SVG bis zu 5 MB) werden nach bestandener Überprüfung der binären Signatur (Magic Bytes) und Bereinigung gegen Schadcode ausschließlich in Cloudflare R2 gespeichert, ohne von Nutzern hochgeladene Dateien auf der lokalen Festplatte des Servers abzulegen.",
+          "id": "file-storage-location",
+          "question": "Wo und unter welchen Kontrollen werden hochgeladene Bilder und Avatare gespeichert?"
+        },
+        {
+          "answer": "Der Kontoinhaber kann Profildaten aktualisieren, seine E-Mail-Adresse ändern, PDF-Berichte seiner Veröffentlichungen herunterladen oder eine dauerhafte Kontolöschung unter Einstellungen → Konto ausführen sowie die in der Datenschutzrichtlinie dargelegten Rechte auf Auskunft, Berichtigung, Löschung, Widerspruch und Einschränkung ausüben.",
+          "id": "privacy-rights-requests",
+          "question": "Wie kann der Kontoinhaber seine personenbezogenen Daten aktualisieren, exportieren oder deren Löschung beantragen?"
+        }
+      ],
+      "title": "Konto, Speicherung und Datenschutz"
+    }
+  ],
+  "lastUpdated": "05. Dezember 2026",
+  "sections": [],
+  "subtitle": "Formelles Informationskompendium zur Funktionsweise der drei interaktiven Leinwandmodalitäten, zum Erwerb von Bereichen und SpriteBoard Pro, zur automatisierten Moderation, zu Zahlungen sowie zur technischen Sicherheit.",
+  "summary": "",
+  "title": "Häufig gestellte Fragen",
+  "version": "v3.0 · Gültig"
+}

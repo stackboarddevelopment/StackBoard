@@ -1,0 +1,90 @@
+{
+  "badge": "Technická Bezpečnost",
+  "effectiveDate": "5. prosince 2026",
+  "lastUpdated": "5. prosince 2026",
+  "sections": [
+    {
+      "id": "autenticacion-sesiones",
+      "items": [
+        "Kryptografické hashování hesel: veškerá uživatelská hesla jsou ukládána výhradně pomocí algoritmu bcrypt s jedinečnou solí pro každý účet; přístupové údaje nejsou nikdy uchovávány v prostém textu.",
+        "Podepsané relace s ověřováním v konstantním čase: soubory cookie relace (HttpOnly, SameSite=Lax, Secure v prostředích HTTPS) jsou podepsány algoritmem HMAC-SHA256 s přísnou sedmidenní (7 dnů) platností a ověřovány pomocí porovnání v konstantním čase (crypto.timingSafeEqual).",
+        "Dvoufaktorové ověření (2FA): nativní podpora autentizačních aplikací TOTP (RFC 6238), jednorázových záložních kódů ukládaných jako kryptografické hashe a přihlašovacích lístků 2FA zneplatňovaných po jednom použití v systému Redis.",
+        "Zabezpečení Google OAuth 2.0 a změny e-mailové adresy: autorizační toky vážou náhodnou hodnotu nonce na patnáctiminutový (15 minut) soubor cookie HttpOnly a ověřují jednorázové dočasné tokeny k neutralizaci podvržení identity či útoků přehráním.",
+        "Autentizace v reálném čase: účast v otevřených prostorech spolupráce vyžaduje krátkodobé tokeny podepsané algoritmem HMAC-SHA256 s maximální platností dvou (2) hodin, navázané na autentizovaný účet, aktivní úroveň členství a konkrétní plátno."
+      ],
+      "paragraphs": [
+        "SpriteBoard uplatňuje přísné kryptografické kontroly ve všech vrstvách identity, autentizace a správy relací:"
+      ],
+      "title": "1. Autentizace, Relace a Ochrana Identity"
+    },
+    {
+      "id": "defensas-aplicacion",
+      "items": [
+        "Ochrana proti CSRF: každý požadavek měnící stav, který je autentizován pomocí souborů cookie, ověřuje shodu původu prostřednictvím hlaviček Origin, Referer a Sec-Fetch-Site.",
+        "Prevence XSS a SQL injection: veškerá data vykreslovaná na straně serveru (SSR) i klienta jsou důsledně escapována, odpovědi HTTP vynucují obranné hlavičky (X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN a Referrer-Policy) a veškeré dotazy MySQL využívají parametrizované připravené příkazy.",
+        "Distribuované omezování rychlosti požadavků, atomické kvóty a ochrana proti botům: citlivé cesty autentizace, nahrávání, nahlašování, událostí a plateb vynucují distribuované omezovače rychlosti v systému Redis a ochranu proti botům prostřednictvím Cloudflare Turnstile; servery WebSocket v reálném čase současně provádějí atomické vynucování kvót pomocí skriptů Lua v systému Redis."
+      ],
+      "paragraphs": [
+        "Backendové služby uplatňují průběžnou obrannou validaci na každý požadavek HTTP i na každé připojení v reálném čase:"
+      ],
+      "title": "2. Obrana Webové Aplikace, API a Reálného Času"
+    },
+    {
+      "id": "archivos-y-r2",
+      "callout": {
+        "body": "Žádný soubor nahraný uživatelem není spouštěn ani ukládán v lokálním souborovém systému aplikačního serveru. Každý platný soubor je po absolvování binární a syntaktické inspekce izolován výhradně ve službě Cloudflare R2.",
+        "title": "Přísná Izolace Nahraných Souborů",
+        "tone": "info"
+      },
+      "items": [
+        "Ověření binárního podpisu (magic bytes): server ověřuje skutečnou binární hlavičku avatarů (PNG, JPEG nebo WEBP do 2 MB) a grafiky na plátna (PNG nebo SVG do 5 MB), přičemž odmítá spustitelné soubory PE/DLL, binární soubory ELF/Mach-O, bajtkód Java nebo shellové skripty.",
+        "Hloubková inspekce obsahu a přísné blokování SVG: celý buffer je kontrolován za účelem odmítnutí nebezpečných aktivních značek nebo externích odkazů (<script>, <style>, <foreignObject>, <iframe>, <object>, <embed>, <handler>, <animate*>, <set>, <feImage>, řádkových atributů událostí a kódovaných entit HTML).",
+        "Bezpečné doručování ze služby Cloudflare R2: soubory SVG jsou doručovány s hlavičkou Content-Disposition: attachment, aby se zabránilo spouštění skriptů v kontextu původu, a názvy souborů jsou generovány náhodně a bezpečně bez rizika path traversal."
+      ],
+      "paragraphs": [
+        "Nahrávání avatarů a grafických podkladů představuje kritickou plochu útoku chráněnou vícevrstvou sanitizací:"
+      ],
+      "title": "3. Sanitizace Souborů a Izolace ve Službě Cloudflare R2"
+    },
+    {
+      "id": "moderacion-integridad",
+      "items": [
+        "Lokální seznamy blokací a validace adres URL: blokovány jsou nebezpečné protokoly (javascript:, data:, vbscript:, file:), doslovné adresy IPv4 v externích odkazech a výslovně zakázané výrazy.",
+        "Kryptografická mezipaměť a automatizované prověřování: obsah a metadata jsou identifikovány pomocí hashe SHA-256 (s ukládáním schválených výroků do mezipaměti na 7 dnů a zamítnutých na 30 dnů) a vyhodnocovány prostřednictvím Google Gemini podle zásad fail-closed a denního bezpečnostního jističe.",
+        "Postupná ochrana a pravidelné čištění: opakovaná zamítnutí nebo nedokončené platby vyvolávají dočasná omezení na 15 až 60 minut, zatímco automatizované úklidové úlohy odstraňují vypršelé rezervace a s nimi spojené artefakty ze služby Cloudflare R2."
+      ],
+      "paragraphs": [
+        "Integrita interaktivních prostorů je chráněna prostřednictvím automatizovaných kontrol moderace a čištění:"
+      ],
+      "title": "4. Bezpečnost Obsahu a Automatizovaná Moderace"
+    },
+    {
+      "id": "seguridad-pagos",
+      "items": [
+        "Izolace PCI-DSS: citlivé údaje o platebních kartách nikdy neprocházejí servery SpriteBoard ani na nich nejsou ukládány; jsou zpracovávány výhradně prostřednictvím Stripe Elements a Stripe API.",
+        "Ověřování webhooků a distribuované zámky: webhooky služby Stripe vyžadují platný kryptografický podpis ověřený vůči surovému tělu HTTP (express.raw), 24hodinovou deduplikaci a distribuované zámky v systému Redis k zabránění souběžnému duplicitnímu zpracování.",
+        "Přísná validace na straně serveru: před potvrzením jakéhokoli předplatného, průkazu nebo přidělení souřadnic ověří backend přímo u služby Stripe, že je PaymentIntent ve stavu succeeded, je denominován v USD, zní na přesnou částku a odpovídá vlastnictví autentizovaného účtu."
+      ],
+      "paragraphs": [
+        "Každá finanční operace je před přidělením souřadnic nebo členství plně ověřena na straně serveru vůči službě Stripe:"
+      ],
+      "title": "5. Integrita a Bezpečnost Plateb"
+    },
+    {
+      "id": "operacion-respaldos-reporte",
+      "items": [
+        "Řízení přístupu na základě rolí (RBAC) a auditní stopa: správní operace vyžadují granulární oprávnění vymezená rozsahem aplikace, podrobné protokolování auditu a okamžité zneplatnění mezipaměti při odvolání oprávnění.",
+        "Šifrované zálohy s ověřenou integritou: zálohy databáze spravované prostřednictvím administrace jsou šifrovány pomocí algoritmu AES-256-GCM s ověřením integrity SHA-256 a ukládány v izolovaném soukromém úložišti (bucket) ve službě Cloudflare R2.",
+        "Monitorování dostupnosti a řízené vypnutí: Platforma vystavuje nezávislé sondy živosti (/api/health) a skutečné připravenosti MySQL/Redis (/api/ready), přičemž při vypnutí provádí řízené vyprazdňování připojení a odeslání událostí."
+      ],
+      "paragraphs": [
+        "Identifikuje-li výzkumný pracovník nebo Uživatel potenciální bezpečnostní zranitelnost na Platformě SpriteBoard, postupuje v souladu se zásadami odpovědného zveřejňování — zdrží se přístupu k údajům třetích osob, úpravy záznamů či snižování dostupnosti služby — a nahlásí reprodukovatelné technické podrobnosti správnímu týmu Platformy."
+      ],
+      "title": "6. Infrastruktura, Správa, Šifrované Zálohy a Odpovědné Zveřejňování"
+    }
+  ],
+  "subtitle": "Obranná architektura, kryptografické kontroly, izolace ve službě Cloudflare R2, validace plateb a zabezpečení v reálném čase zavedené napříč platformou SpriteBoard.",
+  "summary": "SpriteBoard zavádí hashování bcrypt, relace HMAC-SHA256, 2FA podle RFC 6238, ochranu proti CSRF/XSS, binární sanitizaci před uložením ve službě Cloudflare R2, přísné ověřování webhooků Stripe, atomické kvóty v reálném čase a zálohy šifrované pomocí AES-256-GCM.",
+  "title": "Bezpečnostní Zásady a Postupy",
+  "version": "v3.0 · Platné"
+}

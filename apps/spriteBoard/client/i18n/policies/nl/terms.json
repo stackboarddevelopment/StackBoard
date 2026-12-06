@@ -1,0 +1,173 @@
+{
+  "badge": "Contractueel Kader",
+  "effectiveDate": "5 december 2026",
+  "lastUpdated": "5 december 2026",
+  "sections": [
+    {
+      "id": "objeto-alcance",
+      "paragraphs": [
+        "Deze Servicevoorwaarden (hierna de \"Voorwaarden\") zijn van toepassing op de toegang, registratie, navigatie, interactieve deelname, publicatie van inhoud en het afnemen van digitale functionaliteiten binnen het webplatform SpriteBoard (hierna het \"Platform\").",
+        "SpriteBoard stelt aan Gebruikers interactieve digitale ruimten ter beschikking, onderverdeeld in verschillende kosteloze en betaalde modaliteiten — afhankelijk van de configuratie van elk canvas bestemd voor de publicatie van specifieke grafische werken, de indiening van aan coördinaten gekoppelde tekstuele publicaties of open samenwerking met pixels in realtime — aangevuld met community-interactiefunctionaliteiten (zoals reacties, stemmingen en inhoudsmeldingen) en optionele toegang tot geavanceerde mogelijkheden via het SpriteBoard Pro-lidmaatschap of tijdelijke passen.",
+        "Voortgezette toegang tot of voortgezet gebruik van het Platform houdt de volledige kennisname, het begrip en de onvoorwaardelijke aanvaarding in van deze Voorwaarden, alsmede van het geldende Privacybeleid, Cookiebeleid, Beveiligingsbeleid en Terugbetalingsbeleid. SpriteBoard behoudt zich de bevoegdheid voor om canvasmodaliteiten, functionaliteiten of technische parameters te introduceren, te wijzigen, op te schorten of te beëindigen wanneer zulks noodzakelijk is om de stabiliteit, beveiliging of operationele ontwikkeling van de dienst te waarborgen."
+      ],
+      "title": "1. Doel, Reikwijdte en Aanvaarding"
+    },
+    {
+      "id": "cuentas-elegibilidad",
+      "items": [
+        "Handelingsbekwaamheid: uitsluitend meerderjarige natuurlijke personen volgens het toepasselijke recht van hun rechtsgebied, alsmede rechtsgeldig gemachtigde vertegenwoordigers van rechtspersonen, zijn gerechtigd accounts aan te maken, deel te nemen aan geauthenticeerde ruimten of betalingen te verrichten.",
+        "Toegangs- en authenticatiemethoden: registratie en aanmelding vinden plaats via een geverifieerd e-mailadres en wachtwoord dan wel via gefedereerde authenticatie met Google OAuth 2.0, met optionele ondersteuning voor tweefactorauthenticatie (2FA) op basis van TOTP-codes (RFC 6238) en eenmalige herstelcodes.",
+        "Meerdere gekoppelde accounts in één sessie en verbod op omzeiling: de browser ondersteunt het gelijktijdig gekoppeld houden van maximaal drie (3) actieve accounts om ertussen te wisselen; het is echter strikt verboden meerdere accounts aan te maken of te gebruiken om quota, oplaadtimers, tijdelijke blokkades, moderatiebeperkingen, stemintegriteit of actieve schorsingen te omzeilen.",
+        "Bewaring van toegangsgegevens: de Accounthouder draagt de uitsluitende verantwoordelijkheid voor de zorgvuldige bewaring van zijn wachtwoord, 2FA-authenticatieapparaten en herstelcodes, alsmede voor alle handelingen die vanuit zijn sessie worden verricht.",
+        "Schorsing of beëindiging: SpriteBoard kan accounts beperken, schorsen of beëindigen in geval van schending van deze Voorwaarden, technisch misbruik, fraude, misbruik van bankgeschillen dan wel juridische of beveiligingsrisico's."
+      ],
+      "paragraphs": [
+        "Het aanhouden van een actief en geverifieerd Platform-account is verplicht om inhoud te publiceren, deel te nemen aan interactieve ruimten die authenticatie vereisen, stemmen uit te brengen, betaalde ruimten te verwerven of SpriteBoard Pro-abonnementen af te sluiten."
+      ],
+      "title": "2. Registratie, Gebruikersaccounts en Toegangsbeveiliging"
+    },
+    {
+      "id": "espacios-y-participacion",
+      "callout": {
+        "body": "Binnen betaalde modaliteiten behoudt de tijdens het afrekenproces gegenereerde tijdelijke reservering een geldigheid van tien (10) minuten; indien de betaling niet binnen die termijn wordt bevestigd of een andere deelnemer voordien een van de geselecteerde coördinaten bevestigt, wordt de transactie geannuleerd of automatisch terugbetaald indien de afschrijving reeds is verwerkt. De synchronisatie in open collaboratieve ruimten in realtime vindt plaats op basis van redelijke technische beschikbaarheid (best-effort), zonder garantie op bestendigheid of onveranderlijkheid van afzonderlijke pixels.",
+        "title": "Gelijktijdige Beschikbaarheid en Digitale Aard van de Dienst",
+        "tone": "info"
+      },
+      "items": [
+        "Specifieke grafische ruimten (betaalde modaliteit): wanneer een canvas de publicatie van grafische bestanden in PNG- of SVG-formaat (tot 5 MB bestandsgrootte en maximaal 100.000 bezette pixels per plaatsing) mogelijk maakt, vergezeld van een optionele titel of slogan en een geldige HTTP/HTTPS-bestemmings-URL, wordt het tarief berekend overeenkomstig het voor dat canvas ingestelde tarief per pixel, onder voorbehoud van het door Stripe verwerkbare minimumbedrag van $0.50 USD, waarbij de ruimte uitsluitend wordt toegewezen na bevestiging van de betaling met de status succeeded.",
+        "Aan coördinaten gekoppelde tekstuele publicaties (betaalde modaliteit): wanneer een canvas de verwerving van afzonderlijke coördinaten mogelijk maakt in combinatie met een tekst of bericht (tot 500 tekens voor standaardaccounts en tot 2.500 tekens met SpriteBoard Pro) en optionele metadata (auteursnaam of alias, anonimiteitsvoorkeur of land- of regio-aanduiding), geldt het op het desbetreffende canvas vastgestelde tarief (onder voorbehoud van het door Stripe verwerkbare minimumbedrag van $0.50 USD), waarbij ingediende inhoud onderworpen is aan geautomatiseerde moderatie, community-reacties of -stemmingen en meldingsmechanismen.",
+        "Open collaboratieve ruimten in realtime (kosteloze / live-modaliteit): wanneer een canvas live collaboratieve deelname toestaat via een geauthenticeerde WebSocket-verbinding met kortstondige, met HMAC-SHA256 ondertekende tokens (geldigheid 2 uur), wordt de deelname van de Gebruiker beheerst door het ingestelde kleurenpalet (van 2 tot 32 kleuren), de accountgebonden quota en de door de server afgedwongen oplaadintervallen (standaardaccounts: tot 5 pixels per batch met oplading van 1 eenheid elke 45 seconden; SpriteBoard Pro: tot 15 pixels per batch met oplading van 1 eenheid elke 15 seconden). Bijdragen in deze ruimten zijn niet-exclusief, verlenen geen eigendom of garantie op behoud en kunnen te allen tijde door andere deelnemers of beheerders worden overschreven, gewijzigd of verwijderd.",
+        "Canvasbeheer en levenscyclus: het Platformbeheer kan elk canvas te allen tijde sluiten, bevriezen, resetten, archiveren of uitschakelen voor nieuwe bijdragen of verwervingen. Gesloten canvassen laten geen nieuwe plaatsingen of bewerkingen toe, terwijl bestaande geldige betaalde plaatsingen zichtbaar blijven zolang het canvas actief blijft, behoudens moderatie, technisch onderhoud of wettelijke verplichtingen.",
+        "Vrijwillige verwijdering: in modaliteiten die beheer via de sectie \"Mijn publicaties\" ondersteunen, kan de Gebruiker zijn eigen betaalde publicaties verwijderen; deze handeling is onomkeerbaar, geeft de bezette coördinaten onmiddellijk vrij, verwijdert waar van toepassing bijbehorende bestanden uit Cloudflare R2 en verleent geen recht op terugbetaling of tegoed."
+      ],
+      "paragraphs": [
+        "SpriteBoard biedt onderdak aan interactieve digitale ruimten met onderscheiden technische regels, toegangsmodellen, bestendigheidskenmerken en deelnamemechanismen, overeenkomstig de parameters die aan de Gebruiker in elke canvasinterface worden getoond alvorens te interageren of een betaling te bevestigen."
+      ],
+      "title": "3. Interactieve Canvasmodaliteiten, Publicaties en Deelname"
+    },
+    {
+      "id": "suscripcion-pro",
+      "items": [
+        "Terugkerende abonnementen: maandelijks abonnement van $9.99 USD per maand of jaarlijks abonnement overeenkomend met $7.99 USD per maand, jaarlijks gefactureerd in één enkele afschrijving van $95.88 USD.",
+        "Eenmalige tijdelijke passen: toegang voor bepaalde duur zonder automatische verlenging voor 1 maand ($9.99 USD), 6 maanden ($49.99 USD) of 12 maanden ($89.99 USD).",
+        "Inbegrepen Platformfunctionaliteiten: toegang tot geavanceerde realtime statistieken (hover-weergaven, klikken en doorverwijzingen) met export van analytische rapporten in PDF-formaat; bewerking achteraf van toegestane metadata (titel, bestemmings-URL, bericht of naamsvermelding op zichtbare publicaties); uitgebreide capaciteit voor aan coördinaten gekoppelde tekstuele publicaties (tot 2.500 tekens tegenover 500 tekens bij standaardaccounts); en uitgebreide batchcapaciteit met versnelde oplading in collaboratieve ruimten in realtime (tot 15 pixels elke 15 seconden tegenover 5 pixels elke 45 seconden bij standaardaccounts).",
+        "Continuïteit, opzegging en aanpassingen: Pro-voordelen blijven uitsluitend actief gedurende de geldigheidsduur van het lidmaatschap. Terugkerende abonnementen kunnen te allen tijde worden opgezegd via Instellingen → Facturering met behoud van toegang tot het einde van de betaalde periode, en SpriteBoard kan toekomstige tarieven of functionaliteiten na redelijke voorafgaande kennisgeving aanpassen."
+      ],
+      "paragraphs": [
+        "SpriteBoard Pro vormt een optioneel betaald lidmaatschap dat via Stripe wordt verwerkt in Amerikaanse dollars (USD)."
+      ],
+      "table": {
+        "headers": [
+          "SpriteBoard Pro-plan",
+          "Factureringswijze",
+          "Bedrag (USD)",
+          "Verlenging"
+        ],
+        "rows": [
+          [
+            "Pro Maandelijks",
+            "Terugkerend abonnement",
+            "$9.99 / maand",
+            "Automatisch elke maand"
+          ],
+          [
+            "Pro Jaarlijks",
+            "Terugkerend abonnement",
+            "$95.88 / jaar ($7.99/maand)",
+            "Automatisch elk jaar"
+          ],
+          [
+            "Pas 1 Maand",
+            "Eenmalige betaling",
+            "$9.99",
+            "Geen automatische verlenging"
+          ],
+          [
+            "Pas 6 Maanden",
+            "Eenmalige betaling",
+            "$49.99",
+            "Geen automatische verlenging"
+          ],
+          [
+            "Pas 12 Maanden",
+            "Eenmalige betaling",
+            "$89.99",
+            "Geen automatische verlenging"
+          ]
+        ]
+      },
+      "title": "4. SpriteBoard Pro-abonnement en Passen"
+    },
+    {
+      "id": "conducta-integridad-seguridad",
+      "items": [
+        "Strikt verboden inhoud: het is ten strengste verboden seksueel expliciet of pornografisch materiaal, materiaal met seksueel misbruik of uitbuiting van kinderen (CSAM), haatzaaiende uitlatingen, intimidatie, doxxing, aanzetten tot geweld of extremistische symboliek, promotie van illegale drugs of zelfbeschadiging, fraude, phishing-links, malware, ingesloten scripts, identiteitsfraude dan wel inbreuk op merk-, auteurs- of privacyrechten van derden te publiceren, te uploaden of te verzenden — hetzij via grafische bestanden, pixelplaatsingen, teksten, titels, naamsvermeldingen of links.",
+        "Verbod op automatisering en technisch misbruik: het gebruik van bots, scripts, macro's, geautomatiseerde clients voor pixelplaatsing, grootschalige gegevensextractie (scraping), overbelasting van WebSocket-verbindingen, denial-of-service-aanvallen of reverse engineering gericht op het omzeilen van quota, oplaadtimers, snelheidsbeperkingen (rate limits), Cloudflare Turnstile-controles of beveiligingsmaatregelen is verboden.",
+        "Integriteit van de community: het manipuleren van stemmingen of reacties, het indienen van kwaadwillige of te kwader trouw gedane meldingen, het zich voordoen als natuurlijke personen of merken dan wel het organiseren van gecoördineerd vandalisme om ruimten aan te tasten of verboden inhoud weer te geven is verboden.",
+        "Omzeiling van limieten of sancties: het aanmaken of rouleren van meerdere accounts, proxy's of technische identificatoren om afkoelperioden, quota, verkeersdrempels of actieve administratieve schorsingen te omzeilen is verboden."
+      ],
+      "paragraphs": [
+        "Ter waarborging van de technische stabiliteit, operationele billijkheid en rechtszekerheid van de community en bezoekers dient de Gebruiker het Platform rechtmatig, zorgvuldig en te goeder trouw te gebruiken."
+      ],
+      "title": "5. Gedragsregels, Technische Integriteit en Verboden Gebruik"
+    },
+    {
+      "id": "moderacion-cumplimiento",
+      "callout": {
+        "body": "De Gebruiker aanvaardt de volledige en uitsluitende wettelijke aansprakelijkheid voor de door hem gepubliceerde of verzonden grafische bestanden, pixels, teksten, naamsvermeldingen en externe links. SpriteBoard is gerechtigd inbreukmakende inhoud zonder enige verplichting tot terugbetaling te verbergen, te wissen of definitief te verwijderen, alsmede bevelen van bevoegde autoriteiten na te leven.",
+        "title": "Moderatiebevoegdheid en Geen Terugbetaling bij Overtredingen",
+        "tone": "warning"
+      },
+      "items": [
+        "Voorafgaande sanering en isolatie in Cloudflare R2: elk ingediend grafisch bestand ondergaat een strikte controle van de binaire handtekening (magic bytes) en sanering tegen uitvoerbare payloads of kwaadaardige scripts voorafgaand aan opslag in Cloudflare R2.",
+        "Geautomatiseerde beoordeling: afbeeldingen, gerasterde grafische bestanden, teksten, berichten, titels, auteursnamen en bestemmings-URL's worden zowel bij eerste publicatie als bij latere bewerkingen beoordeeld via lokale blokkeerlijsten en geautomatiseerde modellen voor kunstmatige intelligentie (waaronder Google Gemini).",
+        "Community-meldingen en administratieve maatregelen: deelnemers kunnen vermeend inbreukmakende inhoud melden; het beheerteam kan publicaties voor het publiek verbergen (met behoud van de technische coördinatenreservering waar van toepassing), pixels of zones in collaboratieve ruimten wissen of terugzetten, inhoud definitief verwijderen of accounts schorsen, en de Accounthouder waar passend per e-mail in kennis stellen.",
+        "Progressieve afkoelperioden en preventieve beperkingen: bij herhaalde afwijzingen door moderatie (vanaf drie afwijzingen) of opeenstapeling van afgebroken betalingsreserveringen (vanaf vier pogingen) binnen een tijdvak van dertig (30) minuten, buitensporige verzoekfrequenties of aanwijzingen van automatisering legt het Platform progressieve tijdelijke blokkades op van 15 tot 60 minuten, snelheidsbeperking, verbreking van realtime sessies of permanente accountbeperking."
+      ],
+      "paragraphs": [
+        "SpriteBoard voert voortdurend technische, geautomatiseerde en administratieve controles uit op gepubliceerde inhoud en op het Platform verrichte handelingen:"
+      ],
+      "title": "6. Technische Validatie, Geautomatiseerde en Administratieve Moderatie"
+    },
+    {
+      "id": "propiedad-intelectual",
+      "items": [
+        "Eigendom van het Platform: de broncode, realtime engines, interfaces, het ontwerpsysteem, merken, logo's en door SpriteBoard verstrekte basismiddelen behoren uitsluitend toe aan de eigenaar of diens licentiegevers.",
+        "Garantie en licentie op gebruikersinhoud: de Gebruiker verklaart en garandeert de rechtmatige eigenaar of licentiehouder te zijn van de door hem gepubliceerde grafische bestanden, teksten en bijdragen, en verleent SpriteBoard een wereldwijde, niet-exclusieve, kosteloze en sublicentieerbare licentie om deze te hosten, te verwerken, te rasteren, te cachen, weer te geven, in realtime uit te zenden, voorvertoningen te genereren, op te nemen in canvasopnamen of -exports en het Platform voor operationele of promotionele doeleinden te tonen zolang de inhoud gepubliceerd of gearchiveerd blijft.",
+        "Geen eigendom op collectieve canvassen: de verwerving van coördinaten of deelname aan canvassen verleent uitsluitend een beperkt digitaal weergave- of interventierecht overeenkomstig deze Voorwaarden, zonder eigendomsrecht te vestigen op het onderliggende canvas, het resulterende collectieve werk, de programmatuur of inhoud van derden.",
+        "Externe links: door Gebruikers opgenomen URL's leiden door onder de uitsluitende verantwoordelijkheid van de houder ervan en van de bezoeker die ervoor kiest deze te openen; SpriteBoard onderschrijft, controleert noch aanvaardt aansprakelijkheid voor websites van derden."
+      ],
+      "paragraphs": [
+        "Iedere partij behoudt volledig de haar rechtmatig toekomende rechten van intellectuele en industriële eigendom."
+      ],
+      "title": "7. Intellectuele Eigendom, Gebruikslicentie en Externe Links"
+    },
+    {
+      "id": "pagos-reembolsos-disputas",
+      "paragraphs": [
+        "Alle geldelijke betalingen worden in Amerikaanse dollars (USD) verwerkt via Stripe. Verwervingen van betaalde ruimten in enige geactiveerde modaliteit, alsmede SpriteBoard Pro-abonnementen of -passen, worden volledig beheerst door het geldende Beleid inzake Terugbetalingen, Opzeggingen en Terugboekingen.",
+        "Het initiëren van een terugboeking (chargeback) of bankgeschil over een bevestigde betaling leidt tot onmiddellijke preventieve verberging van de bijbehorende gepubliceerde inhoud en opschorting van gekoppelde Pro-voordelen; indien het geschil ten nadele van het Platform wordt beslecht, worden de toegewezen coördinaten of plaatsingen definitief ingetrokken, worden bijbehorende bestanden in Cloudflare R2 verwijderd en kan SpriteBoard het account wegens misbruik van geschillen permanent schorsen.",
+        "De Gebruiker draagt alle toepasselijke belastingen, bankkosten of valutaconversiekosten die door zijn uitgevende financiële instelling in rekening worden gebracht."
+      ],
+      "title": "8. Betalingen, Facturering, Terugbetalingen en Bankgeschillen"
+    },
+    {
+      "id": "disponibilidad-responsabilidad-cambios",
+      "items": [
+        "Beschikbaarheid van de dienst: het Platform wordt geleverd \"zoals het is\" (\"as is\") en \"voor zover beschikbaar\" (\"as available\"); hoewel maximale operationele continuïteit wordt nagestreefd, garandeert SpriteBoard geen ononderbroken of foutloze werking en kunnen onderhoudsvensters, updates, verkeerspieken of storingen optreden die zijn toe te rekenen aan externe cloud-, netwerk- of betalingsverwerkingsaanbieders.",
+        "Beperking van aansprakelijkheid: voor zover maximaal toegestaan door het toepasselijke recht is SpriteBoard niet aansprakelijk voor indirecte schade of gevolgschade, gederfde winst, verlies van verkeer of gegevens, het overschrijven van pixels door derden in open collaboratieve ruimten of schade voortvloeiend uit inhoud of externe websites gepubliceerd door andere Gebruikers; in alle gevallen is de maximale totale aansprakelijkheid van SpriteBoard beperkt tot het totale bedrag dat de Gebruiker daadwerkelijk aan SpriteBoard heeft betaald gedurende de twaalf (12) maanden voorafgaand aan het schadeveroorzakende feit.",
+        "Vrijwaring: de Gebruiker verbindt zich ertoe SpriteBoard te vrijwaren en schadeloos te stellen ter zake van vorderingen van derden, schade, bestuurlijke boetes of juridische kosten voortvloeiend uit de door hem gepubliceerde inhoud, inbreuk op rechten van derden of schending van deze Voorwaarden.",
+        "Wijzigingen: SpriteBoard kan deze Voorwaarden actualiseren door de herziene versie met bijbehorende bijwerkingsdatum op deze pagina te publiceren; voortgezet gebruik na die publicatie geldt als aanvaarding van de wijzigingen.",
+        "Scheidbaarheid en geldende taal: indien enige bepaling nietig of niet-afdwingbaar wordt verklaard, blijven de overige bepalingen van deze Voorwaarden volledig van kracht; vertalingen worden uitsluitend voor het gemak van de Gebruiker verstrekt en bij enig interpretatieverschil prevaleert de Spaanse versie voor zover toegestaan door dwingend toepasselijk recht."
+      ],
+      "paragraphs": [
+        "Niets in deze Voorwaarden sluit dwingendrechtelijke, niet-afstandbare wettelijke rechten uit of beperkt deze, voor zover deze aan de Gebruiker in zijn hoedanigheid van consument toekomen krachtens dwingende wetgeving in zijn rechtsgebied."
+      ],
+      "title": "9. Beschikbaarheid, Vrijwaring, Aansprakelijkheidsbeperking en Wijzigingen"
+    }
+  ],
+  "subtitle": "Algemene contractuele voorwaarden die de toegang tot SpriteBoard, de deelname aan de drie interactieve canvasmodaliteiten, digitale aankopen, het SpriteBoard Pro-lidmaatschap en de technische bescherming van het Platform regelen.",
+  "summary": "Door zich te registreren, deel te nemen aan interactieve canvassen, inhoud te publiceren of een betaling te verrichten op SpriteBoard aanvaardt de Gebruiker de hierin neergelegde technische voorwaarden, regels voor eerlijk gebruik, geautomatiseerde en administratieve moderatiecontroles, betalingsverwerking via Stripe en bepalingen inzake intellectuele eigendom.",
+  "title": "Algemene Servicevoorwaarden",
+  "version": "v3.0 · Van kracht"
+}

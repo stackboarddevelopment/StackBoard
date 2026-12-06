@@ -1,0 +1,126 @@
+{
+  "badge": "Help Center",
+  "effectiveDate": "December 5, 2026",
+  "faqGroups": [
+    {
+      "id": "canvas-modalities",
+      "items": [
+        {
+          "answer": "SpriteBoard operates three distinct interactive space modalities depending on each canvas configuration: (1) paid dedicated graphic spaces, where PNG or SVG assets are published over unoccupied coordinate regions; (2) paid coordinate-linked textual publication spaces, where an individual coordinate is acquired together with a message and optional metadata; and (3) open real-time collaborative spaces, enabling authenticated free participation by pixel batches with a configurable palette and progressive per-account recharge.",
+          "id": "canvas-modalities-overview",
+          "question": "Which interactive canvas modalities does the SpriteBoard platform provide?"
+        },
+        {
+          "answer": "Dedicated graphic spaces accept PNG or SVG files up to 5 MB and a maximum of 100,000 occupied pixels per placement, with an optional title or slogan and HTTP/HTTPS destination URL. Coordinate-linked textual publications assign an individual pixel carrying a message of up to 500 characters on standard accounts (or up to 2,500 characters with SpriteBoard Pro) and optional authorship, anonymity, or country metadata. Under both paid modalities, the fee is calculated according to the canvas rate in USD, subject to Stripe's $0.50 USD minimum processable charge.",
+          "id": "how-paid-spaces-work",
+          "question": "How do the paid modalities operate and what technical limits apply?"
+        },
+        {
+          "answer": "Participation in open real-time collaborative spaces requires an authenticated session and operates over a WebSocket connection backed by an ephemeral token signed with HMAC-SHA256 (2-hour validity) and the canvas-configured color palette (2 to 32 colors). Standard accounts receive up to 5 pixels per batch recharging 1 charge every 45 seconds, whereas SpriteBoard Pro accounts receive up to 15 pixels per batch recharging every 15 seconds. These contributions are non-exclusive and carry no permanence guarantee.",
+          "id": "how-live-collaborative-works",
+          "question": "How do open real-time collaborative spaces operate and what quotas apply?"
+        },
+        {
+          "answer": "Upon initiating checkout under a paid modality, the selected coordinates are locked under a ten (10) minute temporary reservation to prevent concurrent purchases over the same space. If payment is not confirmed within that timeframe, the reservation expires and automated cleanup tasks purge pending placements after thirty (30) minutes—or after fifteen (15) minutes if canceled or failed—while also removing associated temporary files in Cloudflare R2.",
+          "id": "temporary-reservation-checkout",
+          "question": "What happens to selected coordinates during the payment process?"
+        },
+        {
+          "answer": "Valid paid publications remain displayed for as long as the corresponding canvas stays active and the content complies in full with the Terms and Conditions. If a canvas is administratively closed, it accepts no new placements or edits while preserving existing valid ones. From the \"My publications\" section, the Account Holder may voluntarily delete their paid publications; this action is irreversible, frees the occupied coordinates, deletes associated files in Cloudflare R2 where applicable, and grants no refund or credit.",
+          "id": "publication-lifecycle-deletion",
+          "question": "How long does a paid publication remain active and what effects does deletion produce?"
+        }
+      ],
+      "title": "Interactive canvas modalities and participation"
+    },
+    {
+      "id": "pro-billing",
+      "items": [
+        {
+          "answer": "SpriteBoard Pro unlocks real-time analytical metrics per publication (hover impressions, clicks, and redirects) with PDF report exports; enables post-publication editing of permitted metadata on visible publications; expands coordinate-linked textual publication capacity from 500 to 2,500 characters; and raises the open real-time collaborative space quota to 15 pixels per batch recharging every 15 seconds. It is offered as a recurring monthly ($9.99 USD/month) or annual ($7.99 USD/month billed in a single $95.88 USD/year charge) subscription, or as one-time passes for 1 month ($9.99 USD), 6 months ($49.99 USD), or 12 months ($89.99 USD).",
+          "id": "what-pro-includes",
+          "question": "What capabilities are included in SpriteBoard Pro and which plans are available?"
+        },
+        {
+          "answer": "All charges for canvas space acquisitions, recurring subscriptions, and Pro passes are processed exclusively in United States dollars (USD) through Stripe. SpriteBoard never receives or stores full card numbers or CVV codes on its servers. Should a recurring subscription renewal charge fail, the system sends an automatic transactional email notice to update the payment method.",
+          "id": "payment-methods-and-currency",
+          "question": "In which currency and through which gateway are payments processed?"
+        },
+        {
+          "answer": "Automatic renewal of a monthly or annual subscription may be canceled at any time from Settings → Billing. Cancellation halts future periodic charges while maintaining active Pro benefits until the end date of the already settled period, with no prorated refunds. One-time temporary passes of 1, 6, or 12 months expire automatically at the end of their contracted term.",
+          "id": "cancel-pro-renewal",
+          "question": "How is cancellation of SpriteBoard Pro automatic renewal managed?"
+        },
+        {
+          "answer": "Upon confirmation of a payment transaction, the Platform sends a transactional receipt to the registered email address. Additionally, the Account Holder may review their complete transaction history and internal invoices (format INV-YYYY-NNNNNN) at any time under Settings → Purchase history.",
+          "id": "receipts-and-history",
+          "question": "Where may payment receipts and billing history be consulted?"
+        }
+      ],
+      "title": "SpriteBoard Pro, billing, and payments"
+    },
+    {
+      "id": "moderation-refunds",
+      "items": [
+        {
+          "answer": "Every submitted file and metadata payload undergoes binary sanitization prior to Cloudflare R2 storage, verification against local blocklists, and automated evaluation via artificial intelligence models (Google Gemini), both upon publication and upon editing. If a publication infringes the Terms or is sanctioned by administration, it may be hidden from public view—retaining the technical coordinate reservation where applicable—have its editing locked, and trigger an email notification to the Account Holder stating the reason.",
+          "id": "how-moderation-works",
+          "question": "How does the moderation system operate and what consequences follow hiding a publication?"
+        },
+        {
+          "answer": "Publications in enabled modalities support reactions or votes by authenticated Users (one active vote per account and publication), as well as content reports submitted by Users or visitors for allegedly infringing material. Reports are reviewed by the administrative team, and utilizing multiple accounts or automation to manipulate votes or submit bad-faith reports is strictly prohibited.",
+          "id": "community-reports-and-votes",
+          "question": "How do community votes and content reports function?"
+        },
+        {
+          "answer": "To safeguard Platform stability against repeated moderation-rejected submissions (3 or more rejections) or accumulated abandoned checkouts (4 or more attempts) within a thirty (30) minute window, the system enforces progressive temporary cooldown blocks ranging from 15 to 60 minutes before permitting subsequent attempts.",
+          "id": "upload-cooldowns",
+          "question": "For what reasons may a preventive temporary cooldown be enforced when attempting to publish?"
+        },
+        {
+          "answer": "Because these constitute digital content and services of immediate execution, no refunds are issued following confirmation of canvas purchases or activation of Pro subscriptions or passes. The sole exceptions are automatic technical refunds in Stripe upon concurrent coordinate overlap (PIXEL_OVERLAP_REFUNDED) or canvas closure during checkout (CANVAS_CLOSED_REFUNDED), verified duplicate charges, and non-waivable statutory consumer rights under mandatory law (such as EU/EEA, United Kingdom, or Brazil).",
+          "id": "refund-policy-summary",
+          "question": "Under which specific circumstances is a refund issued?"
+        },
+        {
+          "answer": "Upon receipt of official notice of a bank dispute from Stripe (charge.dispute.created), associated publications are immediately hidden and linked Pro benefits are preventively suspended. If the banking resolution is adverse to the Platform, assigned coordinates are permanently revoked, associated files in Cloudflare R2 are deleted where applicable, and the offending account may be permanently suspended.",
+          "id": "chargebacks-and-disputes",
+          "question": "What technical measures are triggered by a chargeback or bank dispute?"
+        }
+      ],
+      "title": "Moderation, community integrity, refunds, and disputes"
+    },
+    {
+      "id": "account-security",
+      "items": [
+        {
+          "answer": "Sign-in may be performed using an email address with a bcrypt-protected password or via Google OAuth 2.0. From Settings → Security, two-factor authentication (2FA TOTP compliant with RFC 6238) with single-use backup codes may be enabled. Critical forms integrate Cloudflare Turnstile, and sessions rely on HttpOnly cookies signed with HMAC-SHA256.",
+          "id": "auth-and-2fa",
+          "question": "Which authentication and account protection mechanisms does SpriteBoard implement?"
+        },
+        {
+          "answer": "A single browser session supports linking up to a maximum of three (3) active accounts simultaneously to switch between them from the user menu. However, using multiple accounts to evade quotas, real-time recharge timers, moderation restrictions, or voting integrity is strictly prohibited.",
+          "id": "multi-account-limit",
+          "question": "What is the limit on simultaneously linked accounts within one browser?"
+        },
+        {
+          "answer": "Both profile avatars (PNG, JPEG, or WEBP up to 2 MB) and canvas graphic assets (PNG or SVG up to 5 MB) are stored exclusively in Cloudflare R2 after passing binary signature verification (magic bytes) and sanitization against malicious code, without writing user-uploaded files to the server's local disk.",
+          "id": "file-storage-location",
+          "question": "Where and under what controls are uploaded images and avatars stored?"
+        },
+        {
+          "answer": "The Account Holder may update profile details, change their email address, download PDF reports of their publications, or execute permanent account deletion from Settings → Account, as well as exercise the rights of access, rectification, erasure, objection, and restriction set forth in the Privacy Policy.",
+          "id": "privacy-rights-requests",
+          "question": "How may the Account Holder update, export, or request erasure of their personal data?"
+        }
+      ],
+      "title": "Account, storage, and data protection"
+    }
+  ],
+  "lastUpdated": "December 5, 2026",
+  "sections": [],
+  "subtitle": "Formal informational compendium covering the operation of the three interactive canvas modalities, space acquisitions and SpriteBoard Pro, automated moderation, payments, and technical security.",
+  "summary": "",
+  "title": "Frequently Asked Questions",
+  "version": "v3.0 · Active"
+}
