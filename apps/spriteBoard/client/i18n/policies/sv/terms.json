@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Återkommande planer: månadsprenumeration för $9.99 USD per månad eller årsprenumeration motsvarande $7.99 USD per månad, fakturerad årligen som en engångsdebitering om $95.88 USD.",
-        "Tidsbegränsade engångspass: tidsbestämd åtkomst utan automatisk förnyelse under 1 månad ($9.99 USD), 6 månader ($49.99 USD) eller 12 månader ($89.99 USD).",
+        "Återkommande planer: månadsprenumeration för $4.99 USD per månad eller årsprenumeration motsvarande $2.99 USD per månad, fakturerad årligen som en engångsdebitering om $35.88 USD.",
+        "Tidsbegränsade engångspass: tidsbestämd åtkomst utan automatisk förnyelse under 1 månad ($4.99 USD), 6 månader ($24.99 USD) eller 12 månader ($39.99 USD).",
         "Inkluderade funktioner på Plattformen: tillgång till avancerad realtidsstatistik (hovringsvisningar, klick och vidarebefordringar) med export av analysrapporter i PDF-format; efterhandsredigering av tillåtna metadata (titel, mål-URL, meddelande eller attribuering på synliga publiceringar); utökad kapacitet för koordinatkopplade textpubliceringar (upp till 2 500 tecken jämfört med 500 tecken på standardkonton); samt utökad omgångskapacitet med snabbare uppladdning i samarbetsutrymmen i realtid (upp till 15 pixlar var 15:e sekund jämfört med 5 pixlar var 45:e sekund på standardkonton).",
         "Kontinuitet, uppsägning och justeringar: Pro-förmåner förblir aktiva uteslutande under medlemskapets giltighetstid. Återkommande prenumerationer kan när som helst sägas upp under Inställningar → Fakturering med bibehållen åtkomst till utgången av den betalda perioden, och SpriteBoard får justera framtida priser eller funktioner efter skäligt föregående meddelande."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Månadsvis",
             "Återkommande prenumeration",
-            "$9.99 / månad",
+            "$4.99 / månad",
             "Automatisk varje månad"
           ],
           [
             "Pro Årsvis",
             "Återkommande prenumeration",
-            "$95.88 / år ($7.99/månad)",
+            "$35.88 / år ($2.99/månad)",
             "Automatisk varje år"
           ],
           [
             "1-månadspass",
             "Engångsbetalning",
-            "$9.99",
+            "$4.99",
             "Ingen automatisk förnyelse"
           ],
           [
             "6-månaderspass",
             "Engångsbetalning",
-            "$49.99",
+            "$24.99",
             "Ingen automatisk förnyelse"
           ],
           [
             "12-månaderspass",
             "Engångsbetalning",
-            "$89.99",
+            "$39.99",
             "Ingen automatisk förnyelse"
           ]
         ]

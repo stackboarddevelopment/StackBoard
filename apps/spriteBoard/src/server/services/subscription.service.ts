@@ -672,7 +672,7 @@ async function getBillingDetails(userId: number): Promise<any> {
   const cancelAtPeriodEnd = Boolean(profile.cancel_at_period_end || latestSub?.cancel_at_period_end);
 
   return {
-    amount: latestSub ? Number(latestSub.amount) : (isActive ? 9.99 : 0),
+    amount: latestSub ? Number(latestSub.amount) : (isActive ? PRO_PLAN.prices.recurring.monthly : 0),
     billing_period: billingPeriod,
     billing_type: billingType,
     cancel_at_period_end: cancelAtPeriodEnd,

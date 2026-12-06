@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Plany cykliczne: subskrypcja miesięczna w cenie $9.99 USD miesięcznie lub subskrypcja roczna stanowiąca równowartość $7.99 USD miesięcznie, rozliczana rocznie w jednej opłacie wynoszącej $95.88 USD.",
-        "Jednorazowe przepustki czasowe: dostęp na czas oznaczony bez automatycznego odnawiania przez 1 miesiąc ($9.99 USD), 6 miesięcy ($49.99 USD) lub 12 miesięcy ($89.99 USD).",
+        "Plany cykliczne: subskrypcja miesięczna w cenie $4.99 USD miesięcznie lub subskrypcja roczna stanowiąca równowartość $2.99 USD miesięcznie, rozliczana rocznie w jednej opłacie wynoszącej $35.88 USD.",
+        "Jednorazowe przepustki czasowe: dostęp na czas oznaczony bez automatycznego odnawiania przez 1 miesiąc ($4.99 USD), 6 miesięcy ($24.99 USD) lub 12 miesięcy ($39.99 USD).",
         "Funkcje Platformy objęte planem: dostęp do zaawansowanych statystyk w czasie rzeczywistym (wyświetleń po najechaniu kursorem, kliknięć oraz przekierowań) wraz z eksportem raportów analitycznych w formacie PDF; edycja po publikacji dozwolonych metadanych (tytułu, docelowego adresu URL, wiadomości lub atrybucji w widocznych publikacjach); zwiększony limit znaków dla publikacji tekstowych powiązanych ze współrzędnymi (do 2 500 znaków wobec 500 znaków na kontach standardowych); oraz zwiększona pojemność partii z przyspieszonym odnawianiem w otwartych przestrzeniach współpracy na żywo (do 15 pikseli co 15 sekund wobec 5 pikseli co 45 sekund na kontach standardowych).",
         "Ciągłość, anulowanie i korekty: korzyści Pro pozostają aktywne wyłącznie w okresie ważności członkostwa. Subskrypcje cykliczne można anulować w dowolnym momencie w sekcji Ustawienia → Płatności i rozliczenia z zachowaniem dostępu do końca opłaconego okresu, a SpriteBoard może dostosować przyszłe ceny lub funkcje po uprzednim rozsądnym powiadomieniu."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Miesięczny",
             "Subskrypcja cykliczna",
-            "$9.99 / miesiąc",
+            "$4.99 / miesiąc",
             "Automatyczne co miesiąc"
           ],
           [
             "Pro Roczny",
             "Subskrypcja cykliczna",
-            "$95.88 / rok ($7.99/miesiąc)",
+            "$35.88 / rok ($2.99/miesiąc)",
             "Automatyczne co rok"
           ],
           [
             "Przepustka 1-miesięczna",
             "Płatność jednorazowa",
-            "$9.99",
+            "$4.99",
             "Brak automatycznego odnowienia"
           ],
           [
             "Przepustka 6-miesięczna",
             "Płatność jednorazowa",
-            "$49.99",
+            "$24.99",
             "Brak automatycznego odnowienia"
           ],
           [
             "Przepustka 12-miesięczna",
             "Płatność jednorazowa",
-            "$89.99",
+            "$39.99",
             "Brak automatycznego odnowienia"
           ]
         ]

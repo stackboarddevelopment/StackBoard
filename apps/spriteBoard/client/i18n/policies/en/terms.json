@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Recurring plans: monthly subscription at $9.99 USD per month or annual subscription equivalent to $7.99 USD per month, billed annually in a single charge of $95.88 USD.",
-        "One-time temporary passes: fixed-term access without automatic renewal for 1 month ($9.99 USD), 6 months ($49.99 USD), or 12 months ($89.99 USD).",
+        "Recurring plans: monthly subscription at $4.99 USD per month or annual subscription equivalent to $2.99 USD per month, billed annually in a single charge of $35.88 USD.",
+        "One-time temporary passes: fixed-term access without automatic renewal for 1 month ($4.99 USD), 6 months ($24.99 USD), or 12 months ($39.99 USD).",
         "Included Platform capabilities: access to advanced real-time metrics (hover impressions, clicks, and redirects) with analytical report exports in PDF format; post-publication editing of permitted metadata (title, destination URL, message, or attribution on visible publications); expanded capacity for coordinate-linked textual publications (up to 2,500 characters compared to 500 characters on standard accounts); and expanded batch capacity with accelerated recharge in live collaborative spaces (up to 15 pixels every 15 seconds compared to 5 pixels every 45 seconds on standard accounts).",
         "Continuity, cancellation, and adjustments: Pro benefits remain active exclusively during the validity of the membership. Recurring subscriptions may be canceled at any time from Settings → Billing while retaining access through the end of the paid period, and SpriteBoard may adjust future pricing or capabilities upon reasonable prior notice."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Monthly",
             "Recurring subscription",
-            "$9.99 / month",
+            "$4.99 / month",
             "Automatic each month"
           ],
           [
             "Pro Annual",
             "Recurring subscription",
-            "$95.88 / year ($7.99/month)",
+            "$35.88 / year ($2.99/month)",
             "Automatic each year"
           ],
           [
             "1-Month Pass",
             "One-time payment",
-            "$9.99",
+            "$4.99",
             "No automatic renewal"
           ],
           [
             "6-Month Pass",
             "One-time payment",
-            "$49.99",
+            "$24.99",
             "No automatic renewal"
           ],
           [
             "12-Month Pass",
             "One-time payment",
-            "$89.99",
+            "$39.99",
             "No automatic renewal"
           ]
         ]

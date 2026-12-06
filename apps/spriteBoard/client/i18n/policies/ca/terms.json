@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Modalitats recurrents: subscripció mensual de $9.99 USD al mes o subscripció anual equivalent a $7.99 USD al mes, facturada anualment en un únic càrrec de $95.88 USD.",
-        "Passis temporals de pagament únic: accés per termini determinat sense renovació automàtica per 1 mes ($9.99 USD), 6 mesos ($49.99 USD) o 12 mesos ($89.99 USD).",
+        "Modalitats recurrents: subscripció mensual de $4.99 USD al mes o subscripció anual equivalent a $2.99 USD al mes, facturada anualment en un únic càrrec de $35.88 USD.",
+        "Passis temporals de pagament únic: accés per termini determinat sense renovació automàtica per 1 mes ($4.99 USD), 6 mesos ($24.99 USD) o 12 mesos ($39.99 USD).",
         "Prestacions incloses a la Plataforma: accés a mètriques avançades en temps real (visualitzacions en passar el cursor, clics i redireccions) amb exportació d'informes analítics en format PDF; edició posterior de metadades permeses (títol, URL de destinació, missatge o atribució en publicacions visibles); capacitat ampliada per a publicacions textuals vinculades a coordenades (fins a 2,500 caràcters enfront de 500 caràcters en comptes estàndard); i capacitat ampliada per lot amb recàrrega accelerada en espais col·laboratius en temps real (fins a 15 píxels cada 15 segons enfront de 5 píxels cada 45 segons en comptes estàndard).",
         "Continuïtat, cancel·lació i ajustaments: els beneficis Pro romanen actius exclusivament durant la vigència de la subscripció. Les subscripcions recurrents es poden cancel·lar en qualsevol moment des de Configuració → Facturació conservant l'accés fins al final del període abonat, i SpriteBoard podrà ajustar tarifes o prestacions futures amb avís previ raonable."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Mensual",
             "Subscripció recurrent",
-            "$9.99 / mes",
+            "$4.99 / mes",
             "Automàtica cada mes"
           ],
           [
             "Pro Anual",
             "Subscripció recurrent",
-            "$95.88 / any ($7.99/mes)",
+            "$35.88 / any ($2.99/mes)",
             "Automàtica cada any"
           ],
           [
             "Passi 1 Mes",
             "Pagament únic",
-            "$9.99",
+            "$4.99",
             "Sense renovació automàtica"
           ],
           [
             "Passi 6 Mesos",
             "Pagament únic",
-            "$49.99",
+            "$24.99",
             "Sense renovació automàtica"
           ],
           [
             "Passi 12 Mesos",
             "Pagament únic",
-            "$89.99",
+            "$39.99",
             "Sense renovació automàtica"
           ]
         ]

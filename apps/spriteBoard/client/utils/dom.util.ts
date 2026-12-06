@@ -264,7 +264,29 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
 
   let isOpen = false;
   let isClosing = false;
+  let isPortaled = false;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const portalToBody = () => {
+    if (!backdrop || window.innerWidth > 768) return;
+    if (backdrop.parentElement !== document.body) {
+      document.body.appendChild(backdrop);
+      backdrop.classList.add('component-menu-backdrop--portaled');
+      isPortaled = true;
+      void backdrop.offsetWidth;
+    }
+  };
+
+  const restoreFromPortal = () => {
+    if (!backdrop || !isPortaled) return;
+    backdrop.classList.remove('component-menu-backdrop--portaled');
+    isPortaled = false;
+    if (wrapper.isConnected) {
+      wrapper.appendChild(backdrop);
+    } else {
+      backdrop.remove();
+    }
+  };
 
   const clearInlineStyles = () => {
     menu?.style.removeProperty('transform');
@@ -284,6 +306,7 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
     backdrop?.classList.remove('is-open');
     menu?.classList.remove('is-open');
     clearInlineStyles();
+    restoreFromPortal();
     if (document.querySelectorAll('.component-menu-backdrop.is-open, .component-menu-backdrop--drawer.is-open').length === 0) {
       document.body.classList.remove('dropdown-open');
     }
@@ -344,6 +367,12 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
     isOpen = true;
     clearInlineStyles();
 
+    if (window.innerWidth <= 768) {
+      portalToBody();
+    } else if (isPortaled) {
+      restoreFromPortal();
+    }
+
     wrapper.classList.add('is-open');
     trigger?.classList.add('is-open');
     backdrop?.classList.add('is-open');
@@ -390,7 +419,7 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
     }
     if (!isOpen && !isClosing) return;
     const target = e.target as Node | null;
-    if (target && !wrapper.contains(target) && !menu?.contains(target)) {
+    if (target && !wrapper.contains(target) && !backdrop?.contains(target) && !menu?.contains(target)) {
       close();
     }
   };
@@ -446,6 +475,8 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
     }
     if (isOpen || isClosing) {
       close(true);
+    } else {
+      restoreFromPortal();
     }
     trigger?.removeEventListener('click', handleTriggerClick);
     backdrop?.removeEventListener('click', handleBackdropClick);

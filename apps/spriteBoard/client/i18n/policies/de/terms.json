@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Wiederkehrende Tarife: monatliches Abonnement zu $9.99 USD pro Monat oder jährliches Abonnement entsprechend $7.99 USD pro Monat, jährlich abgerechnet in einer einzigen Belastung von $95.88 USD.",
-        "Einmalige zeitlich befristete Pässe: befristeter Zugang ohne automatische Verlängerung für 1 Monat ($9.99 USD), 6 Monate ($49.99 USD) oder 12 Monate ($89.99 USD).",
+        "Wiederkehrende Tarife: monatliches Abonnement zu $4.99 USD pro Monat oder jährliches Abonnement entsprechend $2.99 USD pro Monat, jährlich abgerechnet in einer einzigen Belastung von $35.88 USD.",
+        "Einmalige zeitlich befristete Pässe: befristeter Zugang ohne automatische Verlängerung für 1 Monat ($4.99 USD), 6 Monate ($24.99 USD) oder 12 Monate ($39.99 USD).",
         "Enthaltene Plattform-Funktionen: Zugang zu erweiterten Echtzeit-Metriken (Hover-Impressionen, Klicks und Weiterleitungen) mit Export analytischer Berichte im PDF-Format; nachträgliche Bearbeitung zulässiger Metadaten (Titel, Ziel-URL, Nachricht oder Urheberangabe bei sichtbaren Veröffentlichungen); erweiterte Kapazität für koordinatengebundene Textveröffentlichungen (bis zu 2.500 Zeichen gegenüber 500 Zeichen bei Standardkonten); sowie erweiterte Stapelkapazität mit beschleunigter Wiederaufladung in kollaborativen Echtzeitbereichen (bis zu 15 Pixel alle 15 Sekunden gegenüber 5 Pixeln alle 45 Sekunden bei Standardkonten).",
         "Kontinuität, Kündigung und Anpassungen: Pro-Vorteile bleiben ausschließlich während der Laufzeit der Mitgliedschaft aktiv. Wiederkehrende Abonnements können jederzeit unter Einstellungen → Abrechnung gekündigt werden, wobei der Zugang bis zum Ende des bezahlten Zeitraums erhalten bleibt; SpriteBoard kann künftige Preise oder Leistungen nach angemessener vorheriger Ankündigung anpassen."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Monatlich",
             "Wiederkehrendes Abonnement",
-            "$9.99 / Monat",
+            "$4.99 / Monat",
             "Automatisch jeden Monat"
           ],
           [
             "Pro Jährlich",
             "Wiederkehrendes Abonnement",
-            "$95.88 / Jahr ($7.99/Monat)",
+            "$35.88 / Jahr ($2.99/Monat)",
             "Automatisch jedes Jahr"
           ],
           [
             "1-Monats-Pass",
             "Einmalzahlung",
-            "$9.99",
+            "$4.99",
             "Keine automatische Verlängerung"
           ],
           [
             "6-Monats-Pass",
             "Einmalzahlung",
-            "$49.99",
+            "$24.99",
             "Keine automatische Verlängerung"
           ],
           [
             "12-Monats-Pass",
             "Einmalzahlung",
-            "$89.99",
+            "$39.99",
             "Keine automatische Verlängerung"
           ]
         ]

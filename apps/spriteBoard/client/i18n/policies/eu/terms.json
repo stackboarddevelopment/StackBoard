@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Modalitate errepikakorrak: hileko harpidetza hilean $9.99 USD-koa edo urteko harpidetza hilean $7.99 USD-ren baliokidea, urtero $95.88 USD-ko kargu bakar batean fakturatua.",
-        "Ordainketa bakarreko aldi baterako txartelak: epe jakin baterako sarbidea berritze automatikorik gabe, hilabete 1erako ($9.99 USD), 6 hilabeterako ($49.99 USD) edo 12 hilabeterako ($89.99 USD).",
+        "Modalitate errepikakorrak: hileko harpidetza hilean $4.99 USD-koa edo urteko harpidetza hilean $2.99 USD-ren baliokidea, urtero $35.88 USD-ko kargu bakar batean fakturatua.",
+        "Ordainketa bakarreko aldi baterako txartelak: epe jakin baterako sarbidea berritze automatikorik gabe, hilabete 1erako ($4.99 USD), 6 hilabeterako ($24.99 USD) edo 12 hilabeterako ($39.99 USD).",
         "Plataforman barne hartutako prestazioak: denbora errealeko metrika aurreratuetarako sarbidea (kurtsorea gainetik pasatzean ikustaldiak, klikak eta birbideratzeak) PDF formatuko analisi-txostenen esportazioarekin; baimendutako metadatuen ondorengo edizioa (izenburua, helmuga-URLa, mezua edo atribuzioa ikusgai dauden argitalpenetan); koordenatuei lotutako testu-argitalpenetarako gaitasun handitua (gehienez 2,500 karaktere kontu estandarretako 500 karaktereen aldean); eta denbora errealeko espazio kolaboratiboetan birkarga bizkortuko multzo bakoitzeko gaitasun handitua (gehienez 15 pixel 15 segundoz behin, kontu estandarretako 5 pixel 45 segundoz behin-en aldean).",
         "Jarraitutasuna, ezeztapena eta doikuntzak: Pro onurak kidetzaren indarraldian soilik mantentzen dira aktibo. Harpidetza errepikakorrak edozein unetan ezezta daitezke Ezarpenak → Fakturazioa ataletik ordaindutako epearen amaierara arte sarbidea mantenduz, eta SpriteBoard-ek etorkizuneko tarifak edo prestazioak doitu ahal izango ditu arrazoizko aurretiazko abisua emanez."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Hilekoa",
             "Harpidetza errepikakorra",
-            "$9.99 / hilean",
+            "$4.99 / hilean",
             "Automatikoa hilero"
           ],
           [
             "Pro Urtekoa",
             "Harpidetza errepikakorra",
-            "$95.88 / urtean ($7.99/hilean)",
+            "$35.88 / urtean ($2.99/hilean)",
             "Automatikoa urtero"
           ],
           [
             "1 Hilabeteko Txartela",
             "Ordainketa bakarra",
-            "$9.99",
+            "$4.99",
             "Berritze automatikorik gabe"
           ],
           [
             "6 Hilabeteko Txartela",
             "Ordainketa bakarra",
-            "$49.99",
+            "$24.99",
             "Berritze automatikorik gabe"
           ],
           [
             "12 Hilabeteko Txartela",
             "Ordainketa bakarra",
-            "$89.99",
+            "$39.99",
             "Berritze automatikorik gabe"
           ]
         ]

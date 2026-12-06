@@ -9,9 +9,11 @@ import {
   getCanvasByUuidHandler,
   getCanvasChunkHandler,
   getCanvasGridHandler,
+  getCanvasPlacementDetailHandler,
   getCanvasPreviewHandler,
   getMyDesignPreviewHandler,
   getPlaceSessionHandler,
+  getRandomCanvasPlacementHandler,
   listCanvasesHandler,
   listMyDesignsHandler,
   recordCanvasPlacementEventHandler,
@@ -105,6 +107,8 @@ router.get('/canvases/:uuid/place-session', canvasReadRateLimiter, asyncHandler(
 router.get('/canvases/:uuid/chunks/:cx/:cy', canvasChunkRateLimiter, asyncHandler(getCanvasChunkHandler));
 router.get('/canvases/:uuid/grid', canvasReadRateLimiter, asyncHandler(getCanvasGridHandler));
 router.get('/canvases/:uuid/preview', canvasReadRateLimiter, asyncHandler(getCanvasPreviewHandler));
+router.get('/canvases/:uuid/random-placement', canvasChunkRateLimiter, asyncHandler(getRandomCanvasPlacementHandler));
+router.get('/canvases/:uuid/placements/:identifier', canvasChunkRateLimiter, asyncHandler(getCanvasPlacementDetailHandler));
 router.post(
   '/canvases/:uuid/placements/create-intent',
   canvasPaymentRateLimiter,

@@ -760,7 +760,9 @@ app.get('*', async (req: Request, res: Response) => {
               `window.__INITIAL_CANVAS_META__ = ${serializeForInlineScript({
                 canvas: canvasMeta,
                 lang,
+                onDemandPlacements: metaResult.onDemandPlacements,
                 placements,
+                placementsCount: metaResult.placementsCount,
                 uuid: canvasMeta.uuid,
               })};`
             );

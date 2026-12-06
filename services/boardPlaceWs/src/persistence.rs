@@ -295,6 +295,7 @@ async fn invalidate_reconciled_summaries(
         if changed_by_canvas.get(cid).copied().unwrap_or(false) {
             keys_to_del.push(format!("canvas:meta:v1:{uuid}"));
             keys_to_del.push(format!("canvas:metapl:v1:{uuid}"));
+            keys_to_del.push(format!("canvas:metapl:v2:{uuid}"));
             uuids.push(uuid.clone());
         }
     }
@@ -464,6 +465,7 @@ async fn flush_to_mysql_and_redis(
             if *summary_changed {
                 keys_to_del.push(format!("canvas:meta:v1:{uuid}"));
                 keys_to_del.push(format!("canvas:metapl:v1:{uuid}"));
+                keys_to_del.push(format!("canvas:metapl:v2:{uuid}"));
                 if !invalidated_list {
                     keys_to_del.push("canvas:list:public:v1".to_string());
                     invalidated_list = true;

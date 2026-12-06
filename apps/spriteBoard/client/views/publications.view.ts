@@ -507,14 +507,17 @@ async function createPublicationsView(navigate?: (path: string) => void): Promis
             placeholder="${escapeHtml(i18n.t('canvas.secret_message_placeholder'))}"
           >${escapeHtml(currentMessage)}</textarea>
         </label>
-        <label class="component-drawer__checkbox-row">
+        <label class="component-checkbox-row">
           <input
             type="checkbox"
             class="component-checkbox"
             data-ref="input-edit-publication-anonymous"
             ${selectedItem.is_anonymous ? 'checked' : ''}
           />
-          <span>${escapeHtml(i18n.t('canvas.secret_publish_anonymous'))}</span>
+          <div class="component-checkbox-row__content">
+            <span class="component-checkbox-row__title">${escapeHtml(i18n.t('canvas.secret_publish_anonymous'))}</span>
+            <span class="component-checkbox-row__desc">${escapeHtml(i18n.t('canvas.secret_publish_anonymous_desc'))}</span>
+          </div>
         </label>
         <label class="component-form__field${selectedItem.is_anonymous ? ' is-hidden' : ''}" data-ref="edit-publication-author-field">
           <span class="component-form__label">${escapeHtml(i18n.t('canvas.secret_author_label'))}</span>

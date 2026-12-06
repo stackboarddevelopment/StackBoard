@@ -38,7 +38,7 @@ async function createPricingView(navigate: (path: string) => void): Promise<HTML
       <div class="component-card-section component-card-section--price" data-ref="card-price-pro">
         <div class="component-card-price-label" data-ref="plan-price-label">${i18n.t('pricing.price_from')}</div>
         <div class="component-card-price-container" data-ref="plan-price-container">
-          <span class="component-card-price">$<span data-ref="plan-price-val">9.99</span></span>
+          <span class="component-card-price">$<span data-ref="plan-price-val">4.99</span></span>
           <span class="component-card-period" data-ref="plan-period-val">${i18n.t('pricing.price_month')}</span>
         </div>
       </div>
@@ -112,10 +112,10 @@ async function createPricingView(navigate: (path: string) => void): Promise<HTML
     const cycle = (tab.getAttribute('data-cycle') as 'monthly' | 'yearly') || (index === 1 ? 'yearly' : 'monthly');
     currentCycle = cycle;
     if (cycle === 'yearly') {
-      if (priceVal) priceVal.textContent = '7.99';
+      if (priceVal) priceVal.textContent = '2.99';
       if (periodVal) periodVal.textContent = i18n.t('pricing.price_yearly_note');
     } else {
-      if (priceVal) priceVal.textContent = '9.99';
+      if (priceVal) priceVal.textContent = '4.99';
       if (periodVal) periodVal.textContent = i18n.t('pricing.price_month');
     }
   });

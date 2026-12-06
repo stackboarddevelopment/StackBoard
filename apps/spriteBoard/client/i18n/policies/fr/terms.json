@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Formules récurrentes : abonnement mensuel de $9.99 USD par mois ou abonnement annuel équivalant à $7.99 USD par mois, facturé annuellement en un seul prélèvement de $95.88 USD.",
-        "Pass temporaires à paiement unique : accès pour une durée déterminée sans renouvellement automatique pendant 1 mois ($9.99 USD), 6 mois ($49.99 USD) ou 12 mois ($89.99 USD).",
+        "Formules récurrentes : abonnement mensuel de $4.99 USD par mois ou abonnement annuel équivalant à $2.99 USD par mois, facturé annuellement en un seul prélèvement de $35.88 USD.",
+        "Pass temporaires à paiement unique : accès pour une durée déterminée sans renouvellement automatique pendant 1 mois ($4.99 USD), 6 mois ($24.99 USD) ou 12 mois ($39.99 USD).",
         "Avantages inclus sur la Plateforme : accès aux métriques avancées en temps réel (vues au survol, clics et redirections) avec exportation de rapports analytiques au format PDF ; modification ultérieure des métadonnées autorisées (titre, URL de destination, message ou attribution sur les publications visibles) ; capacité étendue pour les publications textuelles liées à des coordonnées (jusqu'à 2 500 caractères contre 500 caractères sur les comptes standard) ; et capacité élargie par lot avec recharge accélérée dans les espaces collaboratifs en temps réel (jusqu'à 15 pixels toutes les 15 secondes contre 5 pixels toutes les 45 secondes sur les comptes standard).",
         "Continuité, résiliation et ajustements : les avantages Pro demeurent actifs exclusivement pendant la durée de validité de l'adhésion. Les abonnements récurrents peuvent être résiliés à tout moment depuis Paramètres → Facturation tout en conservant l'accès jusqu'au terme de la période acquittée, et SpriteBoard pourra ajuster les tarifs ou fonctionnalités futurs moyennant un préavis raisonnable."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Mensuel",
             "Abonnement récurrent",
-            "$9.99 / mois",
+            "$4.99 / mois",
             "Automatique chaque mois"
           ],
           [
             "Pro Annuel",
             "Abonnement récurrent",
-            "$95.88 / an ($7.99/mois)",
+            "$35.88 / an ($2.99/mois)",
             "Automatique chaque année"
           ],
           [
             "Pass 1 Mois",
             "Paiement unique",
-            "$9.99",
+            "$4.99",
             "Sans renouvellement automatique"
           ],
           [
             "Pass 6 Mois",
             "Paiement unique",
-            "$49.99",
+            "$24.99",
             "Sans renouvellement automatique"
           ],
           [
             "Pass 12 Mois",
             "Paiement unique",
-            "$89.99",
+            "$39.99",
             "Sans renouvellement automatique"
           ]
         ]

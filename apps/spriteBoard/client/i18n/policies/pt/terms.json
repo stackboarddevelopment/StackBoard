@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Modalidades recorrentes: assinatura mensal de $9.99 USD por mês ou assinatura anual equivalente a $7.99 USD por mês, faturada anualmente em cobrança única de $95.88 USD.",
-        "Passes temporários de pagamento único: acesso por prazo determinado sem renovação automática por 1 mês ($9.99 USD), 6 meses ($49.99 USD) ou 12 meses ($89.99 USD).",
+        "Modalidades recorrentes: assinatura mensal de $4.99 USD por mês ou assinatura anual equivalente a $2.99 USD por mês, faturada anualmente em cobrança única de $35.88 USD.",
+        "Passes temporários de pagamento único: acesso por prazo determinado sem renovação automática por 1 mês ($4.99 USD), 6 meses ($24.99 USD) ou 12 meses ($39.99 USD).",
         "Recursos incluídos na Plataforma: acesso a métricas avançadas em tempo real (visualizações ao passar o cursor, cliques e redirecionamentos) com exportação de relatórios analíticos em formato PDF; edição posterior de metadados permitidos (título, URL de destino, mensagem ou atribuição em publicações visíveis); capacidade ampliada para publicações textuais vinculadas a coordenadas (até 2.500 caracteres frente a 500 caracteres em contas padrão); e capacidade ampliada por lote com recarga acelerada em espaços colaborativos em tempo real (até 15 pixels a cada 15 segundos frente a 5 pixels a cada 45 segundos em contas padrão).",
         "Continuidade, cancelamento e ajustes: os benefícios Pro permanecem ativos exclusivamente durante a vigência da assinatura. As assinaturas recorrentes podem ser canceladas a qualquer momento em Configurações → Faturamento, conservando o acesso até o término do período quitado, e a SpriteBoard poderá ajustar tarifas ou recursos futuros mediante aviso prévio razoável."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Mensal",
             "Assinatura recorrente",
-            "$9.99 / mês",
+            "$4.99 / mês",
             "Automática todo mês"
           ],
           [
             "Pro Anual",
             "Assinatura recorrente",
-            "$95.88 / ano ($7.99/mês)",
+            "$35.88 / ano ($2.99/mês)",
             "Automática todo ano"
           ],
           [
             "Passe 1 Mês",
             "Pagamento único",
-            "$9.99",
+            "$4.99",
             "Sem renovação automática"
           ],
           [
             "Passe 6 Meses",
             "Pagamento único",
-            "$49.99",
+            "$24.99",
             "Sem renovação automática"
           ],
           [
             "Passe 12 Meses",
             "Pagamento único",
-            "$89.99",
+            "$39.99",
             "Sem renovação automática"
           ]
         ]

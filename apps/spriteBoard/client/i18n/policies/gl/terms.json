@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Modalidades recorrentes: subscrición mensual de $9.99 USD ao mes ou subscrición anual equivalente a $7.99 USD ao mes, facturada anualmente nun único cargo de $95.88 USD.",
-        "Pases temporais de pagamento único: acceso por prazo determinado sen renovación automática por 1 mes ($9.99 USD), 6 meses ($49.99 USD) ou 12 meses ($89.99 USD).",
+        "Modalidades recorrentes: subscrición mensual de $4.99 USD ao mes ou subscrición anual equivalente a $2.99 USD ao mes, facturada anualmente nun único cargo de $35.88 USD.",
+        "Pases temporais de pagamento único: acceso por prazo determinado sen renovación automática por 1 mes ($4.99 USD), 6 meses ($24.99 USD) ou 12 meses ($39.99 USD).",
         "Prestacións incluídas na Plataforma: acceso a métricas avanzadas en tempo real (visualizacións ao pasar o cursor, clics e redireccións) con exportación de informes analíticos en formato PDF; edición posterior de metadatos permitidos (título, URL de destino, mensaxe ou atribución en publicacións visibles); capacidade ampliada para publicacións textuais vinculadas a coordenadas (ata 2,500 caracteres fronte a 500 caracteres en contas estándar); e capacidade ampliada por lote con recarga acelerada en espazos colaborativos en tempo real (ata 15 píxeles cada 15 segundos fronte a 5 píxeles cada 45 segundos en contas estándar).",
         "Continuidade, cancelación e axustes: os beneficios Pro permanecen activos exclusivamente durante a vixencia da subscrición. As subscricións recorrentes poden cancelarse en calquera momento desde Configuración → Facturación conservando o acceso ata o termo do período aboado, e SpriteBoard poderá axustar tarifas ou prestacións futuras logo de aviso razoable."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Mensual",
             "Subscrición recorrente",
-            "$9.99 / mes",
+            "$4.99 / mes",
             "Automática cada mes"
           ],
           [
             "Pro Anual",
             "Subscrición recorrente",
-            "$95.88 / ano ($7.99/mes)",
+            "$35.88 / ano ($2.99/mes)",
             "Automática cada ano"
           ],
           [
             "Pase 1 Mes",
             "Pagamento único",
-            "$9.99",
+            "$4.99",
             "Sen renovación automática"
           ],
           [
             "Pase 6 Meses",
             "Pagamento único",
-            "$49.99",
+            "$24.99",
             "Sen renovación automática"
           ],
           [
             "Pase 12 Meses",
             "Pagamento único",
-            "$89.99",
+            "$39.99",
             "Sen renovación automática"
           ]
         ]

@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Yinelenen planlar: aylık $9.99 USD tutarında aylık abonelik veya yıllık tek seferlik $95.88 USD tahsilatla faturalandırılan, aylık $7.99 USD'ye eşdeğer yıllık abonelik.",
-        "Tek seferlik geçici geçiş kartları: 1 ay ($9.99 USD), 6 ay ($49.99 USD) veya 12 ay ($89.99 USD) için otomatik yenilemesiz sabit süreli erişim.",
+        "Yinelenen planlar: aylık $4.99 USD tutarında aylık abonelik veya yıllık tek seferlik $35.88 USD tahsilatla faturalandırılan, aylık $2.99 USD'ye eşdeğer yıllık abonelik.",
+        "Tek seferlik geçici geçiş kartları: 1 ay ($4.99 USD), 6 ay ($24.99 USD) veya 12 ay ($39.99 USD) için otomatik yenilemesiz sabit süreli erişim.",
         "Dahil edilen Platform özellikleri: PDF formatında analitik rapor dışa aktarımlarıyla birlikte gelişmiş gerçek zamanlı metriklere (üzerine gelme gösterimleri, tıklamalar ve yönlendirmeler) erişim; görünür yayınlarda izin verilen meta verilerin yayın sonrası düzenlenmesi (başlık, hedef URL, mesaj veya atıf); koordinata bağlı metinsel yayınlar için genişletilmiş kapasite (standart hesaplardaki 500 karaktere karşılık en fazla 2.500 karakter); ve canlı iş birliği alanlarında hızlandırılmış yenilenme ile genişletilmiş parti kapasitesi (standart hesaplardaki her 45 saniyede 5 piksele karşılık her 15 saniyede en fazla 15 piksel).",
         "Süreklilik, iptal ve düzenlemeler: Pro avantajları münhasıran üyeliğin geçerlilik süresi boyunca aktif kalır. Yinelenen abonelikler ödenmiş dönemin sonuna kadar erişim korunarak Ayarlar → Faturalandırma üzerinden istenildiği zaman iptal edilebilir ve SpriteBoard makul bir ön bildirimle gelecekteki fiyatlandırmaları veya özellikleri düzenleyebilir."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Aylık",
             "Yinelenen abonelik",
-            "$9.99 / ay",
+            "$4.99 / ay",
             "Her ay otomatik"
           ],
           [
             "Pro Yıllık",
             "Yinelenen abonelik",
-            "$95.88 / yıl ($7.99/ay)",
+            "$35.88 / yıl ($2.99/ay)",
             "Her yıl otomatik"
           ],
           [
             "1 Aylık Geçiş Kartı",
             "Tek seferlik ödeme",
-            "$9.99",
+            "$4.99",
             "Otomatik yenileme yok"
           ],
           [
             "6 Aylık Geçiş Kartı",
             "Tek seferlik ödeme",
-            "$49.99",
+            "$24.99",
             "Otomatik yenileme yok"
           ],
           [
             "12 Aylık Geçiş Kartı",
             "Tek seferlik ödeme",
-            "$89.99",
+            "$39.99",
             "Otomatik yenileme yok"
           ]
         ]

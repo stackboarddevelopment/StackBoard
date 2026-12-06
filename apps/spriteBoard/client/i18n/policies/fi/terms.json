@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Toistuvat suunnitelmat: kuukausitilaus hintaan $9.99 USD kuukaudessa tai vuositilaus, joka vastaa $7.99 USD kuukaudessa ja laskutetaan vuosittain yhdellä $95.88 USD veloituksella.",
-        "Kertamaksulliset määräaikaiset passit: määräaikainen pääsy ilman automaattista uusimista 1 kuukaudeksi ($9.99 USD), 6 kuukaudeksi ($49.99 USD) tai 12 kuukaudeksi ($89.99 USD).",
+        "Toistuvat suunnitelmat: kuukausitilaus hintaan $4.99 USD kuukaudessa tai vuositilaus, joka vastaa $2.99 USD kuukaudessa ja laskutetaan vuosittain yhdellä $35.88 USD veloituksella.",
+        "Kertamaksulliset määräaikaiset passit: määräaikainen pääsy ilman automaattista uusimista 1 kuukaudeksi ($4.99 USD), 6 kuukaudeksi ($24.99 USD) tai 12 kuukaudeksi ($39.99 USD).",
         "Alustan sisältämät ominaisuudet: pääsy edistyneisiin reaaliaikaisiin analytiikkamittareihin (hiiren kohdistusnäyttökerrat, napsautukset ja uudelleenohjaukset) sekä analyyttisten raporttien vientiin PDF-muodossa; sallittujen metatietojen jälkikäteinen muokkaus (otsikko, kohde-URL, viesti tai tekijätieto näkyvissä julkaisuissa); laajennettu kapasiteetti koordinaatteihin sidotuille tekstijulkaisuille (enintään 2 500 merkkiä verrattuna vakiotilien 500 merkkiin); sekä laajennettu eräkapasiteetti nopeutetulla latauksella reaaliaikaisissa yhteistyötiloissa (enintään 15 pikseliä 15 sekunnin välein verrattuna vakiotilien 5 pikseliin 45 sekunnin välein).",
         "Jatkuvuus, peruuttaminen ja mukautukset: Pro-edut pysyvät voimassa yksinomaan jäsenyyden voimassaoloajan. Toistuvat tilaukset voidaan peruuttaa milloin tahansa polusta Asetukset → Laskutus säilyttäen pääsyn maksetun kauden loppuun saakka, ja SpriteBoard voi mukauttaa tulevia hintoja tai ominaisuuksia kohtuullisella ennakkoilmoituksella."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Kuukausittainen",
             "Toistuva tilaus",
-            "$9.99 / kuukausi",
+            "$4.99 / kuukausi",
             "Automaattinen kuukausittain"
           ],
           [
             "Pro Vuosittainen",
             "Toistuva tilaus",
-            "$95.88 / vuosi ($7.99/kk)",
+            "$35.88 / vuosi ($2.99/kk)",
             "Automaattinen vuosittain"
           ],
           [
             "1 kuukauden passi",
             "Kertamaksu",
-            "$9.99",
+            "$4.99",
             "Ei automaattista uusimista"
           ],
           [
             "6 kuukauden passi",
             "Kertamaksu",
-            "$49.99",
+            "$24.99",
             "Ei automaattista uusimista"
           ],
           [
             "12 kuukauden passi",
             "Kertamaksu",
-            "$89.99",
+            "$39.99",
             "Ei automaattista uusimista"
           ]
         ]

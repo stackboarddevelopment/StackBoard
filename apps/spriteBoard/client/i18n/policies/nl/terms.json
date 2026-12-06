@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Terugkerende abonnementen: maandelijks abonnement van $9.99 USD per maand of jaarlijks abonnement overeenkomend met $7.99 USD per maand, jaarlijks gefactureerd in één enkele afschrijving van $95.88 USD.",
-        "Eenmalige tijdelijke passen: toegang voor bepaalde duur zonder automatische verlenging voor 1 maand ($9.99 USD), 6 maanden ($49.99 USD) of 12 maanden ($89.99 USD).",
+        "Terugkerende abonnementen: maandelijks abonnement van $4.99 USD per maand of jaarlijks abonnement overeenkomend met $2.99 USD per maand, jaarlijks gefactureerd in één enkele afschrijving van $35.88 USD.",
+        "Eenmalige tijdelijke passen: toegang voor bepaalde duur zonder automatische verlenging voor 1 maand ($4.99 USD), 6 maanden ($24.99 USD) of 12 maanden ($39.99 USD).",
         "Inbegrepen Platformfunctionaliteiten: toegang tot geavanceerde realtime statistieken (hover-weergaven, klikken en doorverwijzingen) met export van analytische rapporten in PDF-formaat; bewerking achteraf van toegestane metadata (titel, bestemmings-URL, bericht of naamsvermelding op zichtbare publicaties); uitgebreide capaciteit voor aan coördinaten gekoppelde tekstuele publicaties (tot 2.500 tekens tegenover 500 tekens bij standaardaccounts); en uitgebreide batchcapaciteit met versnelde oplading in collaboratieve ruimten in realtime (tot 15 pixels elke 15 seconden tegenover 5 pixels elke 45 seconden bij standaardaccounts).",
         "Continuïteit, opzegging en aanpassingen: Pro-voordelen blijven uitsluitend actief gedurende de geldigheidsduur van het lidmaatschap. Terugkerende abonnementen kunnen te allen tijde worden opgezegd via Instellingen → Facturering met behoud van toegang tot het einde van de betaalde periode, en SpriteBoard kan toekomstige tarieven of functionaliteiten na redelijke voorafgaande kennisgeving aanpassen."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Maandelijks",
             "Terugkerend abonnement",
-            "$9.99 / maand",
+            "$4.99 / maand",
             "Automatisch elke maand"
           ],
           [
             "Pro Jaarlijks",
             "Terugkerend abonnement",
-            "$95.88 / jaar ($7.99/maand)",
+            "$35.88 / jaar ($2.99/maand)",
             "Automatisch elk jaar"
           ],
           [
             "Pas 1 Maand",
             "Eenmalige betaling",
-            "$9.99",
+            "$4.99",
             "Geen automatische verlenging"
           ],
           [
             "Pas 6 Maanden",
             "Eenmalige betaling",
-            "$49.99",
+            "$24.99",
             "Geen automatische verlenging"
           ],
           [
             "Pas 12 Maanden",
             "Eenmalige betaling",
-            "$89.99",
+            "$39.99",
             "Geen automatische verlenging"
           ]
         ]

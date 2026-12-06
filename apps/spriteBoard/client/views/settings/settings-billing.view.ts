@@ -118,7 +118,7 @@ async function createSettingsBillingView(navigate: (path: string, addToHistory?:
                 <p class="component-item__desc" data-ref="current-plan-desc">
                   ${
                     isPro
-                      ? `${renewalTypeLabel} · $${Number(billingInfo.amount || 9.99).toFixed(2)} USD${
+                      ? `${renewalTypeLabel} · $${Number(billingInfo.amount || 4.99).toFixed(2)} USD${
                           dateFormatted ? ` · ${i18n.t('settings.billing.active')} (${dateFormatted})` : ''
                         }. ${
                           billingInfo.cancel_at_period_end

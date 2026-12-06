@@ -284,11 +284,9 @@
   transform: scale(0.96) translateY(4px);
 }
 
-.component-menu-backdrop.is-open .component-menu--dropdown,
-.component-dropdown.is-open .component-menu--dropdown,
-.component-menu--dropdown.is-open,
-.component-menu-backdrop.is-open .component-menu--dropdown,
-.component-dropdown.is-open .component-menu--dropdown,
+.component-menu-backdrop.is-open > .component-menu--dropdown,
+.component-dropdown.is-open > .component-menu--dropdown,
+.component-dropdown.is-open > .component-menu-backdrop > .component-menu--dropdown,
 .component-menu--dropdown.is-open {
   display: flex;
   opacity: 1;
@@ -466,12 +464,10 @@
     max-height: 220px;
   }
 
-  .component-dropdown .component-menu--dropdown.is-open,
-  .component-dropdown.is-open .component-menu--dropdown,
-  .component-menu-backdrop.is-open .component-menu--dropdown,
-  .component-dropdown .component-menu--dropdown.is-open,
-  .component-dropdown.is-open .component-menu--dropdown,
-  .component-menu-backdrop.is-open .component-menu--dropdown {
+  .component-dropdown > .component-menu--dropdown.is-open,
+  .component-dropdown.is-open > .component-menu--dropdown,
+  .component-dropdown.is-open > .component-menu-backdrop > .component-menu--dropdown,
+  .component-menu-backdrop.is-open > .component-menu--dropdown {
     display: flex;
     opacity: 1;
     visibility: visible;
@@ -518,12 +514,8 @@
 
   .component-menu-backdrop,
   .component-menu-backdrop--drawer,
-  .component-dropdown .component-menu-backdrop,
-  .component-rail__user-box .component-menu-backdrop,
-  .component-menu-backdrop,
-  .component-menu-backdrop--drawer,
-  .component-dropdown .component-menu-backdrop,
-  .component-rail__user-box .component-menu-backdrop {
+  .component-dropdown > .component-menu-backdrop,
+  .component-rail__user-box > .component-menu-backdrop {
     display: flex !important;
     position: fixed !important;
     top: 0 !important;
@@ -549,28 +541,26 @@
   .component-menu-backdrop.is-open,
   .component-menu-backdrop--drawer.is-open,
   .component-menu-backdrop--drawer:has(> .component-drawer.is-open),
-  .component-dropdown .component-menu-backdrop.is-open,
-  .component-dropdown.is-open .component-menu-backdrop,
-  .component-rail__user-box .component-menu-backdrop.is-open,
-  .component-menu-backdrop.is-open,
-  .component-menu-backdrop--drawer.is-open,
-  .component-dropdown .component-menu-backdrop.is-open,
-  .component-dropdown.is-open .component-menu-backdrop,
-  .component-rail__user-box .component-menu-backdrop.is-open {
+  .component-dropdown > .component-menu-backdrop.is-open,
+  .component-dropdown.is-open > .component-menu-backdrop,
+  .component-rail__user-box > .component-menu-backdrop.is-open {
     background-color: var(--overlay-dark, rgba(0, 0, 0, 0.45)) !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
   }
 
-  .component-menu-backdrop .component-menu--dropdown,
-  .component-menu-backdrop .component-menu--drawer,
-  .component-dropdown .component-menu--dropdown,
+  .component-menu-backdrop--portaled {
+    z-index: 2250 !important;
+  }
+
+  .component-menu-backdrop > .component-menu--dropdown,
+  .component-menu-backdrop > .component-menu--drawer,
+  .component-menu-backdrop--drawer > .component-drawer,
+  .component-dropdown > .component-menu--dropdown,
+  .component-dropdown > .component-menu-backdrop > .component-menu--dropdown,
   .component-menu--floating,
   .component-menu--drawer,
-  .component-menu-backdrop .component-menu--dropdown,
-  .component-menu-backdrop--drawer .component-drawer,
-  .component-dropdown .component-menu--dropdown,
   .component-rail__floating-panel,
   .component-drawer {
     z-index: 2060 !important;
@@ -602,18 +592,20 @@
     overscroll-behavior: contain !important;
   }
 
-  .component-menu-backdrop.is-open .component-menu--dropdown,
-  .component-menu-backdrop.is-open .component-menu--floating,
-  .component-menu-backdrop.is-open .component-menu--drawer,
-  .component-dropdown.is-open .component-menu--dropdown,
+  .component-menu-backdrop--portaled > .component-menu--dropdown {
+    z-index: 2260 !important;
+  }
+
+  .component-menu-backdrop.is-open > .component-menu--dropdown,
+  .component-menu-backdrop.is-open > .component-menu--floating,
+  .component-menu-backdrop.is-open > .component-menu--drawer,
+  .component-menu-backdrop.is-open > .component-rail__floating-panel,
+  .component-menu-backdrop--drawer.is-open > .component-drawer,
+  .component-dropdown.is-open > .component-menu--dropdown,
+  .component-dropdown.is-open > .component-menu-backdrop > .component-menu--dropdown,
   .component-menu--dropdown.is-open,
   .component-menu--floating.is-open,
   .component-menu--drawer.is-open,
-  .component-menu-backdrop.is-open .component-menu--dropdown,
-  .component-menu-backdrop.is-open .component-rail__floating-panel,
-  .component-menu-backdrop--drawer.is-open .component-drawer,
-  .component-dropdown.is-open .component-menu--dropdown,
-  .component-menu--dropdown.is-open,
   .component-rail__floating-panel.is-open,
   .component-drawer.is-open {
     transform: translateY(0);

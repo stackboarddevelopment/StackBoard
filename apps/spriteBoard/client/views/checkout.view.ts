@@ -145,7 +145,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
               <div class="component-list component-list--summary" data-ref="summary-plan-details">
                 <div class="component-summary-row" data-ref="summary-row-plan">
                   <span class="component-summary-row__title" data-ref="summary-plan-name">${i18n.t('checkout.plan_pro')}</span>
-                  <span class="component-summary-row__price" data-ref="summary-plan-price">USD $9.99</span>
+                  <span class="component-summary-row__price" data-ref="summary-plan-price">USD $4.99</span>
                 </div>
                 <div class="component-summary-row__meta" data-ref="summary-plan-cycle">${i18n.t('pricing.billing_monthly')}</div>
                 <div class="component-summary-row__meta" data-ref="summary-plan-end-date"></div>
@@ -155,7 +155,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
             <div class="component-card component-card--summary ${isAlreadyPro ? 'is-hidden' : ''}" data-ref="summary-price-card">
               <div class="component-price-row" data-ref="summary-price-row">
                 <span class="component-price-row__label">${i18n.t('checkout.total_due')}</span>
-                <span class="component-price-row__val" data-ref="summary-price-val">USD $9.99</span>
+                <span class="component-price-row__val" data-ref="summary-price-val">USD $4.99</span>
               </div>
               
               <button type="button" class="component-button component-button--h55 component-button--black component-button--w-full" data-ref="btn-checkout-next">
@@ -163,7 +163,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
               </button>
               
               <button type="button" class="component-button component-button--h55 component-button--black component-button--w-full is-hidden" data-ref="btn-submit-payment" disabled>
-                <span data-ref="btn-submit-text">USD $9.99</span>
+                <span data-ref="btn-submit-text">USD $4.99</span>
               </button>
 
               <div class="component-banner component-banner--danger is-hidden component-block--w-full" data-ref="checkout-error-banner"></div>
@@ -210,11 +210,11 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
 
   const getSelectedPrice = (): number => {
     if (currentMode === 'recurring') {
-      return recurringPeriod === 'yearly' ? 95.88 : 9.99;
+      return recurringPeriod === 'yearly' ? 35.88 : 4.99;
     }
-    if (oneTimePeriod === '6_months') return 49.99;
-    if (oneTimePeriod === '12_months') return 89.99;
-    return 9.99;
+    if (oneTimePeriod === '6_months') return 24.99;
+    if (oneTimePeriod === '12_months') return 39.99;
+    return 4.99;
   };
 
   const getSelectedPeriod = (): '1_month' | '6_months' | '12_months' | 'monthly' | 'yearly' => {
@@ -260,7 +260,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
             <p class="component-card__desc">${i18n.t('pricing.billing_monthly')}</p>
           </div>
         </div>
-        <div class="component-card__price">USD $9.99 ${i18n.t('pricing.price_month')}</div>
+        <div class="component-card__price">USD $4.99 ${i18n.t('pricing.price_month')}</div>
       `;
       cardMonthly.addEventListener('click', () => {
         if (recurringPeriod === 'monthly') return;
@@ -284,7 +284,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
             <p class="component-card__desc">${i18n.t('pricing.billing_yearly')}</p>
           </div>
         </div>
-        <div class="component-card__price">USD $95.88</div>
+        <div class="component-card__price">USD $35.88</div>
       `;
       cardYearly.addEventListener('click', () => {
         if (recurringPeriod === 'yearly') return;
@@ -310,7 +310,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
             <p class="component-card__desc">${i18n.t('checkout.mode_one_time_benefit')}</p>
           </div>
         </div>
-        <div class="component-card__price">USD $9.99</div>
+        <div class="component-card__price">USD $4.99</div>
       `;
       card1M.addEventListener('click', () => {
         if (oneTimePeriod === '1_month') return;
@@ -333,7 +333,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
             <p class="component-card__desc">${i18n.t('checkout.mode_one_time_benefit')}</p>
           </div>
         </div>
-        <div class="component-card__price">USD $49.99</div>
+        <div class="component-card__price">USD $24.99</div>
       `;
       card6M.addEventListener('click', () => {
         if (oneTimePeriod === '6_months') return;
@@ -356,7 +356,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
             <p class="component-card__desc">${i18n.t('checkout.mode_one_time_benefit')}</p>
           </div>
         </div>
-        <div class="component-card__price">USD $89.99</div>
+        <div class="component-card__price">USD $39.99</div>
       `;
       card12M.addEventListener('click', () => {
         if (oneTimePeriod === '12_months') return;

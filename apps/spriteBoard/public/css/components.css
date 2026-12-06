@@ -3810,6 +3810,9 @@ a.component-badge--sm:hover {
   padding: 0;
   margin: 0;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
   touch-action: none;
 }
 
@@ -3818,6 +3821,10 @@ a.component-badge--sm:hover {
   width: 100%;
   height: 100%;
   cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
   touch-action: none;
 }
 
@@ -3841,6 +3848,8 @@ a.component-badge--sm:hover {
 
 .component-viewport-overlay--top-left {
   left: 12px;
+  max-width: calc(100% - 24px);
+  min-width: 0;
 }
 
 .component-viewport-overlay--top-right {
@@ -3850,6 +3859,25 @@ a.component-badge--sm:hover {
 .component-viewport-overlay--top-center {
   left: 50%;
   transform: translateX(-50%);
+}
+
+.component-viewport-overlay--top-left .component-badge--truncate {
+  display: block;
+  max-width: min(360px, calc(100vw - 260px));
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.component-viewport-overlay--top-left .component-badge--dark-translucent:not(.component-badge--truncate) {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .component-viewport-overlay--top-left .component-badge--truncate {
+    max-width: min(44vw, calc(100vw - 185px));
+  }
 }
 
 .component-badge--dark-translucent {
@@ -3876,6 +3904,25 @@ a.component-badge--sm:hover {
 .component-badge--mono {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
   font-variant-numeric: tabular-nums;
+}
+
+.component-badge--clickable {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+  transition: background-color var(--sl-transition-fast, 0.15s ease), transform var(--sl-transition-fast, 0.15s ease);
+}
+
+.component-badge--clickable:hover {
+  background-color: rgba(17, 24, 39, 0.96);
+}
+
+[data-theme="dark"] .component-badge--clickable:hover {
+  background-color: rgba(39, 39, 42, 0.96);
+}
+
+.component-badge--clickable:active {
+  transform: scale(0.97);
 }
 
 .component-badge-btn {
@@ -4345,6 +4392,91 @@ a.component-badge--sm:hover {
 
 [data-theme="dark"] .component-drawer__checkbox-row {
   color: var(--text-primary, #f4f4f5);
+}
+
+.component-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background-color: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #111827);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color var(--sl-transition-fast, 0.15s ease), background-color var(--sl-transition-fast, 0.15s ease);
+}
+
+.component-checkbox-row:hover {
+  border-color: var(--border-color-hover, #cbd5e1);
+  background-color: var(--bg-hover, #f9fafb);
+}
+
+.component-checkbox-row:has(.component-checkbox:focus-visible) {
+  border-color: var(--border-color-focus, #111827);
+}
+
+.component-checkbox-row .component-checkbox {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.component-checkbox-row__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.component-checkbox-row__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #111827);
+  line-height: 1.35;
+}
+
+.component-checkbox-row__desc {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary, #6b7280);
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .component-checkbox-row {
+  border-color: var(--border-color, #27272a);
+  background-color: var(--bg-surface, #18181b);
+  color: var(--text-primary, #f4f4f5);
+}
+
+[data-theme="dark"] .component-checkbox-row:hover {
+  border-color: var(--border-color-hover, #3f3f46);
+  background-color: var(--bg-hover, rgba(255, 255, 255, 0.04));
+}
+
+[data-theme="dark"] .component-checkbox-row:has(.component-checkbox:focus-visible) {
+  border-color: var(--border-color-focus, #f4f4f5);
+}
+
+[data-theme="dark"] .component-checkbox-row__title {
+  color: var(--text-primary, #f4f4f5);
+}
+
+[data-theme="dark"] .component-checkbox-row__desc {
+  color: var(--text-secondary, #a1a1aa);
+}
+
+.component-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #111827;
+}
+
+[data-theme="dark"] .component-checkbox {
+  accent-color: #ffffff;
 }
 
 .component-secret-message-box {

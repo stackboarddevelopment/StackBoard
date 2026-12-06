@@ -29,27 +29,23 @@ interface PlanConfig {
 const PRO_PLAN: PlanConfig = {
   badge: 'Most Popular',
   buttonText: 'Get SpriteBoard Pro',
-  description: 'The most balanced plan for professionals, researchers, and independent creators.',
+  description: 'Unlock real-time publication analytics, post-publish editing, expanded secret messages, and higher open canvas quotas.',
   features: [
     {
-      description: 'Massive processing without delays.',
-      title: 'Batch Processing',
+      description: 'Track live hover impressions, clicks, and redirects per publication with PDF report exports.',
+      title: 'Real-Time Analytics',
     },
     {
-      description: 'High capacity files up to 1,000 MB.',
-      title: 'Large File Support',
+      description: 'Update allowed titles, descriptions, links, and metadata on published placements.',
+      title: 'Post-Publish Editing',
     },
     {
-      description: '100 GB of secure encrypted cloud storage.',
-      title: '100 GB Secure Storage',
+      description: 'Expand coordinate-linked secret messages from 500 to 2,500 characters.',
+      title: 'Extended Secret Messages',
     },
     {
-      description: 'Advanced AI and OCR automation tools.',
-      title: 'AI Tools',
-    },
-    {
-      description: '50 customized productivity workflows.',
-      title: 'Custom Workflows',
+      description: 'Place up to 15 pixels per batch with a 15-second recharge on open canvases.',
+      title: 'Open Canvas Boost',
     },
   ],
   id: 'pro',
@@ -57,22 +53,22 @@ const PRO_PLAN: PlanConfig = {
   name: 'SpriteBoard Pro',
   prices: {
     oneTime: {
-      '1_month': 9.99,
-      '6_months': 49.99,
-      '12_months': 89.99,
+      '1_month': 4.99,
+      '6_months': 24.99,
+      '12_months': 39.99,
     },
     recurring: {
-      monthly: 9.99,
-      yearly: 7.99,
+      monthly: 4.99,
+      yearly: 2.99,
     },
   },
-  storageLabel: '100 GB cloud storage',
-  tagline: 'Maximum speed, advanced tools, and expanded limits for your daily productivity.',
+  storageLabel: 'Expanded creator & brand limits',
+  tagline: 'Real-time analytics, post-publish editing, extended secret messages, and faster open canvas quotas.',
 };
 
 function getPriceAmount(billingType: 'one_time' | 'recurring', period: '1_month' | '6_months' | '12_months' | 'monthly' | 'yearly'): number {
   if (billingType === 'recurring') {
-    return period === 'yearly' ? PRO_PLAN.prices.recurring.yearly * 12 : PRO_PLAN.prices.recurring.monthly;
+    return period === 'yearly' ? Number((PRO_PLAN.prices.recurring.yearly * 12).toFixed(2)) : PRO_PLAN.prices.recurring.monthly;
   }
   if (period === '6_months') return PRO_PLAN.prices.oneTime['6_months'];
   if (period === '12_months') return PRO_PLAN.prices.oneTime['12_months'];

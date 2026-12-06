@@ -1,7 +1,8 @@
-import { calculateCanvasPlacementPricing } from '../utils/canvas-pricing.util.js';
+import { calculateCanvasPlacementPricing, formatUsdFromCents } from '../utils/canvas-pricing.util.js';
 import type {
   CanvasDetailResponse,
   CanvasPixel,
+  CanvasPlacementDetailResponse,
   CanvasPlacementPublic,
   CanvasPlacementVoteResponse,
   CanvasSummary,
@@ -22,7 +23,9 @@ declare global {
     __INITIAL_CANVAS_META__?: {
       canvas?: CanvasSummary;
       lang?: string;
+      onDemandPlacements?: boolean;
       placements?: CanvasPlacementPublic[];
+      placementsCount?: number;
       uuid?: string;
     } | null;
   }
@@ -225,7 +228,9 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       res = {
         canvas: preloadedMeta.canvas,
         ok: true,
+        onDemandPlacements: preloadedMeta.onDemandPlacements,
         placements: preloadedMeta.placements || [],
+        placementsCount: preloadedMeta.placementsCount,
       };
       window.__INITIAL_CANVAS_META__ = null;
     } else {
@@ -265,8 +270,9 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   nameOverlay.setAttribute('data-ref', 'canvas-name-overlay');
 
   const nameBadge = document.createElement('span');
-  nameBadge.className = 'component-badge component-badge--dark-translucent';
+  nameBadge.className = 'component-badge component-badge--dark-translucent component-badge--truncate';
   nameBadge.setAttribute('data-ref', 'canvas-name-badge');
+  nameBadge.title = canvasData.name;
   nameBadge.textContent = canvasData.name;
   nameOverlay.appendChild(nameBadge);
 
@@ -381,6 +387,26 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   container.appendChild(coordsOverlay);
   container.appendChild(logoTooltip);
 
+  let logoPriceOverlay: HTMLDivElement | null = null;
+  let logoPriceBadge: HTMLButtonElement | null = null;
+  if (!isPlaceCanvas && !isSecretCanvas && !canvasData.is_closed) {
+    logoPriceOverlay = document.createElement('div');
+    logoPriceOverlay.className = 'component-viewport-overlay component-viewport-overlay--bottom-center is-hidden';
+    logoPriceOverlay.setAttribute('data-ref', 'logo-price-overlay');
+
+    logoPriceBadge = document.createElement('button');
+    logoPriceBadge.type = 'button';
+    logoPriceBadge.className = 'component-badge component-badge--dark-translucent component-badge--mono component-badge--clickable';
+    logoPriceBadge.setAttribute('data-ref', 'logo-price-badge');
+    logoPriceBadge.setAttribute('aria-label', i18n.t('canvas.price_label'));
+    logoPriceBadge.addEventListener('click', () => {
+      layoutNav.setDrawerOpen(true);
+    });
+
+    logoPriceOverlay.appendChild(logoPriceBadge);
+    container.appendChild(logoPriceOverlay);
+  }
+
   let placeBottomOverlay: HTMLDivElement | null = null;
   let btnPlaceAction: HTMLButtonElement | null = null;
   let btnPlaceClear: HTMLButtonElement | null = null;
@@ -435,22 +461,83 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   const boardWidth = Math.max(1, Math.floor(Number(canvasData.width) || 100));
   const boardHeight = Math.max(1, Math.floor(Number(canvasData.height) || 100));
 
+  const isOnDemandPlacements = Boolean(res.onDemandPlacements || isSecretCanvas);
+  let totalPlacementsCount = Math.max(placements.length, Number(res.placementsCount) || 0);
+  const MAX_CACHED_ON_DEMAND_PLACEMENTS = 2000;
   const placementsById = new Map<number, CanvasPlacementPublic>();
   const placementsByUuid = new Map<string, CanvasPlacementPublic>();
-  for (const pl of placements) {
+  const placementFetchInFlight = new Map<string, Promise<CanvasPlacementPublic | null>>();
+
+  const cachePlacement = (pl: CanvasPlacementPublic): CanvasPlacementPublic => {
     const normalizedPlacement: CanvasPlacementPublic = {
       ...pl,
       dislikes_count: Number(pl.dislikes_count) || 0,
       likes_count: Number(pl.likes_count) || 0,
       user_vote: pl.user_vote || null,
     };
-    placementsById.set(Number(pl.id), normalizedPlacement);
-    placementsByUuid.set(String(pl.uuid), normalizedPlacement);
+    if (
+      isOnDemandPlacements &&
+      placementsById.size >= MAX_CACHED_ON_DEMAND_PLACEMENTS &&
+      !placementsById.has(Number(normalizedPlacement.id))
+    ) {
+      const oldestKey = placementsById.keys().next().value;
+      if (oldestKey !== undefined) {
+        const oldestItem = placementsById.get(oldestKey);
+        placementsById.delete(oldestKey);
+        if (oldestItem) {
+          placementsByUuid.delete(String(oldestItem.uuid));
+        }
+      }
+    }
+    placementsById.set(Number(normalizedPlacement.id), normalizedPlacement);
+    placementsByUuid.set(String(normalizedPlacement.uuid), normalizedPlacement);
+    return normalizedPlacement;
+  };
+
+  for (const pl of placements) {
+    cachePlacement(pl);
   }
+
+  const fetchPlacementByIdentifier = async (identifier: number | string): Promise<CanvasPlacementPublic | null> => {
+    const cleanId = String(identifier || '').trim();
+    if (!cleanId) return null;
+    if (/^\d+$/.test(cleanId)) {
+      const numId = Number(cleanId);
+      const cached = placementsById.get(numId);
+      if (cached) return cached;
+    } else {
+      const cached = placementsByUuid.get(cleanId);
+      if (cached) return cached;
+    }
+
+    const existingPromise = placementFetchInFlight.get(cleanId);
+    if (existingPromise) {
+      return existingPromise;
+    }
+
+    const requestPromise = (async (): Promise<CanvasPlacementPublic | null> => {
+      try {
+        const detailRes = await getApi<CanvasPlacementDetailResponse>(
+          `/api/canvases/${encodeURIComponent(uuid)}/placements/${encodeURIComponent(cleanId)}`
+        );
+        if (detailRes.ok && detailRes.placement) {
+          return cachePlacement(detailRes.placement);
+        }
+        return null;
+      } catch {
+        return null;
+      } finally {
+        placementFetchInFlight.delete(cleanId);
+      }
+    })();
+
+    placementFetchInFlight.set(cleanId, requestPromise);
+    return requestPromise;
+  };
 
   const syncRandomSecretButton = () => {
     if (!randomSecretBtn) return;
-    randomSecretBtn.classList.toggle('is-hidden', placementsById.size === 0);
+    randomSecretBtn.classList.toggle('is-hidden', totalPlacementsCount === 0);
   };
   syncRandomSecretButton();
 
@@ -514,8 +601,17 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   let isViewDisposed = false;
   let allChunksLoaded = false;
   let previewBackdropReady = false;
-  let previewBackdropImg: HTMLImageElement | null = new Image();
-  previewBackdropImg.decoding = 'async';
+  let previewBackdropImg: HTMLImageElement | null = isPlaceCanvas ? null : new Image();
+  if (previewBackdropImg) {
+    previewBackdropImg.decoding = 'async';
+  }
+  const previewBackdropCanvas = !isPlaceCanvas ? document.createElement('canvas') : null;
+  if (previewBackdropCanvas) {
+    previewBackdropCanvas.width = boardWidth;
+    previewBackdropCanvas.height = boardHeight;
+  }
+  const previewBackdropCtx = previewBackdropCanvas ? previewBackdropCanvas.getContext('2d') : null;
+  const loadedChunkKeys = new Set<string>();
   const chunkAbortController = new AbortController();
   const livePaintedPixelKeys = new Set<string>();
 
@@ -537,10 +633,18 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   let dpr = Math.min(window.devicePixelRatio || 1, 3);
   let initialized = false;
   let rafId: number | null = null;
-  let interactionMode: 'idle' | 'move' | 'pan' | 'place_select' | 'resize' = 'idle';
+  let interactionMode: 'idle' | 'move' | 'pan' | 'pinch' | 'place_select' | 'resize' = 'idle';
   let activePointerId: number | null = null;
   let lastPointerX = 0;
   let lastPointerY = 0;
+  const activeTouchPointers = new Map<number, { x: number; y: number }>();
+  let pinchLastDist = 0;
+  let pinchLastCenterX = 0;
+  let pinchLastCenterY = 0;
+  let touchGestureHadMulti = false;
+  let touchPanStartX = 0;
+  let touchPanStartY = 0;
+  let touchMoved = false;
   let placeDragAction: 'add' | 'remove' = 'add';
   let placeDragLastPixel: { x: number; y: number } | null = null;
   let placeDragBatchLimitNotified = false;
@@ -698,12 +802,23 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
 
   const syncDrawerState = () => {
     if (!draft) {
+      if (logoPriceOverlay) {
+        logoPriceOverlay.classList.add('is-hidden');
+      }
       layoutNav.updateCanvasDrawerState(null);
       return;
     }
 
     const pricing = calculateCanvasPlacementPricing(draft.pixelCount, pricePerPixelCents);
     const isOverPixelLimit = draft.pixelCount > MAX_PLACEMENT_PIXELS;
+
+    if (logoPriceOverlay && logoPriceBadge) {
+      logoPriceBadge.textContent = i18n.t('canvas.logo_price_badge', {
+        pixels: draft.pixelCount.toLocaleString(),
+        price: `USD ${formatUsdFromCents(pricing.amountCents)}`,
+      });
+      logoPriceOverlay.classList.remove('is-hidden');
+    }
 
     layoutNav.updateCanvasDrawerState({
       amountCents: pricing.amountCents,
@@ -853,7 +968,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     }
   };
 
-  const getDraftHandleHit = (clientX: number, clientY: number, rect?: DOMRect): ResizeCorner | null => {
+  const getDraftHandleHit = (clientX: number, clientY: number, rect?: DOMRect, isTouch = false): ResizeCorner | null => {
     if (!draft) return null;
     const bounds = rect || canvasEl.getBoundingClientRect();
     const px = clientX - bounds.left;
@@ -863,7 +978,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     const top = offsetY + draft.y * scale;
     const right = offsetX + (draft.x + draft.width) * scale;
     const bottom = offsetY + (draft.y + draft.height) * scale;
-    const threshold = 10;
+    const threshold = isTouch ? 24 : 10;
 
     const corners: Array<{ corner: ResizeCorner; hx: number; hy: number }> = [
       { corner: 'nw', hx: left, hy: top },
@@ -903,30 +1018,30 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   let lastHoveredPlacementId: number | null = null;
   const lastHoverSentAt = new Map<number, number>();
   const HOVER_THROTTLE_MS = 10000;
+  let hoverFetchTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingHoverPid: number | null = null;
+  let lastHoverClientX = 0;
+  let lastHoverClientY = 0;
 
   const trackPlacementEvent = (placementUuid: string, type: 'click' | 'hover' | 'redirect') => {
     void postApi(`/api/canvases/placements/${encodeURIComponent(placementUuid)}/event`, { type }).catch(() => {});
   };
 
   const hideLogoTooltip = () => {
+    if (hoverFetchTimer) {
+      clearTimeout(hoverFetchTimer);
+      hoverFetchTimer = null;
+    }
+    pendingHoverPid = null;
     logoTooltip.classList.add('is-hidden');
     canvasEl.classList.remove('is-link-ready');
   };
 
-  const updateLogoTooltip = (clientX: number, clientY: number, shiftHeld = false, rect?: DOMRect) => {
-    if (interactionMode !== 'idle' || shiftHeld || hoveredPixel === null || isInsideDraftBox(clientX, clientY, rect)) {
-      lastHoveredPlacementId = null;
-      hideLogoTooltip();
-      return;
-    }
-
-    const placement = getPlacementAtCoords(hoveredPixel.x, hoveredPixel.y);
-    if (!placement) {
-      lastHoveredPlacementId = null;
-      hideLogoTooltip();
-      return;
-    }
-
+  const renderLogoTooltipForPlacement = (
+    placement: CanvasPlacementPublic,
+    clientX: number,
+    clientY: number
+  ) => {
     if (!isSharePickMode && placement.id !== lastHoveredPlacementId) {
       lastHoveredPlacementId = placement.id;
       const now = Date.now();
@@ -986,6 +1101,71 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
 
     logoTooltip.style.left = `${left}px`;
     logoTooltip.style.top = `${top}px`;
+  };
+
+  const updateLogoTooltip = (clientX: number, clientY: number, shiftHeld = false, rect?: DOMRect) => {
+    if (interactionMode !== 'idle' || shiftHeld || hoveredPixel === null || isInsideDraftBox(clientX, clientY, rect)) {
+      lastHoveredPlacementId = null;
+      hideLogoTooltip();
+      return;
+    }
+
+    const pid = placementIdGrid[hoveredPixel.y * boardWidth + hoveredPixel.x];
+    if (!pid || pid <= 0) {
+      lastHoveredPlacementId = null;
+      hideLogoTooltip();
+      return;
+    }
+
+    lastHoverClientX = clientX;
+    lastHoverClientY = clientY;
+
+    const cachedPlacement = placementsById.get(pid) || null;
+    if (cachedPlacement) {
+      if (hoverFetchTimer) {
+        clearTimeout(hoverFetchTimer);
+        hoverFetchTimer = null;
+      }
+      pendingHoverPid = null;
+      renderLogoTooltipForPlacement(cachedPlacement, clientX, clientY);
+      return;
+    }
+
+    if (!isOnDemandPlacements) {
+      lastHoveredPlacementId = null;
+      hideLogoTooltip();
+      return;
+    }
+
+    canvasEl.classList.add('is-link-ready');
+    logoTooltip.classList.add('is-hidden');
+
+    if (pendingHoverPid === pid) {
+      return;
+    }
+    if (hoverFetchTimer) {
+      clearTimeout(hoverFetchTimer);
+      hoverFetchTimer = null;
+    }
+    pendingHoverPid = pid;
+    hoverFetchTimer = setTimeout(() => {
+      hoverFetchTimer = null;
+      void fetchPlacementByIdentifier(pid).then((loaded) => {
+        if (pendingHoverPid === pid) {
+          pendingHoverPid = null;
+        }
+        if (
+          !loaded ||
+          isViewDisposed ||
+          interactionMode !== 'idle' ||
+          hoveredPixel === null ||
+          placementIdGrid[hoveredPixel.y * boardWidth + hoveredPixel.x] !== pid
+        ) {
+          return;
+        }
+        renderLogoTooltipForPlacement(loaded, lastHoverClientX, lastHoverClientY);
+      });
+    }, 120);
   };
 
   const updateCursorForPointer = (clientX: number, clientY: number, shiftHeld = false, rect?: DOMRect) => {
@@ -1079,7 +1259,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
 
     specificBtn?.addEventListener('click', () => {
       modalInst.close();
-      if (!isPlaceCanvas && placementsById.size === 0) {
+      if (!isPlaceCanvas && totalPlacementsCount === 0) {
         showToast(i18n.t(isSecretCanvas ? 'canvas.share_secret_no_items' : 'canvas.share_no_designs'), 'info');
         return;
       }
@@ -1096,8 +1276,26 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
 
   let randomSecretBag: number[] = [];
   let lastRandomSecretId: number | null = null;
+  let isLoadingRandomSecret = false;
 
-  const pickRandomSecretPlacement = (excludeId?: number): CanvasPlacementPublic | null => {
+  const fetchRandomSecretPlacement = async (excludeId?: number): Promise<CanvasPlacementPublic | null> => {
+    if (isOnDemandPlacements) {
+      try {
+        const excludeQuery = excludeId && Number.isInteger(excludeId) && excludeId > 0
+          ? `?exclude=${excludeId}`
+          : '';
+        const randomRes = await getApi<CanvasPlacementDetailResponse>(
+          `/api/canvases/${encodeURIComponent(uuid)}/random-placement${excludeQuery}`
+        );
+        if (randomRes.ok && randomRes.placement) {
+          return cachePlacement(randomRes.placement);
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
+
     const allIds = Array.from(placementsById.keys());
     if (allIds.length === 0) {
       return null;
@@ -1147,7 +1345,8 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     let activePlacement = placement;
     const targetUrl = activePlacement.link_url || '';
     const hasValidLink = !isSecretCanvas && /^https?:\/\//i.test(targetUrl);
-    const canJumpNextSecret = isSecretCanvas && placementsById.size > 1;
+    const canJumpNextSecret = isSecretCanvas && totalPlacementsCount > 1;
+    let isLoadingNextInModal = false;
 
     const formatPositionValue = (pl: CanvasPlacementPublic) => (
       isSecretCanvas
@@ -1278,35 +1477,43 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
             return true;
           }
         : (canJumpNextSecret
-          ? () => {
-              const next = pickRandomSecretPlacement(activePlacement.id);
-              if (!next) {
+          ? async () => {
+              if (isLoadingNextInModal) {
                 return false;
               }
-              activePlacement = next;
-              const messageEl = modalInst.body.querySelector<HTMLElement>('[data-ref="secret-placement-message"]');
-              const authorValEl = modalInst.body.querySelector<HTMLElement>('[data-ref="secret-placement-author-val"]');
-              const countryValEl = modalInst.body.querySelector<HTMLElement>('[data-ref="secret-placement-country-val"]');
-              const positionValEl = modalInst.body.querySelector<HTMLElement>('[data-ref="placement-position-val"]');
-              if (messageEl) {
-                messageEl.textContent = next.title || i18n.t('canvas.untitled_design');
+              isLoadingNextInModal = true;
+              try {
+                const next = await fetchRandomSecretPlacement(activePlacement.id);
+                if (!next) {
+                  return false;
+                }
+                activePlacement = next;
+                const messageEl = modalInst.body.querySelector<HTMLElement>('[data-ref="secret-placement-message"]');
+                const authorValEl = modalInst.body.querySelector<HTMLElement>('[data-ref="secret-placement-author-val"]');
+                const countryValEl = modalInst.body.querySelector<HTMLElement>('[data-ref="secret-placement-country-val"]');
+                const positionValEl = modalInst.body.querySelector<HTMLElement>('[data-ref="placement-position-val"]');
+                if (messageEl) {
+                  messageEl.textContent = next.title || i18n.t('canvas.untitled_design');
+                }
+                if (authorValEl) {
+                  authorValEl.textContent = next.is_anonymous || !next.author_name
+                    ? i18n.t('canvas.secret_anonymous')
+                    : next.author_name;
+                }
+                if (countryValEl) {
+                  countryValEl.textContent = getCountryDisplayName(next.country_code, i18n.getLanguage());
+                }
+                if (positionValEl) {
+                  positionValEl.textContent = formatPositionValue(next);
+                }
+                syncVoteUiRef?.();
+                focusCoordinate(next.x, next.y);
+                scheduleDraw();
+                trackPlacementEvent(next.uuid, 'click');
+                return false;
+              } finally {
+                isLoadingNextInModal = false;
               }
-              if (authorValEl) {
-                authorValEl.textContent = next.is_anonymous || !next.author_name
-                  ? i18n.t('canvas.secret_anonymous')
-                  : next.author_name;
-              }
-              if (countryValEl) {
-                countryValEl.textContent = getCountryDisplayName(next.country_code, i18n.getLanguage());
-              }
-              if (positionValEl) {
-                positionValEl.textContent = formatPositionValue(next);
-              }
-              syncVoteUiRef?.();
-              focusCoordinate(next.x, next.y);
-              scheduleDraw();
-              trackPlacementEvent(next.uuid, 'click');
-              return false;
             }
           : null),
       showCancel: true,
@@ -1489,23 +1696,29 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     });
   };
 
-  const jumpToRandomSecret = (excludeId?: number) => {
-    const picked = pickRandomSecretPlacement(excludeId);
-    if (!picked) {
-      showToast(i18n.t('canvas.secret_random_empty'), 'info');
-      return;
+  const jumpToRandomSecret = async (excludeId?: number) => {
+    if (isLoadingRandomSecret) return;
+    isLoadingRandomSecret = true;
+    try {
+      const picked = await fetchRandomSecretPlacement(excludeId);
+      if (!picked) {
+        showToast(i18n.t('canvas.secret_random_empty'), 'info');
+        return;
+      }
+      focusCoordinate(picked.x, picked.y);
+      scheduleDraw();
+      trackPlacementEvent(picked.uuid, 'click');
+      openPlacementModal(picked);
+    } finally {
+      isLoadingRandomSecret = false;
     }
-    focusCoordinate(picked.x, picked.y);
-    scheduleDraw();
-    trackPlacementEvent(picked.uuid, 'click');
-    openPlacementModal(picked);
   };
 
   randomSecretBtn?.addEventListener('click', () => {
     if (isSharePickMode) {
       setSharePickMode(false);
     }
-    jumpToRandomSecret();
+    void jumpToRandomSecret();
   });
 
   const draw = () => {
@@ -1558,8 +1771,8 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       ctx.stroke();
     }
 
-    if (!allChunksLoaded && previewBackdropImg && previewBackdropReady) {
-      ctx.drawImage(previewBackdropImg, bx, by, bw, bh);
+    if (!allChunksLoaded && previewBackdropCanvas && previewBackdropReady) {
+      ctx.drawImage(previewBackdropCanvas, bx, by, bw, bh);
     }
     ctx.drawImage(offscreenCanvas, bx, by, bw, bh);
 
@@ -1796,12 +2009,13 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     canvasEl.width = Math.max(1, Math.floor(viewportWidth * dpr));
     canvasEl.height = Math.max(1, Math.floor(viewportHeight * dpr));
 
+    const fitScale = Math.min(
+      (viewportWidth * 0.85) / boardWidth,
+      (viewportHeight * 0.85) / boardHeight
+    );
+    minScale = Math.max(0.05, Math.min(fitScale * 0.5, 1));
+
     if (!initialized) {
-      const fitScale = Math.min(
-        (viewportWidth * 0.85) / boardWidth,
-        (viewportHeight * 0.85) / boardHeight
-      );
-      minScale = Math.max(0.2, Math.min(fitScale * 0.25, 1));
       const targetPlacement = initialDesignUuid ? placementsByUuid.get(initialDesignUuid) : undefined;
       if (targetPlacement) {
         focusPlacement(targetPlacement);
@@ -1815,6 +2029,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       }
       initialized = true;
     } else {
+      scale = Math.max(minScale, Math.min(maxScale, scale));
       clampViewportOffsets();
     }
 
@@ -1920,6 +2135,74 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   };
 
   const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      e.preventDefault();
+      activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try {
+        canvasEl.setPointerCapture(e.pointerId);
+      } catch {}
+
+      if (activeTouchPointers.size >= 2) {
+        if (interactionMode === 'move' || interactionMode === 'resize') {
+          flushPendingDraftWork();
+        }
+        clickCandidate = null;
+        touchGestureHadMulti = true;
+        touchMoved = true;
+        interactionMode = 'pinch';
+        activePointerId = null;
+        resizeCorner = null;
+        hideLogoTooltip();
+        canvasEl.classList.add('is-panning');
+        const [p1, p2] = Array.from(activeTouchPointers.values());
+        pinchLastDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        pinchLastCenterX = (p1.x + p2.x) / 2;
+        pinchLastCenterY = (p1.y + p2.y) / 2;
+        return;
+      }
+
+      touchGestureHadMulti = false;
+      touchMoved = false;
+      touchPanStartX = e.clientX;
+      touchPanStartY = e.clientY;
+
+      if (draft !== null) {
+        const rect = canvasEl.getBoundingClientRect();
+        const hitCorner = getDraftHandleHit(e.clientX, e.clientY, rect, true);
+        if (hitCorner) {
+          clickCandidate = null;
+          interactionMode = 'resize';
+          activePointerId = e.pointerId;
+          resizeCorner = hitCorner;
+          resizeAnchorX = hitCorner === 'nw' || hitCorner === 'sw' ? draft.x + draft.width : draft.x;
+          resizeAnchorY = hitCorner === 'nw' || hitCorner === 'ne' ? draft.y + draft.height : draft.y;
+          hideLogoTooltip();
+          return;
+        }
+        if (isInsideDraftBox(e.clientX, e.clientY, rect)) {
+          clickCandidate = null;
+          interactionMode = 'move';
+          activePointerId = e.pointerId;
+          dragStartWorldX = (e.clientX - rect.left - offsetX) / scale;
+          dragStartWorldY = (e.clientY - rect.top - offsetY) / scale;
+          dragOrigX = draft.x;
+          dragOrigY = draft.y;
+          hideLogoTooltip();
+          return;
+        }
+      }
+
+      clickCandidate = {
+        clientX: e.clientX,
+        clientY: e.clientY,
+        pointerId: e.pointerId,
+      };
+      activePointerId = e.pointerId;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      return;
+    }
+
     const isShiftLeftClick = e.button === 0 && e.shiftKey;
     const isMiddleClick = e.button === 1;
 
@@ -2006,6 +2289,54 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      if (!activeTouchPointers.has(e.pointerId)) {
+        return;
+      }
+      activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (interactionMode === 'pinch' && activeTouchPointers.size >= 2) {
+        const [p1, p2] = Array.from(activeTouchPointers.values());
+        const currDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const currCenterX = (p1.x + p2.x) / 2;
+        const currCenterY = (p1.y + p2.y) / 2;
+        const rect = canvasEl.getBoundingClientRect();
+
+        offsetX += currCenterX - pinchLastCenterX;
+        offsetY += currCenterY - pinchLastCenterY;
+
+        if (pinchLastDist > 4 && currDist > 4) {
+          const nextScale = Math.max(minScale, Math.min(maxScale, scale * (currDist / pinchLastDist)));
+          const midX = currCenterX - rect.left;
+          const midY = currCenterY - rect.top;
+          offsetX = midX - ((midX - offsetX) / scale) * nextScale;
+          offsetY = midY - ((midY - offsetY) / scale) * nextScale;
+          scale = nextScale;
+        }
+
+        pinchLastDist = currDist;
+        pinchLastCenterX = currCenterX;
+        pinchLastCenterY = currCenterY;
+        clampViewportOffsets();
+        updateHoveredPixel(currCenterX, currCenterY, rect);
+        scheduleDraw();
+        return;
+      }
+
+      if (interactionMode === 'idle' && clickCandidate && e.pointerId === clickCandidate.pointerId) {
+        if (Math.hypot(e.clientX - touchPanStartX, e.clientY - touchPanStartY) >= 8) {
+          clickCandidate = null;
+          touchMoved = true;
+          interactionMode = 'pan';
+          activePointerId = e.pointerId;
+          hideLogoTooltip();
+          canvasEl.classList.add('is-panning');
+        } else {
+          return;
+        }
+      }
+    }
+
     if (clickCandidate && e.pointerId === clickCandidate.pointerId) {
       if (Math.hypot(e.clientX - clickCandidate.clientX, e.clientY - clickCandidate.clientY) >= 6) {
         clickCandidate = null;
@@ -2107,12 +2438,19 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       return;
     }
 
+    if (e.pointerType === 'touch') {
+      return;
+    }
+
     updateCursorForPointer(e.clientX, e.clientY, e.shiftKey, rect);
     updateHoveredPixel(e.clientX, e.clientY, rect);
     updateLogoTooltip(e.clientX, e.clientY, e.shiftKey, rect);
   };
 
-  const onPointerLeave = () => {
+  const onPointerLeave = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      return;
+    }
     clickCandidate = null;
     if (interactionMode === 'idle' && hoveredPixel !== null) {
       hoveredPixel = null;
@@ -2124,7 +2462,141 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     canvasEl.classList.remove('is-move-ready', 'is-resize-nwse', 'is-resize-nesw');
   };
 
+  const handleCanvasTapAt = async (clientX: number, clientY: number) => {
+    const rect = canvasEl.getBoundingClientRect();
+    const wx = Math.floor((clientX - rect.left - offsetX) / scale);
+    const wy = Math.floor((clientY - rect.top - offsetY) / scale);
+    if (wx >= 0 && wx < boardWidth && wy >= 0 && wy < boardHeight) {
+      const pid = placementIdGrid[wy * boardWidth + wx];
+      let placement = pid > 0 ? (placementsById.get(pid) || null) : null;
+      if (!placement && pid > 0 && isOnDemandPlacements) {
+        placement = await fetchPlacementByIdentifier(pid);
+      }
+      if (isSharePickMode) {
+        if (isPlaceCanvas) {
+          const ok = await copyTextToClipboard(buildCanvasCoordShareUrl(wx, wy));
+          showToast(
+            ok ? i18n.t('canvas.share_place_coord_copied', { x: wx, y: wy }) : i18n.t('canvas.share_copy_error'),
+            ok ? 'success' : 'error'
+          );
+          setSharePickMode(false);
+        } else if (placement) {
+          const ok = await copyTextToClipboard(buildCanvasShareUrl(placement.uuid));
+          showToast(
+            i18n.t(ok ? (isSecretCanvas ? 'canvas.share_secret_copied' : 'canvas.share_design_copied') : 'canvas.share_copy_error'),
+            ok ? 'success' : 'error'
+          );
+          setSharePickMode(false);
+        } else {
+          showToast(i18n.t(isSecretCanvas ? 'canvas.share_secret_pick_empty' : 'canvas.share_pick_empty'), 'info');
+        }
+        return;
+      }
+      if (placement) {
+        trackPlacementEvent(placement.uuid, 'click');
+        openPlacementModal(placement);
+      } else if (isSecretCanvas && !canvasData.is_closed) {
+        const isAlreadyOccupied = occupiedGrid[wy * boardWidth + wx] === 1;
+        if (isAlreadyOccupied) {
+          showToast(i18n.t('canvas.secret_pixel_occupied'), 'info');
+          return;
+        }
+        selectedSecretPixel = {
+          authorName: selectedSecretPixel?.authorName || '',
+          countryCode: selectedSecretPixel?.countryCode || '',
+          isAnonymous: selectedSecretPixel?.isAnonymous || false,
+          message: selectedSecretPixel?.message || '',
+          x: wx,
+          y: wy,
+        };
+        syncSecretDrawer();
+        layoutNav.setDrawerOpen(true);
+        scheduleDraw();
+      }
+    } else if (isSharePickMode) {
+      showToast(
+        i18n.t(
+          isPlaceCanvas
+            ? 'canvas.share_place_pick_empty'
+            : (isSecretCanvas ? 'canvas.share_secret_pick_empty' : 'canvas.share_pick_empty')
+        ),
+        'info'
+      );
+    }
+  };
+
   const endInteraction = async (e?: PointerEvent) => {
+    if (e && e.pointerType === 'touch') {
+      activeTouchPointers.delete(e.pointerId);
+      try {
+        if (canvasEl.hasPointerCapture(e.pointerId)) {
+          canvasEl.releasePointerCapture(e.pointerId);
+        }
+      } catch {}
+
+      if (interactionMode === 'pinch' && activeTouchPointers.size === 1) {
+        const [[remId, remPos]] = Array.from(activeTouchPointers.entries());
+        interactionMode = 'pan';
+        activePointerId = remId;
+        lastPointerX = remPos.x;
+        lastPointerY = remPos.y;
+        clickCandidate = null;
+        return;
+      }
+
+      if (activeTouchPointers.size >= 2) {
+        const [p1, p2] = Array.from(activeTouchPointers.values());
+        pinchLastDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        pinchLastCenterX = (p1.x + p2.x) / 2;
+        pinchLastCenterY = (p1.y + p2.y) / 2;
+        return;
+      }
+
+      const isTap =
+        e.type === 'pointerup' &&
+        interactionMode === 'idle' &&
+        !touchGestureHadMulti &&
+        !touchMoved &&
+        clickCandidate !== null &&
+        e.pointerId === clickCandidate.pointerId &&
+        Math.hypot(e.clientX - clickCandidate.clientX, e.clientY - clickCandidate.clientY) < 10;
+
+      const tapX = e.clientX;
+      const tapY = e.clientY;
+
+      touchGestureHadMulti = false;
+      touchMoved = false;
+      pinchLastDist = 0;
+      clickCandidate = null;
+      interactionMode = 'idle';
+      activePointerId = null;
+      resizeCorner = null;
+      placeDragLastPixel = null;
+      placeDragBatchLimitNotified = false;
+      canvasEl.classList.remove('is-panning');
+      flushPendingDraftWork();
+
+      if (isTap && !isInsideDraftBox(tapX, tapY)) {
+        const rect = canvasEl.getBoundingClientRect();
+        const wx = Math.floor((tapX - rect.left - offsetX) / scale);
+        const wy = Math.floor((tapY - rect.top - offsetY) / scale);
+        if (isPlaceCanvas && !canvasData.is_closed && !isSharePickMode && isPlaceSelectMode) {
+          if (wx >= 0 && wx < boardWidth && wy >= 0 && wy < boardHeight) {
+            placeDragBatchLimitNotified = false;
+            placeDragAction = stagedPlacePixels.has(`${wx},${wy}`) ? 'remove' : 'add';
+            hoveredPixel = { x: wx, y: wy };
+            coordsBadge.textContent = i18n.t('canvas.coords', { x: wx, y: wy });
+            applyPlacePixelStroke(wx, wy, wx, wy);
+          }
+        } else {
+          await handleCanvasTapAt(tapX, tapY);
+        }
+      }
+
+      scheduleDraw();
+      return;
+    }
+
     if (
       interactionMode === 'idle' &&
       e &&
@@ -2135,62 +2607,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       const dist = Math.hypot(e.clientX - clickCandidate.clientX, e.clientY - clickCandidate.clientY);
       clickCandidate = null;
       if (dist < 6 && !isInsideDraftBox(e.clientX, e.clientY)) {
-        const rect = canvasEl.getBoundingClientRect();
-        const wx = Math.floor((e.clientX - rect.left - offsetX) / scale);
-        const wy = Math.floor((e.clientY - rect.top - offsetY) / scale);
-        if (wx >= 0 && wx < boardWidth && wy >= 0 && wy < boardHeight) {
-          const placement = getPlacementAtCoords(wx, wy);
-          if (isSharePickMode) {
-            if (isPlaceCanvas) {
-              const ok = await copyTextToClipboard(buildCanvasCoordShareUrl(wx, wy));
-              showToast(
-                ok ? i18n.t('canvas.share_place_coord_copied', { x: wx, y: wy }) : i18n.t('canvas.share_copy_error'),
-                ok ? 'success' : 'error'
-              );
-              setSharePickMode(false);
-            } else if (placement) {
-              const ok = await copyTextToClipboard(buildCanvasShareUrl(placement.uuid));
-              showToast(
-                i18n.t(ok ? (isSecretCanvas ? 'canvas.share_secret_copied' : 'canvas.share_design_copied') : 'canvas.share_copy_error'),
-                ok ? 'success' : 'error'
-              );
-              setSharePickMode(false);
-            } else {
-              showToast(i18n.t(isSecretCanvas ? 'canvas.share_secret_pick_empty' : 'canvas.share_pick_empty'), 'info');
-            }
-            return;
-          }
-          if (placement) {
-            trackPlacementEvent(placement.uuid, 'click');
-            openPlacementModal(placement);
-          } else if (isSecretCanvas && !canvasData.is_closed) {
-            const isAlreadyOccupied = occupiedGrid[wy * boardWidth + wx] === 1;
-            if (isAlreadyOccupied) {
-              showToast(i18n.t('canvas.secret_pixel_occupied'), 'info');
-              return;
-            }
-            selectedSecretPixel = {
-              authorName: selectedSecretPixel?.authorName || '',
-              countryCode: selectedSecretPixel?.countryCode || '',
-              isAnonymous: selectedSecretPixel?.isAnonymous || false,
-              message: selectedSecretPixel?.message || '',
-              x: wx,
-              y: wy,
-            };
-            syncSecretDrawer();
-            layoutNav.setDrawerOpen(true);
-            scheduleDraw();
-          }
-        } else if (isSharePickMode) {
-          showToast(
-            i18n.t(
-              isPlaceCanvas
-                ? 'canvas.share_place_pick_empty'
-                : (isSecretCanvas ? 'canvas.share_secret_pick_empty' : 'canvas.share_pick_empty')
-            ),
-            'info'
-          );
-        }
+        await handleCanvasTapAt(e.clientX, e.clientY);
       }
       return;
     }
@@ -2251,10 +2668,18 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   };
 
   const onWindowBlur = () => {
+    activeTouchPointers.clear();
+    touchGestureHadMulti = false;
+    touchMoved = false;
+    pinchLastDist = 0;
     clickCandidate = null;
     canvasEl.classList.remove('is-pan-ready', 'is-move-ready', 'is-resize-nwse', 'is-resize-nesw');
     hideLogoTooltip();
     endInteraction();
+  };
+
+  const preventGestureZoom = (e: Event) => {
+    e.preventDefault();
   };
 
   const handleFileSelected = (file: File) => {
@@ -2424,14 +2849,8 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       linkUrl: activeDraft.linkUrl,
       onSuccess: (paintedPixels, placedLogo) => {
         if (placedLogo) {
-          const normalizedPlaced: CanvasPlacementPublic = {
-            ...placedLogo,
-            dislikes_count: Number(placedLogo.dislikes_count) || 0,
-            likes_count: Number(placedLogo.likes_count) || 0,
-            user_vote: placedLogo.user_vote || null,
-          };
-          placementsById.set(normalizedPlaced.id, normalizedPlaced);
-          placementsByUuid.set(normalizedPlaced.uuid, normalizedPlaced);
+          cachePlacement(placedLogo);
+          totalPlacementsCount += 1;
           randomSecretBag = [];
           syncRandomSecretButton();
         }
@@ -2563,14 +2982,8 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       message: cleanMsg,
       onSuccess: (paintedPixels, placedSecret) => {
         if (placedSecret) {
-          const normalizedPlaced: CanvasPlacementPublic = {
-            ...placedSecret,
-            dislikes_count: Number(placedSecret.dislikes_count) || 0,
-            likes_count: Number(placedSecret.likes_count) || 0,
-            user_vote: placedSecret.user_vote || null,
-          };
-          placementsById.set(normalizedPlaced.id, normalizedPlaced);
-          placementsByUuid.set(normalizedPlaced.uuid, normalizedPlaced);
+          cachePlacement(placedSecret);
+          totalPlacementsCount += 1;
           randomSecretBag = [];
           syncRandomSecretButton();
         }
@@ -3135,12 +3548,27 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       ? `?v=${encodeURIComponent(String(canvasData.updated_at))}`
       : '';
 
+    const clearPreviewBackdropChunk = (chunkX: number, chunkY: number) => {
+      if (!previewBackdropCtx) return;
+      const rectStartX = chunkX * CANVAS_CHUNK_SIZE;
+      const rectStartY = chunkY * CANVAS_CHUNK_SIZE;
+      const rectW = Math.min(CANVAS_CHUNK_SIZE, boardWidth - rectStartX);
+      const rectH = Math.min(CANVAS_CHUNK_SIZE, boardHeight - rectStartY);
+      if (rectW > 0 && rectH > 0) {
+        previewBackdropCtx.clearRect(rectStartX, rectStartY, rectW, rectH);
+      }
+    };
+
     const runWorker = async () => {
       while (!isViewDisposed) {
         const idx = nextIdx;
         nextIdx += 1;
         if (idx >= queue.length) return;
         const { cx, cy } = queue[idx];
+        const rectStartX = cx * CANVAS_CHUNK_SIZE;
+        const rectStartY = cy * CANVAS_CHUNK_SIZE;
+        const rectW = Math.min(CANVAS_CHUNK_SIZE, boardWidth - rectStartX);
+        const rectH = Math.min(CANVAS_CHUNK_SIZE, boardHeight - rectStartY);
 
         let buf: ArrayBuffer;
         try {
@@ -3152,7 +3580,16 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
               signal: chunkAbortController.signal,
             }
           );
-          if (chunkRes.status === 204 || !chunkRes.ok) continue;
+          if (chunkRes.status === 204) {
+            loadedChunkKeys.add(`${cx},${cy}`);
+            clearPreviewBackdropChunk(cx, cy);
+            if (offscreenCtx && livePaintedPixelKeys.size === 0 && rectW > 0 && rectH > 0) {
+              offscreenCtx.clearRect(rectStartX, rectStartY, rectW, rectH);
+            }
+            scheduleDraw();
+            continue;
+          }
+          if (!chunkRes.ok) continue;
           buf = await chunkRes.arrayBuffer();
         } catch {
           if (isViewDisposed) return;
@@ -3202,10 +3639,15 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
               }
             }
           }
+          if (!hasLivePainted) {
+            offscreenCtx.clearRect(startX, startY, chunkW, chunkH);
+          }
           workerCtx.putImageData(new ImageData(copyRgba, chunkW, chunkH), 0, 0);
           offscreenCtx.drawImage(workerCanvas, startX, startY);
         }
 
+        loadedChunkKeys.add(`${cx},${cy}`);
+        clearPreviewBackdropChunk(cx, cy);
         scheduleDraw();
       }
     };
@@ -3214,13 +3656,30 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
     if (!isViewDisposed) {
       allChunksLoaded = true;
+      previewBackdropReady = false;
       previewBackdropImg = null;
       scheduleDraw();
     }
   };
 
-  if (previewBackdropImg) {
+  if (previewBackdropImg && previewBackdropCtx) {
     previewBackdropImg.onload = () => {
+      if (isViewDisposed || allChunksLoaded || !previewBackdropImg) return;
+      previewBackdropCtx.imageSmoothingEnabled = false;
+      previewBackdropCtx.clearRect(0, 0, boardWidth, boardHeight);
+      previewBackdropCtx.drawImage(previewBackdropImg, 0, 0, boardWidth, boardHeight);
+      for (const key of loadedChunkKeys) {
+        const [rawCx, rawCy] = key.split(',');
+        const cx = Number(rawCx);
+        const cy = Number(rawCy);
+        const sx = cx * CANVAS_CHUNK_SIZE;
+        const sy = cy * CANVAS_CHUNK_SIZE;
+        const cw = Math.min(CANVAS_CHUNK_SIZE, boardWidth - sx);
+        const ch = Math.min(CANVAS_CHUNK_SIZE, boardHeight - sy);
+        if (cw > 0 && ch > 0) {
+          previewBackdropCtx.clearRect(sx, sy, cw, ch);
+        }
+      }
       previewBackdropReady = true;
       scheduleDraw();
     };
@@ -3236,6 +3695,9 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     syncPlaceUi();
     void connectPlaceWebSocket();
   }
+  if (initialDesignUuid && isOnDemandPlacements && !placementsByUuid.has(initialDesignUuid)) {
+    await fetchPlacementByIdentifier(initialDesignUuid);
+  }
   void loadChunksProgressively();
 
   canvasEl.addEventListener('wheel', onWheel, { passive: false });
@@ -3245,17 +3707,28 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   canvasEl.addEventListener('pointerup', endInteraction);
   canvasEl.addEventListener('pointercancel', endInteraction);
   canvasEl.addEventListener('lostpointercapture', endInteraction);
+  canvasEl.addEventListener('gesturestart', preventGestureZoom, { passive: false });
+  canvasEl.addEventListener('gesturechange', preventGestureZoom, { passive: false });
+  canvasEl.addEventListener('gestureend', preventGestureZoom, { passive: false });
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onWindowBlur);
 
   registerViewCleanup(container, () => {
     isViewDisposed = true;
+    if (hoverFetchTimer) {
+      clearTimeout(hoverFetchTimer);
+      hoverFetchTimer = null;
+    }
     chunkAbortController.abort();
     if (previewBackdropImg) {
       previewBackdropImg.onload = null;
       previewBackdropImg.onerror = null;
       previewBackdropImg = null;
+    }
+    if (previewBackdropCanvas) {
+      previewBackdropCanvas.width = 0;
+      previewBackdropCanvas.height = 0;
     }
     isPlaceDisposed = true;
     unsubscribeAuth();
@@ -3301,6 +3774,9 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     canvasEl.removeEventListener('pointerup', endInteraction);
     canvasEl.removeEventListener('pointercancel', endInteraction);
     canvasEl.removeEventListener('lostpointercapture', endInteraction);
+    canvasEl.removeEventListener('gesturestart', preventGestureZoom);
+    canvasEl.removeEventListener('gesturechange', preventGestureZoom);
+    canvasEl.removeEventListener('gestureend', preventGestureZoom);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', onWindowBlur);

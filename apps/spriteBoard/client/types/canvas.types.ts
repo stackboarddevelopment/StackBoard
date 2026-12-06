@@ -62,8 +62,16 @@ interface CanvasDetailResponse {
   error?: string;
   occupiedHiddenCoords?: number[];
   ok: boolean;
+  onDemandPlacements?: boolean;
   placements?: CanvasPlacementPublic[];
+  placementsCount?: number;
   pixels?: CanvasPixel[];
+}
+
+interface CanvasPlacementDetailResponse {
+  error?: string;
+  ok: boolean;
+  placement?: CanvasPlacementPublic | null;
 }
 
 interface CanvasPlacementIntentResponse {
@@ -260,6 +268,7 @@ export type {
   CanvasListResponse,
   CanvasPixel,
   CanvasPlacementConfirmResponse,
+  CanvasPlacementDetailResponse,
   CanvasPlacementIntentResponse,
   CanvasPlacementPublic,
   CanvasPlacementVoteResponse,

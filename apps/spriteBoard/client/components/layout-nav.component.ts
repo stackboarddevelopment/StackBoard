@@ -28,7 +28,9 @@ declare global {
     __INITIAL_CANVAS_META__?: {
       canvas?: CanvasSummary;
       lang?: string;
+      onDemandPlacements?: boolean;
       placements?: CanvasPlacementPublic[];
+      placementsCount?: number;
       uuid?: string;
     } | null;
     __INITIAL_NOT_FOUND__?: boolean;
@@ -800,9 +802,12 @@ class LayoutNavController {
             <textarea class="component-drawer__textarea" data-ref="input-secret-message" maxlength="${maxLen}" placeholder="${escapeHtml(t('canvas.secret_message_placeholder'))}"></textarea>
             <p class="component-drawer__hint is-hidden" data-ref="secret-pro-limit-hint"></p>
           </label>
-          <label class="component-drawer__checkbox-row">
+          <label class="component-checkbox-row">
             <input type="checkbox" class="component-checkbox" data-ref="input-secret-anonymous" />
-            <span>${escapeHtml(t('canvas.secret_publish_anonymous'))}</span>
+            <div class="component-checkbox-row__content">
+              <span class="component-checkbox-row__title">${escapeHtml(t('canvas.secret_publish_anonymous'))}</span>
+              <span class="component-checkbox-row__desc">${escapeHtml(t('canvas.secret_publish_anonymous_desc'))}</span>
+            </div>
           </label>
           <label class="component-drawer__field" data-ref="secret-author-field">
             <span class="component-drawer__field-label">${escapeHtml(t('canvas.secret_author_label'))}</span>

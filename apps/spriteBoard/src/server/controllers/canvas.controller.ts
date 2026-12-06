@@ -10,7 +10,9 @@ import {
   getCanvasBinaryChunkByUuid,
   getCanvasBinaryGridByUuid,
   getCanvasMetaAndPlacementsByUuid,
+  getCanvasPlacementByIdentifier,
   getCanvasWithPixelsByUuid,
+  getRandomCanvasPlacement,
   getUserPlacementVotesMap,
   isValidCanvasUuid,
   listPublicCanvases,
@@ -123,7 +125,9 @@ async function getCanvasByUuidHandler(req: Request, res: Response): Promise<void
 
       sendSuccess(res, {
         canvas: metaResult.canvas,
+        onDemandPlacements: metaResult.onDemandPlacements,
         placements,
+        placementsCount: metaResult.placementsCount,
       });
       return;
     }
@@ -137,7 +141,9 @@ async function getCanvasByUuidHandler(req: Request, res: Response): Promise<void
 
     sendSuccess(res, {
       canvas: metaResult.canvas,
+      onDemandPlacements: metaResult.onDemandPlacements,
       placements: metaResult.placements,
+      placementsCount: metaResult.placementsCount,
     });
     return;
   }
@@ -310,9 +316,11 @@ async function getCanvasPreviewHandler(req: Request, res: Response): Promise<voi
   res.setHeader('Content-Type', 'image/png');
   res.setHeader(
     'Cache-Control',
-    hasVersion && preview.canvasType !== 'place'
-      ? 'public, max-age=31536000, immutable'
-      : 'public, max-age=30, stale-while-revalidate=300'
+    preview.canvasType === 'place'
+      ? 'public, max-age=0, must-revalidate'
+      : hasVersion
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=15, stale-while-revalidate=60'
   );
   if (isEtagMatch(req.headers['if-none-match'], preview.etag)) {
     res.status(304).end();
@@ -727,6 +735,55 @@ async function reportCanvasPlacementHandler(req: Request, res: Response): Promis
   }
 }
 
+async function getCanvasPlacementDetailHandler(req: Request, res: Response): Promise<void> {
+  const uuid = String(req.params.uuid || '').trim();
+  const identifier = String(req.params.identifier || '').trim();
+  if (!isValidCanvasUuid(uuid) || !identifier) {
+    sendError(res, 'Invalid canvas or placement identifier.', 400);
+    return;
+  }
+
+  const user = await getValidatedCurrentUser(req);
+  const placement = await getCanvasPlacementByIdentifier({
+    canvasUuid: uuid,
+    identifier,
+    userId: user?.id ?? null,
+  });
+
+  if (!placement) {
+    sendError(res, 'Placement not found.', 404);
+    return;
+  }
+
+  res.setHeader('Cache-Control', user ? 'private, no-cache' : 'public, max-age=15');
+  sendSuccess(res, { placement });
+}
+
+async function getRandomCanvasPlacementHandler(req: Request, res: Response): Promise<void> {
+  const uuid = String(req.params.uuid || '').trim();
+  if (!isValidCanvasUuid(uuid)) {
+    sendError(res, 'Invalid canvas identifier.', 400);
+    return;
+  }
+
+  const excludeRaw = Number(req.query.exclude);
+  const excludeId = Number.isInteger(excludeRaw) && excludeRaw > 0 ? excludeRaw : null;
+  const user = await getValidatedCurrentUser(req);
+  const placement = await getRandomCanvasPlacement({
+    canvasUuid: uuid,
+    excludeId,
+    userId: user?.id ?? null,
+  });
+
+  if (!placement) {
+    sendError(res, 'No placements available.', 404);
+    return;
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  sendSuccess(res, { placement });
+}
+
 export {
   cancelCanvasPlacementHandler,
   confirmCanvasPlacementHandler,
@@ -737,9 +794,11 @@ export {
   getCanvasByUuidHandler,
   getCanvasChunkHandler,
   getCanvasGridHandler,
+  getCanvasPlacementDetailHandler,
   getCanvasPreviewHandler,
   getMyDesignPreviewHandler,
   getPlaceSessionHandler,
+  getRandomCanvasPlacementHandler,
   listCanvasesHandler,
   listMyDesignsHandler,
   recordCanvasPlacementEventHandler,

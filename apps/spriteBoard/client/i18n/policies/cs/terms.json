@@ -48,8 +48,8 @@
     {
       "id": "suscripcion-pro",
       "items": [
-        "Opakované tarify: měsíční předplatné za $9.99 USD měsíčně nebo roční předplatné odpovídající $7.99 USD měsíčně, účtované ročně v jedné platbě ve výši $95.88 USD.",
-        "Jednorázové dočasné průkazy: přístup na dobu určitou bez automatického obnovování na 1 měsíc ($9.99 USD), 6 měsíců ($49.99 USD) nebo 12 měsíců ($89.99 USD).",
+        "Opakované tarify: měsíční předplatné za $4.99 USD měsíčně nebo roční předplatné odpovídající $2.99 USD měsíčně, účtované ročně v jedné platbě ve výši $35.88 USD.",
+        "Jednorázové dočasné průkazy: přístup na dobu určitou bez automatického obnovování na 1 měsíc ($4.99 USD), 6 měsíců ($24.99 USD) nebo 12 měsíců ($39.99 USD).",
         "Zahrnuté funkce Platformy: přístup k pokročilým metrikám v reálném čase (zobrazení při najetí kurzorem, kliknutí a přesměrování) s exportem analytických přehledů ve formátu PDF; úprava povolených metadat po zveřejnění (názvu, cílové adresy URL, zprávy nebo uvedení autorství u viditelných publikací); rozšířená kapacita pro textové publikace navázané na souřadnice (až 2 500 znaků oproti 500 znakům na standardních účtech); a rozšířená kapacita dávky se zrychleným dobíjením v živých prostorech spolupráce (až 15 pixelů každých 15 sekund oproti 5 pixelům každých 45 sekund na standardních účtech).",
         "Kontinuita, zrušení a úpravy: výhody Pro zůstávají aktivní výhradně po dobu platnosti členství. Opakované předplatné lze kdykoli zrušit v sekci Nastavení → Fakturace při zachování přístupu do konce uhrazeného období a SpriteBoard může budoucí ceny nebo funkce upravit po přiměřeném předchozím oznámení."
       ],
@@ -67,31 +67,31 @@
           [
             "Pro Měsíční",
             "Opakované předplatné",
-            "$9.99 / měsíc",
+            "$4.99 / měsíc",
             "Automatické každý měsíc"
           ],
           [
             "Pro Roční",
             "Opakované předplatné",
-            "$95.88 / rok ($7.99/měsíc)",
+            "$35.88 / rok ($2.99/měsíc)",
             "Automatické každý rok"
           ],
           [
             "Průkaz na 1 měsíc",
             "Jednorázová platba",
-            "$9.99",
+            "$4.99",
             "Bez automatického obnovení"
           ],
           [
             "Průkaz na 6 měsíců",
             "Jednorázová platba",
-            "$49.99",
+            "$24.99",
             "Bez automatického obnovení"
           ],
           [
             "Průkaz na 12 měsíců",
             "Jednorázová platba",
-            "$89.99",
+            "$39.99",
             "Bez automatického obnovení"
           ]
         ]
