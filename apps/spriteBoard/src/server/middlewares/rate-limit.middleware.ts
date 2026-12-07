@@ -276,6 +276,14 @@ const subscriptionReadRateLimiter = createRateLimiter({
   windowSeconds: 60,
 });
 
+const supportDonationRateLimiter = createRateLimiter({
+  keyGenerator: getUserOrIpKey,
+  keyPrefix: 'rl:support:donation',
+  maxRequests: 15,
+  message: 'Too many support payment requests. Please wait a few minutes before trying again.',
+  windowSeconds: 600,
+});
+
 export {
   authForgotPasswordRateLimiter,
   authLoginRateLimiter,
@@ -297,5 +305,6 @@ export {
   settingsPreferencesRateLimiter,
   settingsSecurityRateLimiter,
   subscriptionRateLimiter,
-  subscriptionReadRateLimiter
+  subscriptionReadRateLimiter,
+  supportDonationRateLimiter
 };

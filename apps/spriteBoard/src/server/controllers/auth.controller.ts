@@ -50,6 +50,7 @@ import {
 import { getClientIp } from '../utils/ip.util.js';
 import { getCurrentUser, getLinkedAccounts, getValidatedCurrentUser, resetAuthStatusCache } from '../middlewares/auth.middleware.js';
 import { getRedisClient } from '../config/redis.config.js';
+import { localizeServerPath, resolveRequestLanguage } from '../utils/i18n.util.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
 import { sanitizeUser } from '../utils/user.util.js';
@@ -190,7 +191,7 @@ async function sendRegistrationCode(req: Request, res: Response): Promise<void> 
 
     if (!reused) {
       try {
-        await sendVerificationCodeEmail(trimmedEmail, trimmedUsername, activeCode);
+        await sendVerificationCodeEmail(trimmedEmail, trimmedUsername, activeCode, resolveRequestLanguage(req));
         logger.auth.info(`[Register] Verification email sent to ${trimmedEmail} (IP: ${clientIp})`);
       } catch (mailError) {
         logger.auth.error('[Register] Failed to send email via SMTP:', mailError);
@@ -252,7 +253,7 @@ async function resendRegistrationCode(req: Request, res: Response): Promise<void
 
     if (!reused) {
       try {
-        await sendVerificationCodeEmail(trimmedEmail, pending.username, activeCode);
+        await sendVerificationCodeEmail(trimmedEmail, pending.username, activeCode, resolveRequestLanguage(req));
         logger.auth.info(`[ResendCode] Verification email resent to ${trimmedEmail} (IP: ${clientIp})`);
       } catch (mailError) {
         logger.auth.error('[ResendCode] Failed to resend email via SMTP:', mailError);
@@ -298,6 +299,7 @@ async function verifyRegistrationCode(req: Request, res: Response): Promise<void
     const newUser = await createUser({
       email: pending.email,
       enrolledVia: 'self_register',
+      language: resolveRequestLanguage(req),
       passwordHash: pending.passwordHash,
       registrationIp: clientIp,
       username: pending.username,
@@ -519,10 +521,13 @@ async function forgotPassword(req: Request, res: Response): Promise<void> {
     if (user) {
       const { reused, token } = await createPasswordResetToken(trimmedEmail, 600);
       if (!reused) {
-        const resetUrl = `${config.appUrl}/reset-password?email=${encodeURIComponent(trimmedEmail)}&token=${encodeURIComponent(token)}`;
+        const userPrefs = await getUserPreferences(user.id).catch(() => null);
+        const mailLang = userPrefs?.language || resolveRequestLanguage(req);
+        const baseUrl = (config.appUrl || '').replace(/\/+$/, '');
+        const resetUrl = `${baseUrl}${localizeServerPath('/reset-password', mailLang)}?email=${encodeURIComponent(trimmedEmail)}&token=${encodeURIComponent(token)}`;
 
         try {
-          await sendPasswordResetEmail(trimmedEmail, resetUrl);
+          await sendPasswordResetEmail(trimmedEmail, resetUrl, mailLang);
           logger.auth.info(`[ForgotPassword] Password reset email sent to ${trimmedEmail} (IP: ${clientIp})`);
         } catch (mailError) {
           logger.auth.error('[ForgotPassword] Failed to send password reset email via SMTP:', mailError);

@@ -1,3 +1,4 @@
+import { escapeHtml } from '../utils/dom.util.js';
 import { getTurnstileToken, resetTurnstile } from '../services/turnstile.service.js';
 import { i18n } from '../i18n/i18n.service.js';
 import { postApi, setAuthState } from '../services/api.service.js';
@@ -688,7 +689,7 @@ async function createLoginView(onNavigate: (path: string) => void): Promise<HTML
   container.setAttribute('data-ref', 'login-wrapper');
   container.innerHTML = `
     <a class="component-brand" data-ref="login-home-link" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('home.brand_name')}">
-      <img class="component-brand__img" data-ref="logo-img" alt="${i18n.t('home.brand_name')}" src="/logo.svg" />
+      <span class="component-brand__text" data-ref="brand-text">${escapeHtml(i18n.t('home.brand_prefix'))}<span class="component-brand__accent">${escapeHtml(i18n.t('home.brand_suffix'))}</span></span>
     </a>
     <div class="component-card component-card--auth" data-ref="login-card">
       <div data-ref="login-step-main">
@@ -758,7 +759,7 @@ async function createRegisterView(onNavigate: (path: string) => void): Promise<H
   container.setAttribute('data-ref', 'register-wrapper');
   container.innerHTML = `
     <a class="component-brand" data-ref="register-home-link" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('home.brand_name')}">
-      <img class="component-brand__img" data-ref="logo-img" alt="${i18n.t('home.brand_name')}" src="/logo.svg" />
+      <span class="component-brand__text" data-ref="brand-text">${escapeHtml(i18n.t('home.brand_prefix'))}<span class="component-brand__accent">${escapeHtml(i18n.t('home.brand_suffix'))}</span></span>
     </a>
     <div class="component-card component-card--auth" data-ref="register-card">
       <div data-ref="register-step-1">
@@ -853,7 +854,7 @@ async function createForgotPasswordView(onNavigate: (path: string) => void): Pro
   container.setAttribute('data-ref', 'forgot-wrapper');
   container.innerHTML = `
     <a class="component-brand" data-ref="forgot-home-link" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('home.brand_name')}">
-      <img class="component-brand__img" data-ref="logo-img" alt="${i18n.t('home.brand_name')}" src="/logo.svg" />
+      <span class="component-brand__text" data-ref="brand-text">${escapeHtml(i18n.t('home.brand_prefix'))}<span class="component-brand__accent">${escapeHtml(i18n.t('home.brand_suffix'))}</span></span>
     </a>
     <div class="component-card component-card--auth" data-ref="forgot-card">
       <div data-ref="forgot-step-main">
@@ -891,7 +892,7 @@ async function createResetPasswordView(onNavigate: (path: string) => void): Prom
   container.setAttribute('data-ref', 'reset-wrapper');
   container.innerHTML = `
     <a class="component-brand" data-ref="reset-home-link" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('home.brand_name')}">
-      <img class="component-brand__img" data-ref="logo-img" alt="${i18n.t('home.brand_name')}" src="/logo.svg" />
+      <span class="component-brand__text" data-ref="brand-text">${escapeHtml(i18n.t('home.brand_prefix'))}<span class="component-brand__accent">${escapeHtml(i18n.t('home.brand_suffix'))}</span></span>
     </a>
     <div class="component-card component-card--auth" data-ref="reset-card">
       <div data-ref="reset-step-main">

@@ -42,22 +42,38 @@ const MAX_PLACEMENT_PIXELS = 100000;
 const MAX_SECRET_MESSAGE_LENGTH_FREE = 500;
 const MAX_SECRET_MESSAGE_LENGTH_PRO = 2500;
 const PLACE_DEFAULT_PALETTE = [
+  '#6D001A',
+  '#BE0039',
+  '#FF4500',
+  '#FFA800',
+  '#FFD635',
+  '#FFF8B8',
+  '#00A368',
+  '#00CC78',
+  '#7EED56',
+  '#00756F',
+  '#009EAA',
+  '#00CCC0',
+  '#2450A4',
+  '#3690EA',
+  '#51E9F4',
+  '#493AC1',
+  '#6A5CFF',
+  '#94B3FF',
+  '#811E9F',
+  '#B44AC0',
+  '#E4ABFF',
+  '#DE107F',
+  '#FF3881',
+  '#FF99AA',
+  '#6D482F',
+  '#9C6926',
+  '#FFB470',
   '#000000',
-  '#52525B',
-  '#A1A1AA',
+  '#515252',
+  '#898D90',
+  '#D4D7D9',
   '#FFFFFF',
-  '#991B1B',
-  '#EF4444',
-  '#F97316',
-  '#FACC15',
-  '#15803D',
-  '#22C55E',
-  '#06B6D4',
-  '#1D4ED8',
-  '#3B82F6',
-  '#7C3AED',
-  '#EC4899',
-  '#92400E',
 ];
 const PLACE_RING_RADIUS = 17.5;
 const PLACE_RING_CIRCUMFERENCE = 2 * Math.PI * PLACE_RING_RADIUS;
@@ -147,6 +163,10 @@ function formatDisplayHost(urlStr: string): string {
   } catch {
     return urlStr;
   }
+}
+
+function isAdsEnabled(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.__APP_ADSENSE__?.enabled);
 }
 
 function getSecretMaxMessageLength(): number {
@@ -265,8 +285,12 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   canvasEl.className = 'component-viewport-canvas';
   canvasEl.setAttribute('data-ref', 'pixel-canvas');
 
+  const topBar = document.createElement('div');
+  topBar.className = 'component-viewport-topbar';
+  topBar.setAttribute('data-ref', 'canvas-top-bar');
+
   const nameOverlay = document.createElement('div');
-  nameOverlay.className = 'component-viewport-overlay component-viewport-overlay--top-left';
+  nameOverlay.className = 'component-viewport-topbar__group';
   nameOverlay.setAttribute('data-ref', 'canvas-name-overlay');
 
   const nameBadge = document.createElement('span');
@@ -284,8 +308,33 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     nameOverlay.appendChild(closedBadge);
   }
 
+  let placeLiveBadgeEl: HTMLSpanElement | null = null;
+  let placeLiveDotEl: HTMLSpanElement | null = null;
+  let placeLiveTextEl: HTMLSpanElement | null = null;
+  if (isPlaceCanvas) {
+    placeLiveBadgeEl = document.createElement('span');
+    placeLiveBadgeEl.className = 'component-badge component-badge--dark-translucent component-badge--live';
+    placeLiveBadgeEl.setAttribute('data-ref', 'canvas-place-live-badge');
+
+    placeLiveDotEl = document.createElement('span');
+    placeLiveDotEl.className = 'component-badge__live-dot';
+    placeLiveDotEl.setAttribute('data-ref', 'canvas-place-live-dot');
+    placeLiveDotEl.setAttribute('aria-hidden', 'true');
+
+    placeLiveTextEl = document.createElement('span');
+    placeLiveTextEl.setAttribute('data-ref', 'canvas-place-live-text');
+    placeLiveTextEl.textContent = i18n.t('canvas.place_connecting');
+
+    placeLiveBadgeEl.appendChild(placeLiveDotEl);
+    placeLiveBadgeEl.appendChild(placeLiveTextEl);
+    if (canvasData.is_closed) {
+      placeLiveBadgeEl.classList.add('is-hidden');
+    }
+    nameOverlay.appendChild(placeLiveBadgeEl);
+  }
+
   const coordsOverlay = document.createElement('div');
-  coordsOverlay.className = 'component-viewport-overlay component-viewport-overlay--top-right';
+  coordsOverlay.className = 'component-viewport-topbar__group component-viewport-topbar__group--end';
   coordsOverlay.setAttribute('data-ref', 'canvas-coords-overlay');
 
   const coordsBadge = document.createElement('span');
@@ -326,7 +375,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   renderIcons(coordsOverlay);
 
   const sharePickOverlay = document.createElement('div');
-  sharePickOverlay.className = 'component-viewport-overlay component-viewport-overlay--top-center is-hidden';
+  sharePickOverlay.className = 'component-viewport-topbar__group component-viewport-topbar__group--center is-hidden';
   sharePickOverlay.setAttribute('data-ref', 'canvas-share-pick-overlay');
 
   const sharePickBadge = document.createElement('span');
@@ -381,11 +430,36 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   logoTooltip.appendChild(logoTooltipVotes);
   renderIcons(logoTooltip);
 
+  topBar.appendChild(nameOverlay);
+  topBar.appendChild(coordsOverlay);
+  topBar.appendChild(sharePickOverlay);
+
   container.appendChild(canvasEl);
-  container.appendChild(nameOverlay);
-  container.appendChild(sharePickOverlay);
-  container.appendChild(coordsOverlay);
+  container.appendChild(topBar);
   container.appendChild(logoTooltip);
+
+  const zoomControlsOverlay = document.createElement('div');
+  zoomControlsOverlay.className = 'component-viewport-overlay component-viewport-overlay--bottom-right component-zoom-controls';
+  zoomControlsOverlay.setAttribute('data-ref', 'canvas-zoom-controls');
+  zoomControlsOverlay.innerHTML = `
+    <div class="component-zoom-controls__group" data-ref="canvas-zoom-group">
+      <button type="button" class="component-zoom-controls__btn" data-ref="btn-canvas-zoom-out" data-tooltip="${escapeHtml(i18n.t('canvas.zoom_out'))}" aria-label="${escapeHtml(i18n.t('canvas.zoom_out'))}">
+        <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#remove"></use></svg>
+      </button>
+      <button type="button" class="component-zoom-controls__btn" data-ref="btn-canvas-zoom-reset" data-tooltip="${escapeHtml(i18n.t('canvas.zoom_reset'))}" aria-label="${escapeHtml(i18n.t('canvas.zoom_reset'))}">
+        <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#center_focus_strong"></use></svg>
+      </button>
+      <button type="button" class="component-zoom-controls__btn" data-ref="btn-canvas-zoom-in" data-tooltip="${escapeHtml(i18n.t('canvas.zoom_in'))}" aria-label="${escapeHtml(i18n.t('canvas.zoom_in'))}">
+        <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>
+      </button>
+    </div>
+  `;
+  renderIcons(zoomControlsOverlay);
+  container.appendChild(zoomControlsOverlay);
+
+  const btnZoomOut = zoomControlsOverlay.querySelector<HTMLButtonElement>('[data-ref="btn-canvas-zoom-out"]');
+  const btnZoomReset = zoomControlsOverlay.querySelector<HTMLButtonElement>('[data-ref="btn-canvas-zoom-reset"]');
+  const btnZoomIn = zoomControlsOverlay.querySelector<HTMLButtonElement>('[data-ref="btn-canvas-zoom-in"]');
 
   let logoPriceOverlay: HTMLDivElement | null = null;
   let logoPriceBadge: HTMLButtonElement | null = null;
@@ -411,10 +485,12 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   let btnPlaceAction: HTMLButtonElement | null = null;
   let btnPlaceClear: HTMLButtonElement | null = null;
   let placeToolbarDot: HTMLSpanElement | null = null;
+  let placeToolbarGoogleIcon: SVGSVGElement | null = null;
   let placeActionLabelEl: HTMLSpanElement | null = null;
   let placeChargeRingEl: HTMLDivElement | null = null;
   let placeChargeProgressEl: SVGCircleElement | null = null;
   let placeChargeValueEl: HTMLSpanElement | null = null;
+  let btnPlaceRefillAd: HTMLButtonElement | null = null;
 
   if (isPlaceCanvas && !canvasData.is_closed) {
     placeBottomOverlay = document.createElement('div');
@@ -424,6 +500,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       <div class="component-place-dock" data-ref="place-dock">
         <div class="component-place-toolbar" data-ref="place-toolbar">
           <button type="button" class="component-place-toolbar__btn" data-ref="btn-place-action">
+            <svg class="component-icon component-icon--colored is-hidden" data-ref="place-toolbar-google-icon" aria-hidden="true"><use href="/icons.svg#google_colored"></use></svg>
             <span class="component-place-toolbar__dot" data-ref="place-toolbar-color-dot"></span>
             <span data-ref="btn-place-action-label">${escapeHtml(i18n.t('canvas.place_select_mode_btn'))}</span>
           </button>
@@ -438,6 +515,9 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
           </svg>
           <span class="component-place-charge-ring__value" data-ref="place-charge-ring-value">0</span>
         </div>
+        <button type="button" class="component-place-refill-btn is-hidden" data-ref="btn-place-refill-ad" aria-label="${escapeHtml(i18n.t('canvas.place_refill_btn_tooltip'))}" data-tooltip="${escapeHtml(i18n.t('canvas.place_refill_btn_tooltip'))}">
+          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#bolt"></use></svg>
+        </button>
       </div>
     `;
     renderIcons(placeBottomOverlay);
@@ -446,10 +526,12 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     btnPlaceAction = placeBottomOverlay.querySelector<HTMLButtonElement>('[data-ref="btn-place-action"]');
     btnPlaceClear = placeBottomOverlay.querySelector<HTMLButtonElement>('[data-ref="btn-place-clear"]');
     placeToolbarDot = placeBottomOverlay.querySelector<HTMLSpanElement>('[data-ref="place-toolbar-color-dot"]');
+    placeToolbarGoogleIcon = placeBottomOverlay.querySelector<SVGSVGElement>('[data-ref="place-toolbar-google-icon"]');
     placeActionLabelEl = placeBottomOverlay.querySelector<HTMLSpanElement>('[data-ref="btn-place-action-label"]');
     placeChargeRingEl = placeBottomOverlay.querySelector<HTMLDivElement>('[data-ref="place-charge-ring"]');
     placeChargeProgressEl = placeBottomOverlay.querySelector<SVGCircleElement>('[data-ref="place-charge-ring-progress"]');
     placeChargeValueEl = placeBottomOverlay.querySelector<HTMLSpanElement>('[data-ref="place-charge-ring-value"]');
+    btnPlaceRefillAd = placeBottomOverlay.querySelector<HTMLButtonElement>('[data-ref="btn-place-refill-ad"]');
   }
 
   const ctx = canvasEl.getContext('2d');
@@ -612,8 +694,10 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   }
   const previewBackdropCtx = previewBackdropCanvas ? previewBackdropCanvas.getContext('2d') : null;
   const loadedChunkKeys = new Set<string>();
-  const chunkAbortController = new AbortController();
-  const livePaintedPixelKeys = new Set<string>();
+  let activeChunkAbortController: AbortController | null = null;
+  let chunkLoadSeq = 0;
+  const livePaintedPixels = new Map<string, [number, number, number]>();
+  const recentLivePulses: Array<{ color: string; createdAt: number; x: number; y: number }> = [];
 
   const rasterCanvas = document.createElement('canvas');
   const rasterCtx = rasterCanvas.getContext('2d', { willReadFrequently: true });
@@ -693,6 +777,8 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   let isPlaceConnected = false;
   let hadPlaceReconnect = false;
   let isSubmittingPlaceBatch = false;
+  let isRefillingQuota = false;
+  let activeRefillAdTimer: ReturnType<typeof setInterval> | null = null;
   const initialPlacePalette = Array.isArray(canvasData.place_palette)
     ? Array.from(
       new Set(
@@ -717,10 +803,12 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   };
   let placeWs: WebSocket | null = null;
   let placeReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let placeHeartbeatInterval: ReturnType<typeof setInterval> | null = null;
   let placeTimerInterval: ReturnType<typeof setInterval> | null = null;
   let placeRingGainTimer: ReturnType<typeof setTimeout> | null = null;
   let placeReconnectAttempt = 0;
   let placeSessionSeq = 0;
+  let lastPlaceAuthKey = currentUser ? `${currentUser.id}:${currentUser.subscription_tier || 'free'}` : 'guest';
 
   const buildCanvasShareUrl = (designUuid?: string): string => {
     const base = `${window.location.origin}${window.location.pathname}`;
@@ -739,6 +827,20 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     return url.toString();
   };
 
+  const syncZoomButtons = () => {
+    if (btnZoomOut) {
+      btnZoomOut.disabled = !initialized || scale <= minScale + 0.001;
+    }
+    if (btnZoomIn) {
+      btnZoomIn.disabled = !initialized || scale >= maxScale - 0.001;
+    }
+    if (btnZoomReset) {
+      btnZoomReset.disabled = !initialized;
+    }
+  };
+
+  syncZoomButtons();
+
   const clampViewportOffsets = () => {
     if (viewportWidth <= 0 || viewportHeight <= 0) return;
     const boardPxW = boardWidth * scale;
@@ -755,6 +857,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     offsetY = minOffsetY > maxOffsetY
       ? (viewportHeight - boardPxH) / 2
       : Math.max(minOffsetY, Math.min(maxOffsetY, offsetY));
+    syncZoomButtons();
   };
 
   const focusPlacement = (placement: CanvasPlacementPublic) => {
@@ -1967,6 +2070,48 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       const hoverKey = `${activeHoverPixel.x},${activeHoverPixel.y}`;
       drawMergedPixelOutline([activeHoverPixel], new Set([hoverKey]), '#000000');
     }
+
+    if (isPlaceCanvas && recentLivePulses.length > 0) {
+      const now = performance.now();
+      let writeIdx = 0;
+      for (let i = 0; i < recentLivePulses.length; i += 1) {
+        const p = recentLivePulses[i];
+        const age = now - p.createdAt;
+        if (age < 900) {
+          recentLivePulses[writeIdx] = p;
+          writeIdx += 1;
+          const t = Math.max(0, age / 900);
+          const pxCenterX = offsetX + (p.x + 0.5) * scale;
+          const pxCenterY = offsetY + (p.y + 0.5) * scale;
+          if (
+            pxCenterX >= -24 &&
+            pxCenterX <= viewportWidth + 24 &&
+            pxCenterY >= -24 &&
+            pxCenterY <= viewportHeight + 24
+          ) {
+            const radius = Math.max(3, scale * 0.6) + t * 8;
+            const alpha = (1 - t) * 0.75;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pxCenterX, pxCenterY, radius + 1, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(pxCenterX, pxCenterY, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+      recentLivePulses.length = writeIdx;
+      if (recentLivePulses.length > 0) {
+        scheduleDraw();
+      }
+    }
   };
 
   const scheduleDraw = () => {
@@ -2028,6 +2173,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
         clampViewportOffsets();
       }
       initialized = true;
+      syncZoomButtons();
     } else {
       scale = Math.max(minScale, Math.min(maxScale, scale));
       clampViewportOffsets();
@@ -2063,6 +2209,47 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     updateLogoTooltip(e.clientX, e.clientY, e.shiftKey, rect);
     scheduleDraw();
   };
+
+  const applyViewportZoom = (factor: number) => {
+    if (!initialized || viewportWidth <= 0 || viewportHeight <= 0) return;
+    const centerX = viewportWidth / 2;
+    const centerY = viewportHeight / 2;
+    const nextScale = Math.max(minScale, Math.min(maxScale, scale * factor));
+    if (nextScale === scale) {
+      syncZoomButtons();
+      return;
+    }
+    offsetX = centerX - ((centerX - offsetX) / scale) * nextScale;
+    offsetY = centerY - ((centerY - offsetY) / scale) * nextScale;
+    scale = nextScale;
+    clampViewportOffsets();
+    scheduleDraw();
+  };
+
+  const resetViewportZoom = () => {
+    if (!initialized || viewportWidth <= 0 || viewportHeight <= 0) return;
+    const fitScale = Math.min(
+      (viewportWidth * 0.85) / boardWidth,
+      (viewportHeight * 0.85) / boardHeight
+    );
+    scale = Math.max(minScale, Math.min(maxScale, fitScale));
+    offsetX = (viewportWidth - boardWidth * scale) / 2;
+    offsetY = (viewportHeight - boardHeight * scale) / 2;
+    clampViewportOffsets();
+    scheduleDraw();
+  };
+
+  btnZoomOut?.addEventListener('click', () => {
+    applyViewportZoom(1 / 1.4);
+  });
+
+  btnZoomReset?.addEventListener('click', () => {
+    resetViewportZoom();
+  });
+
+  btnZoomIn?.addEventListener('click', () => {
+    applyViewportZoom(1.4);
+  });
 
   const applyPlacePixelPoint = (wx: number, wy: number): boolean => {
     if (wx < 0 || wx >= boardWidth || wy < 0 || wy >= boardHeight) return false;
@@ -2496,6 +2683,10 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
         trackPlacementEvent(placement.uuid, 'click');
         openPlacementModal(placement);
       } else if (isSecretCanvas && !canvasData.is_closed) {
+        if (!currentUser) {
+          layoutNav.setDrawerOpen(true);
+          return;
+        }
         const isAlreadyOccupied = occupiedGrid[wy * boardWidth + wx] === 1;
         if (isAlreadyOccupied) {
           showToast(i18n.t('canvas.secret_pixel_occupied'), 'info');
@@ -3014,16 +3205,55 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
   const syncPlaceUi = () => {
     if (!isPlaceCanvas) return;
 
-    canvasEl.classList.toggle('is-place-select', isPlaceSelectMode && !canvasData.is_closed);
+    if (placeLiveBadgeEl && placeLiveTextEl) {
+      if (canvasData.is_closed) {
+        placeLiveBadgeEl.classList.add('is-hidden');
+      } else {
+        placeLiveBadgeEl.classList.remove('is-hidden');
+        placeLiveBadgeEl.classList.toggle('is-live', isPlaceConnected);
+        placeLiveBadgeEl.classList.toggle(
+          'is-reconnecting',
+          !isPlaceConnected && (hadPlaceReconnect || placeReconnectAttempt > 0)
+        );
+        if (isPlaceConnected && placeQuota.onlineCount > 0) {
+          placeLiveTextEl.textContent = i18n.t('canvas.place_live_online', { count: placeQuota.onlineCount });
+        } else if (hadPlaceReconnect || placeReconnectAttempt > 0) {
+          placeLiveTextEl.textContent = i18n.t('canvas.place_disconnected');
+        } else {
+          placeLiveTextEl.textContent = i18n.t('canvas.place_connecting');
+        }
+      }
+    }
+
+    const isGuest = !currentUser;
+    if (isGuest) {
+      isPlaceSelectMode = false;
+      if (stagedPlacePixels.size > 0) {
+        stagedPlacePixels.clear();
+        scheduleDraw();
+      }
+    }
+
+    canvasEl.classList.toggle('is-place-select', !isGuest && isPlaceSelectMode && !canvasData.is_closed);
 
     if (placeToolbarDot) {
       const activeColor = placePalette[selectedPlaceColorIndex] || placePalette[0] || PLACE_DEFAULT_PALETTE[0];
       placeToolbarDot.style.backgroundColor = activeColor;
       placeToolbarDot.setAttribute('data-color-hex', activeColor);
+      placeToolbarDot.classList.toggle('is-hidden', isGuest);
+    }
+
+    if (placeToolbarGoogleIcon) {
+      placeToolbarGoogleIcon.classList.toggle('is-hidden', !isGuest);
     }
 
     if (btnPlaceAction && placeActionLabelEl) {
-      if (stagedPlacePixels.size > 0) {
+      if (isGuest) {
+        placeActionLabelEl.textContent = i18n.t('auth.continue_google');
+        btnPlaceAction.classList.add('component-place-toolbar__btn--primary');
+        btnPlaceAction.classList.remove('is-active');
+        btnPlaceAction.disabled = Boolean(canvasData.is_closed);
+      } else if (stagedPlacePixels.size > 0) {
         placeActionLabelEl.textContent = i18n.t('canvas.place_commit_btn_count', { count: stagedPlacePixels.size });
         btnPlaceAction.classList.add('component-place-toolbar__btn--primary');
         btnPlaceAction.classList.remove('is-active');
@@ -3041,25 +3271,19 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     }
 
     if (btnPlaceClear) {
-      btnPlaceClear.classList.toggle('is-hidden', stagedPlacePixels.size === 0);
+      btnPlaceClear.classList.toggle('is-hidden', isGuest || stagedPlacePixels.size === 0);
     }
 
     if (placeChargeRingEl && placeChargeProgressEl && placeChargeValueEl) {
-      placeChargeProgressEl.style.strokeDasharray = String(PLACE_RING_CIRCUMFERENCE);
-      placeChargeRingEl.setAttribute(
-        'aria-label',
-        i18n.t('canvas.place_charge_ring_aria', { available: placeQuota.available, max: placeQuota.max })
-      );
-
-      if (!placeQuota.authenticated) {
-        placeChargeValueEl.textContent = String(placeQuota.max);
-        placeChargeProgressEl.style.strokeDashoffset = '0';
-        placeChargeRingEl.setAttribute(
-          'data-tooltip',
-          i18n.t('canvas.place_charge_ring_guest', { max: placeQuota.max })
-        );
-        placeChargeRingEl.classList.remove('is-empty');
+      if (isGuest) {
+        placeChargeRingEl.classList.add('is-hidden');
       } else {
+        placeChargeRingEl.classList.remove('is-hidden');
+        placeChargeProgressEl.style.strokeDasharray = String(PLACE_RING_CIRCUMFERENCE);
+        placeChargeRingEl.setAttribute(
+          'aria-label',
+          i18n.t('canvas.place_charge_ring_aria', { available: placeQuota.available, max: placeQuota.max })
+        );
         placeChargeValueEl.textContent = String(placeQuota.available);
         if (placeQuota.available >= placeQuota.max) {
           placeChargeProgressEl.style.strokeDashoffset = '0';
@@ -3087,9 +3311,20 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       }
     }
 
+    if (btnPlaceRefillAd) {
+      const showRefill = isAdsEnabled() && !isGuest && !placeQuota.isPro && !canvasData.is_closed;
+      btnPlaceRefillAd.classList.toggle('is-hidden', !showRefill);
+      const isFull = placeQuota.available >= placeQuota.max;
+      btnPlaceRefillAd.disabled = isFull || isRefillingQuota;
+      btnPlaceRefillAd.setAttribute(
+        'data-tooltip',
+        isFull ? i18n.t('canvas.place_refill_full_tooltip') : i18n.t('canvas.place_refill_btn_tooltip')
+      );
+    }
+
     layoutNav.updatePlaceDrawerState({
       available: placeQuota.available,
-      isAuthenticated: placeQuota.authenticated,
+      isAuthenticated: Boolean(currentUser),
       isClosed: Boolean(canvasData.is_closed),
       isPro: placeQuota.isPro,
       max: placeQuota.max,
@@ -3181,6 +3416,29 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     }
   };
 
+  const closePlaceSocketSafely = (targetWs: WebSocket | null) => {
+    if (placeHeartbeatInterval) {
+      clearInterval(placeHeartbeatInterval);
+      placeHeartbeatInterval = null;
+    }
+    if (!targetWs) return;
+    if (targetWs.readyState === WebSocket.OPEN) {
+      try {
+        targetWs.close(1000);
+      } catch {}
+    } else if (targetWs.readyState === WebSocket.CONNECTING) {
+      targetWs.addEventListener(
+        'open',
+        () => {
+          try {
+            targetWs.close(1000);
+          } catch {}
+        },
+        { once: true }
+      );
+    }
+  };
+
   const connectPlaceWebSocket = async () => {
     if (!isPlaceCanvas || isPlaceDisposed) return;
 
@@ -3189,12 +3447,9 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       clearTimeout(placeReconnectTimer);
       placeReconnectTimer = null;
     }
-    if (placeWs) {
-      try {
-        placeWs.close();
-      } catch {}
-      placeWs = null;
-    }
+    const prevWs = placeWs;
+    placeWs = null;
+    closePlaceSocketSafely(prevWs);
 
     isPlaceConnected = false;
     syncPlaceUi();
@@ -3254,12 +3509,22 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     ws.addEventListener('open', () => {
       if (isPlaceDisposed || ws !== placeWs) return;
       isPlaceConnected = true;
+      if (placeHeartbeatInterval) {
+        clearInterval(placeHeartbeatInterval);
+      }
+      placeHeartbeatInterval = setInterval(() => {
+        if (!isPlaceDisposed && ws === placeWs && ws.readyState === WebSocket.OPEN) {
+          try {
+            ws.send('{"type":"ping"}');
+          } catch {}
+        }
+      }, 25000);
       const wasReconnect = hadPlaceReconnect || placeReconnectAttempt > 0;
       hadPlaceReconnect = false;
       placeReconnectAttempt = 0;
       syncPlaceUi();
       if (wasReconnect) {
-        livePaintedPixelKeys.clear();
+        livePaintedPixels.clear();
         void loadChunksProgressively();
       }
     });
@@ -3317,7 +3582,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       }
 
       if (msg.type === 'resync_required') {
-        livePaintedPixelKeys.clear();
+        livePaintedPixels.clear();
         void loadChunksProgressively();
         return;
       }
@@ -3331,11 +3596,12 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       }
 
       if (msg.type === 'quota') {
+        const q = msg.quota && typeof msg.quota === 'object' ? msg.quota : msg;
         applyPlaceQuotaSnapshot({
-          available: msg.available,
-          max: msg.max,
-          nextRechargeMs: msg.nextRechargeMs,
-          rechargeSeconds: msg.rechargeSeconds,
+          available: q.available,
+          max: q.max,
+          nextRechargeMs: q.nextRechargeMs,
+          rechargeSeconds: q.rechargeSeconds,
         });
         return;
       }
@@ -3350,17 +3616,22 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       if (msg.type === 'pixel_batch') {
         const incomingPixels = Array.isArray(msg.pixels) ? msg.pixels : [];
         if (offscreenCtx && incomingPixels.length > 0) {
+          const pulseNow = performance.now();
           for (const px of incomingPixels) {
             const pxX = Number(px.x);
             const pxY = Number(px.y);
             const pxColor = String(px.color || '#000000');
             if (!Number.isInteger(pxX) || !Number.isInteger(pxY)) continue;
             if (pxX < 0 || pxX >= boardWidth || pxY < 0 || pxY >= boardHeight) continue;
-            livePaintedPixelKeys.add(`${pxX},${pxY}`);
+            livePaintedPixels.set(`${pxX},${pxY}`, parseHexRgb(pxColor));
+            recentLivePulses.push({ color: pxColor, createdAt: pulseNow, x: pxX, y: pxY });
             offscreenCtx.fillStyle = pxColor;
             offscreenCtx.fillRect(pxX, pxY, 1, 1);
             occupiedGrid[pxY * boardWidth + pxX] = 1;
             stagedPlacePixels.delete(`${pxX},${pxY}`);
+          }
+          if (recentLivePulses.length > 60) {
+            recentLivePulses.splice(0, recentLivePulses.length - 60);
           }
           scheduleDraw();
         }
@@ -3377,6 +3648,10 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
 
     ws.addEventListener('close', () => {
       if (isPlaceDisposed || ws !== placeWs) return;
+      if (placeHeartbeatInterval) {
+        clearInterval(placeHeartbeatInterval);
+        placeHeartbeatInterval = null;
+      }
       isPlaceConnected = false;
       isSubmittingPlaceBatch = false;
       hadPlaceReconnect = true;
@@ -3393,6 +3668,10 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     btnPlaceAction?.addEventListener('click', () => {
       if (canvasData.is_closed) {
         showToast(i18n.t('canvas.closed_error'), 'info');
+        return;
+      }
+      if (!currentUser) {
+        window.location.href = '/api/auth/google';
         return;
       }
       if (stagedPlacePixels.size === 0) {
@@ -3441,6 +3720,193 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       }
       syncPlaceUi();
       scheduleDraw();
+    });
+
+    const claimQuotaRefill = async (onDone?: () => void) => {
+      if (isRefillingQuota) return;
+      isRefillingQuota = true;
+      syncPlaceUi();
+      try {
+        const refillRes = await postApi<{
+          code?: string;
+          ok?: boolean;
+          quota?: {
+            available: number;
+            max: number;
+            nextRechargeMs: number;
+            rechargeSeconds: number;
+          };
+          retryAfterSeconds?: number;
+        }>(`/api/canvases/${encodeURIComponent(canvasData.uuid)}/place-quota/refill`, {});
+
+        if (refillRes.ok && refillRes.quota) {
+          applyPlaceQuotaSnapshot({
+            available: refillRes.quota.available,
+            max: refillRes.quota.max,
+            nextRechargeMs: refillRes.quota.nextRechargeMs,
+            rechargeSeconds: refillRes.quota.rechargeSeconds,
+          });
+          if (placeWs && placeWs.readyState === WebSocket.OPEN) {
+            try {
+              placeWs.send('{"type":"sync_quota"}');
+            } catch {}
+          }
+          if (placeChargeRingEl) {
+            placeChargeRingEl.classList.remove('is-gained');
+            void placeChargeRingEl.offsetWidth;
+            placeChargeRingEl.classList.add('is-gained');
+          }
+          showToast(i18n.t('canvas.place_refill_success'), 'success');
+        } else if (refillRes.code === 'REFILL_COOLDOWN') {
+          showToast(
+            i18n.t('canvas.place_refill_cooldown', {
+              seconds: Number(refillRes.retryAfterSeconds) || 120,
+            }),
+            'info'
+          );
+        } else if (refillRes.code === 'REFILL_DAILY_LIMIT') {
+          showToast(i18n.t('canvas.place_refill_daily_limit'), 'info');
+        } else {
+          showToast(i18n.t('canvas.place_refill_error'), 'error');
+        }
+      } catch {
+        showToast(i18n.t('canvas.place_refill_error'), 'error');
+      } finally {
+        isRefillingQuota = false;
+        syncPlaceUi();
+        if (onDone) {
+          onDone();
+        }
+      }
+    };
+
+    const startVideoAdFlow = () => {
+      if (isPlaceDisposed || isRefillingQuota || !isAdsEnabled()) return;
+      const adConfig = typeof window !== 'undefined' ? window.__APP_ADSENSE__ : undefined;
+      if (adConfig?.h5GamesEnabled && typeof window.adBreak === 'function') {
+        window.adBreak({
+          adDismissed: () => {
+            showToast(i18n.t('canvas.place_refill_video_cancel_warning'), 'info');
+          },
+          adViewed: () => {
+            void claimQuotaRefill();
+          },
+          beforeReward: (showAdFn: () => void) => {
+            showAdFn();
+          },
+          name: 'place_quota_refill',
+          type: 'reward',
+        });
+        return;
+      }
+
+      const adDurationMs = 15000;
+      const startedAt = Date.now();
+      let completed = false;
+      const videoBodyHtml = `
+        <div class="component-ad-video-stage" data-ref="ad-video-stage">
+          <div class="component-ad-video-stage__screen" data-ref="ad-video-screen">
+            <div class="component-ad-video-stage__top">
+              <span class="component-ad-video-stage__badge" data-ref="ad-video-badge">${escapeHtml(i18n.t('canvas.place_refill_video_badge'))}</span>
+              <span class="component-ad-video-stage__timer" data-ref="ad-video-timer">${escapeHtml(i18n.t('canvas.place_refill_video_remaining', { seconds: 15 }))}</span>
+            </div>
+            <div class="component-ad-video-stage__content">
+              <h3 class="component-ad-video-stage__title" data-ref="ad-video-promo-title">${escapeHtml(i18n.t('canvas.place_refill_video_promo_title'))}</h3>
+              <p class="component-ad-video-stage__desc" data-ref="ad-video-promo-desc">${escapeHtml(i18n.t('canvas.place_refill_video_promo_desc'))}</p>
+            </div>
+            <div class="component-ad-video-stage__track">
+              <div class="component-ad-video-stage__progress" data-ref="ad-video-progress"></div>
+            </div>
+          </div>
+          <p class="component-ad-video-stage__hint" data-ref="ad-video-hint">${escapeHtml(i18n.t('canvas.place_refill_video_cancel_warning'))}</p>
+        </div>
+      `;
+
+      if (activeRefillAdTimer) {
+        clearInterval(activeRefillAdTimer);
+        activeRefillAdTimer = null;
+      }
+
+      const videoModal = openModal({
+        bodyHtml: videoBodyHtml,
+        cancelText: i18n.t('common.close'),
+        onClose: () => {
+          if (activeRefillAdTimer) {
+            clearInterval(activeRefillAdTimer);
+            activeRefillAdTimer = null;
+          }
+          if (!completed && !isPlaceDisposed) {
+            showToast(i18n.t('canvas.place_refill_video_cancel_warning'), 'info');
+          }
+        },
+        showCancel: true,
+        showConfirm: false,
+        size: 'md',
+        title: i18n.t('canvas.place_refill_video_title'),
+      });
+
+      const timerEl = videoModal.body.querySelector<HTMLElement>('[data-ref="ad-video-timer"]');
+      const progressEl = videoModal.body.querySelector<HTMLElement>('[data-ref="ad-video-progress"]');
+
+      activeRefillAdTimer = setInterval(() => {
+        if (isPlaceDisposed) {
+          if (activeRefillAdTimer) {
+            clearInterval(activeRefillAdTimer);
+            activeRefillAdTimer = null;
+          }
+          return;
+        }
+        const elapsed = Date.now() - startedAt;
+        const pct = Math.min(100, Math.round((elapsed / adDurationMs) * 100));
+        if (progressEl) {
+          progressEl.style.width = `${pct}%`;
+        }
+        const remainingSec = Math.max(0, Math.ceil((adDurationMs - elapsed) / 1000));
+        if (remainingSec > 0) {
+          if (timerEl) {
+            timerEl.textContent = i18n.t('canvas.place_refill_video_remaining', { seconds: remainingSec });
+          }
+          return;
+        }
+        completed = true;
+        if (activeRefillAdTimer) {
+          clearInterval(activeRefillAdTimer);
+          activeRefillAdTimer = null;
+        }
+        if (timerEl) {
+          timerEl.textContent = i18n.t('canvas.place_refill_video_claiming');
+        }
+        void claimQuotaRefill(() => {
+          videoModal.close();
+        });
+      }, 250);
+    };
+
+    btnPlaceRefillAd?.addEventListener('click', () => {
+      if (
+        !isAdsEnabled() ||
+        !currentUser ||
+        placeQuota.isPro ||
+        canvasData.is_closed ||
+        isRefillingQuota ||
+        placeQuota.available >= placeQuota.max
+      ) {
+        return;
+      }
+      openModal({
+        cancelText: i18n.t('common.cancel'),
+        confirmClass: 'component-button--black',
+        confirmText: i18n.t('canvas.place_refill_modal_confirm'),
+        description: i18n.t('canvas.place_refill_modal_desc'),
+        onConfirm: () => {
+          startVideoAdFlow();
+          return true;
+        },
+        showCancel: true,
+        showConfirm: true,
+        size: 'sm',
+        title: i18n.t('canvas.place_refill_modal_title'),
+      });
     });
 
     placeTimerInterval = setInterval(() => {
@@ -3499,6 +3965,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       scheduleDraw();
     },
     onSelectColor: (index: number) => {
+      if (!currentUser) return;
       if (index < 0 || index >= placePalette.length) return;
       selectedPlaceColorIndex = index;
       if (!canvasData.is_closed) {
@@ -3511,12 +3978,28 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     syncDrawerState();
     syncSecretDrawer();
     if (isPlaceCanvas) {
-      stagedPlacePixels.clear();
-      scheduleDraw();
-      void connectPlaceWebSocket();
+      const nextAuthKey = currentUser ? `${currentUser.id}:${currentUser.subscription_tier || 'free'}` : 'guest';
+      placeQuota.authenticated = Boolean(currentUser);
+      if (nextAuthKey !== lastPlaceAuthKey) {
+        lastPlaceAuthKey = nextAuthKey;
+        if (!currentUser) {
+          isPlaceSelectMode = false;
+        }
+        stagedPlacePixels.clear();
+        syncPlaceUi();
+        scheduleDraw();
+        void connectPlaceWebSocket();
+      } else {
+        syncPlaceUi();
+      }
     }
   });
   const loadChunksProgressively = async () => {
+    const runSeq = ++chunkLoadSeq;
+    activeChunkAbortController?.abort();
+    const runAbortController = new AbortController();
+    activeChunkAbortController = runAbortController;
+
     const chunkCols = Math.ceil(boardWidth / CANVAS_CHUNK_SIZE);
     const chunkRows = Math.ceil(boardHeight / CANVAS_CHUNK_SIZE);
     const targetPlacement = initialDesignUuid ? placementsByUuid.get(initialDesignUuid) : undefined;
@@ -3542,8 +4025,6 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     queue.sort((a, b) => a.dist - b.dist);
 
     let nextIdx = 0;
-    const workerCanvas = document.createElement('canvas');
-    const workerCtx = workerCanvas.getContext('2d');
     const chunkVersion = !isPlaceCanvas && canvasData.updated_at
       ? `?v=${encodeURIComponent(String(canvasData.updated_at))}`
       : '';
@@ -3560,7 +4041,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
     };
 
     const runWorker = async () => {
-      while (!isViewDisposed) {
+      while (!isViewDisposed && runSeq === chunkLoadSeq) {
         const idx = nextIdx;
         nextIdx += 1;
         if (idx >= queue.length) return;
@@ -3570,51 +4051,102 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
         const rectW = Math.min(CANVAS_CHUNK_SIZE, boardWidth - rectStartX);
         const rectH = Math.min(CANVAS_CHUNK_SIZE, boardHeight - rectStartY);
 
-        let buf: ArrayBuffer;
-        try {
-          const chunkRes = await fetch(
-            `/api/canvases/${encodeURIComponent(uuid)}/chunks/${cx}/${cy}${chunkVersion}`,
-            {
-              credentials: 'same-origin',
-              headers: { Accept: 'application/octet-stream' },
-              signal: chunkAbortController.signal,
-            }
-          );
-          if (chunkRes.status === 204) {
-            loadedChunkKeys.add(`${cx},${cy}`);
-            clearPreviewBackdropChunk(cx, cy);
-            if (offscreenCtx && livePaintedPixelKeys.size === 0 && rectW > 0 && rectH > 0) {
-              offscreenCtx.clearRect(rectStartX, rectStartY, rectW, rectH);
-            }
-            scheduleDraw();
-            continue;
+        let buf: ArrayBuffer | null = null;
+        let isEmptyChunk = false;
+        let fetchSucceeded = false;
+
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (isViewDisposed || runSeq !== chunkLoadSeq || runAbortController.signal.aborted) {
+            return;
           }
-          if (!chunkRes.ok) continue;
-          buf = await chunkRes.arrayBuffer();
-        } catch {
-          if (isViewDisposed) return;
+          try {
+            const chunkRes = await fetch(
+              `/api/canvases/${encodeURIComponent(uuid)}/chunks/${cx}/${cy}${chunkVersion}`,
+              {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/octet-stream' },
+                signal: runAbortController.signal,
+              }
+            );
+            if (isViewDisposed || runSeq !== chunkLoadSeq) return;
+            if (chunkRes.status === 204) {
+              isEmptyChunk = true;
+              fetchSucceeded = true;
+              break;
+            }
+            if (chunkRes.ok) {
+              buf = await chunkRes.arrayBuffer();
+              fetchSucceeded = true;
+              break;
+            }
+          } catch {
+            if (isViewDisposed || runSeq !== chunkLoadSeq || runAbortController.signal.aborted) {
+              return;
+            }
+          }
+          if (attempt === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+        }
+
+        if (!fetchSucceeded || isViewDisposed || runSeq !== chunkLoadSeq) {
           continue;
         }
 
-        if (isViewDisposed || buf.byteLength < 28) continue;
+        if (isEmptyChunk) {
+          loadedChunkKeys.add(`${cx},${cy}`);
+          clearPreviewBackdropChunk(cx, cy);
+          if (offscreenCtx && rectW > 0 && rectH > 0) {
+            if (livePaintedPixels.size === 0) {
+              offscreenCtx.clearRect(rectStartX, rectStartY, rectW, rectH);
+            } else {
+              const buf204 = new Uint8ClampedArray(rectW * rectH * 4);
+              for (let ly = 0; ly < rectH; ly += 1) {
+                const wy = rectStartY + ly;
+                for (let lx = 0; lx < rectW; lx += 1) {
+                  const wx = rectStartX + lx;
+                  const liveRgb = livePaintedPixels.get(`${wx},${wy}`);
+                  if (liveRgb) {
+                    const o = (ly * rectW + lx) * 4;
+                    buf204[o] = liveRgb[0];
+                    buf204[o + 1] = liveRgb[1];
+                    buf204[o + 2] = liveRgb[2];
+                    buf204[o + 3] = 255;
+                    occupiedGrid[wy * boardWidth + wx] = 1;
+                  }
+                }
+              }
+              offscreenCtx.putImageData(new ImageData(buf204, rectW, rectH), rectStartX, rectStartY);
+            }
+          }
+          scheduleDraw();
+          continue;
+        }
+
+        if (!buf || buf.byteLength < 28) continue;
         const view = new DataView(buf);
         if (view.getUint32(0, true) !== CANVAS_CHUNK_MAGIC) continue;
+        if (view.getUint32(4, true) !== cx || view.getUint32(8, true) !== cy) continue;
         const startX = view.getUint32(12, true);
         const startY = view.getUint32(16, true);
         const chunkW = view.getUint32(20, true);
         const chunkH = view.getUint32(24, true);
         const chunkTotal = chunkW * chunkH;
-        if (chunkW === 0 || chunkH === 0 || buf.byteLength < 28 + chunkTotal * 8) continue;
+        if (
+          chunkW === 0 ||
+          chunkH === 0 ||
+          startX + chunkW > boardWidth ||
+          startY + chunkH > boardHeight ||
+          buf.byteLength < 28 + chunkTotal * 8
+        ) {
+          continue;
+        }
 
         const chunkRgba = new Uint8ClampedArray(buf, 28, chunkTotal * 4);
         const chunkIds = new Int32Array(buf, 28 + chunkTotal * 4, chunkTotal);
 
-        if (offscreenCtx && workerCtx) {
-          if (workerCanvas.width !== chunkW || workerCanvas.height !== chunkH) {
-            workerCanvas.width = chunkW;
-            workerCanvas.height = chunkH;
-          }
-          const hasLivePainted = livePaintedPixelKeys.size > 0;
+        if (offscreenCtx) {
+          const hasLivePainted = livePaintedPixels.size > 0;
           const copyRgba = hasLivePainted ? new Uint8ClampedArray(chunkRgba) : chunkRgba;
           for (let ly = 0; ly < chunkH; ly += 1) {
             const wy = startY + ly;
@@ -3624,10 +4156,17 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
               const wx = startX + lx;
               const localIdx = rowLocal + lx;
               const worldIdx = rowWorld + wx;
-              if (hasLivePainted && livePaintedPixelKeys.has(`${wx},${wy}`)) {
-                const o = localIdx * 4;
-                copyRgba[o + 3] = 0;
-                continue;
+              if (hasLivePainted) {
+                const liveRgb = livePaintedPixels.get(`${wx},${wy}`);
+                if (liveRgb) {
+                  const o = localIdx * 4;
+                  copyRgba[o] = liveRgb[0];
+                  copyRgba[o + 1] = liveRgb[1];
+                  copyRgba[o + 2] = liveRgb[2];
+                  copyRgba[o + 3] = 255;
+                  occupiedGrid[worldIdx] = 1;
+                  continue;
+                }
               }
               const pid = chunkIds[localIdx];
               const isOpaque = chunkRgba[localIdx * 4 + 3] === 255;
@@ -3639,11 +4178,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
               }
             }
           }
-          if (!hasLivePainted) {
-            offscreenCtx.clearRect(startX, startY, chunkW, chunkH);
-          }
-          workerCtx.putImageData(new ImageData(copyRgba, chunkW, chunkH), 0, 0);
-          offscreenCtx.drawImage(workerCanvas, startX, startY);
+          offscreenCtx.putImageData(new ImageData(copyRgba, chunkW, chunkH), startX, startY);
         }
 
         loadedChunkKeys.add(`${cx},${cy}`);
@@ -3654,7 +4189,7 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
 
     const workerCount = Math.min(CANVAS_CHUNK_CONCURRENCY, queue.length);
     await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
-    if (!isViewDisposed) {
+    if (!isViewDisposed && runSeq === chunkLoadSeq) {
       allChunksLoaded = true;
       previewBackdropReady = false;
       previewBackdropImg = null;
@@ -3720,7 +4255,8 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       clearTimeout(hoverFetchTimer);
       hoverFetchTimer = null;
     }
-    chunkAbortController.abort();
+    activeChunkAbortController?.abort();
+    activeChunkAbortController = null;
     if (previewBackdropImg) {
       previewBackdropImg.onload = null;
       previewBackdropImg.onerror = null;
@@ -3744,12 +4280,13 @@ async function createCanvasView(uuid: string, navigate?: (path: string) => void)
       clearTimeout(placeRingGainTimer);
       placeRingGainTimer = null;
     }
-    if (placeWs) {
-      try {
-        placeWs.close();
-      } catch {}
-      placeWs = null;
+    if (activeRefillAdTimer) {
+      clearInterval(activeRefillAdTimer);
+      activeRefillAdTimer = null;
     }
+    const activeWs = placeWs;
+    placeWs = null;
+    closePlaceSocketSafely(activeWs);
     layoutNav.setCanvasClosed(false);
     layoutNav.setCanvasMode(null);
     layoutNav.setCanvasDrawerHandlers(null);

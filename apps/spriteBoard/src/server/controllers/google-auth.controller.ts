@@ -24,6 +24,7 @@ import { getClientIp } from '../utils/ip.util.js';
 import { getValidatedCurrentUser, resetAuthStatusCache } from '../middlewares/auth.middleware.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
+import { resolveRequestLanguage } from '../utils/i18n.util.js';
 import { sanitizeUser } from '../utils/user.util.js';
 
 interface GoogleAuthStatePayload {
@@ -403,6 +404,7 @@ async function handleGoogleCallback(req: Request, res: Response): Promise<void> 
         enrolledVia: 'google_oauth',
         googleEmail,
         googleId,
+        language: resolveRequestLanguage(req),
         passwordHash: null,
         registrationIp: clientIp,
         username: uniqueUsername,

@@ -18,6 +18,7 @@ import {
   listPublicCanvases,
   listUserCanvasDesigns,
   recordCanvasPlacementEvent,
+  refillPlaceQuotaForCanvas,
   renderCanvasPreviewPngByUuid,
   renderPlacementPreviewPngByUuid,
   reportCanvasPlacement,
@@ -25,6 +26,7 @@ import {
   voteCanvasPlacement,
 } from '../services/canvas.service.js';
 import type { CanvasPlacementEventType } from '../types/canvas.types.js';
+import { config } from '../config/env.config.js';
 import { ContentModerationError } from '../services/moderation.service.js';
 import crypto from 'crypto';
 import { FileSanitizationError } from '../utils/sanitizer.util.js';
@@ -699,6 +701,7 @@ async function getPlaceSessionHandler(req: Request, res: Response): Promise<void
       sid: user?.sid ?? null,
       userId: user?.id ?? null,
     });
+    res.setHeader('Cache-Control', 'no-store, private');
     sendSuccess(res, result);
   } catch (err: any) {
     if (err instanceof CanvasPlacementError) {
@@ -707,6 +710,44 @@ async function getPlaceSessionHandler(req: Request, res: Response): Promise<void
     }
     logger.app.error('[Canvas] Error creating place session:', err);
     sendError(res, 'Failed to initialize live place session.', 500, { code: 'PLACE_SESSION_ERROR' });
+  }
+}
+
+async function refillPlaceQuotaHandler(req: Request, res: Response): Promise<void> {
+  if (!config.adsense.enabled) {
+    sendError(res, 'Ad-based pixel quota refill is currently disabled.', 403, { code: 'ADS_DISABLED' });
+    return;
+  }
+
+  const uuid = String(req.params.uuid || '').trim();
+  if (!isValidCanvasUuid(uuid)) {
+    sendError(res, 'Invalid canvas identifier.', 400, { code: 'INVALID_CANVAS_UUID' });
+    return;
+  }
+
+  const user = getCurrentUser(req);
+  if (!user) {
+    sendError(res, 'Authentication required.', 401, { code: 'UNAUTHORIZED' });
+    return;
+  }
+
+  try {
+    const result = await refillPlaceQuotaForCanvas({
+      canvasUuid: uuid,
+      userId: user.id,
+    });
+    res.setHeader('Cache-Control', 'no-store, private');
+    sendSuccess(res, result);
+  } catch (err: any) {
+    if (err instanceof CanvasPlacementError) {
+      sendError(res, err.message, err.statusCode, {
+        ...(err.details || {}),
+        code: err.code,
+      });
+      return;
+    }
+    logger.app.error('[Canvas] Error refilling place quota:', err);
+    sendError(res, 'Failed to refill pixel quota.', 500, { code: 'REFILL_ERROR' });
   }
 }
 
@@ -802,6 +843,7 @@ export {
   listCanvasesHandler,
   listMyDesignsHandler,
   recordCanvasPlacementEventHandler,
+  refillPlaceQuotaHandler,
   reportCanvasPlacementHandler,
   updateMyDesignMetadataHandler,
   voteCanvasPlacementHandler

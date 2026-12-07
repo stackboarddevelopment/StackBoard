@@ -55,7 +55,7 @@ function errorHandlerMiddleware(
 
   if (err.name === 'MulterError' || err.code === 'LIMIT_FILE_SIZE') {
     statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-    clientMessage = err.code === 'LIMIT_FILE_SIZE' ? 'File size exceeds the allowed 2MB limit.' : (err.message || 'Invalid file upload.');
+    clientMessage = err.code === 'LIMIT_FILE_SIZE' ? 'File size exceeds the allowed 2MB limit.' : 'Invalid file upload.';
   } else if (err.name === 'FileSanitizationError') {
     statusCode = 400;
     clientMessage = err.message || 'File validation failed.';
@@ -77,7 +77,7 @@ function errorHandlerMiddleware(
   }
 
   res.status(statusCode).json({
-    code: err.code || (statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : 'BAD_REQUEST'),
+    code: statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : (err.code || 'BAD_REQUEST'),
     error: clientMessage,
     message: clientMessage,
     ok: false,

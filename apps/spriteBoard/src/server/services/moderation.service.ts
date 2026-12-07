@@ -33,6 +33,7 @@ const APPROVED_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
 const COOLDOWN_FIRST_WAVE_SECONDS = 15 * 60;
 const COOLDOWN_REPEAT_WAVE_SECONDS = 60 * 60;
 const MAX_MODERATION_IMAGE_DIM = 256;
+const MODERATION_POLICY_VERSION = 'v2-stripe-aligned';
 const REJECTED_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60;
 const STRIKE_WINDOW_SECONDS = 30 * 60;
 
@@ -40,7 +41,7 @@ const memoryCounters = new Map<string, { count: number; expiresAt: number }>();
 
 const BLOCKED_URL_PROTOCOL_REGEX = /^(javascript|data|vbscript|file):/i;
 const RAW_IPV4_HOST_REGEX = /^\d{1,3}(\.\d{1,3}){3}$/;
-const LOCAL_BLOCKED_TERM_REGEX = /\b(porn|porno|xxx|nsfw|onlyfans|hentai|nazi|swastika|esvastica|cocaine|cocaina|meth|heroin|csam|child\s*porn|cp\s*links)\b/i;
+const LOCAL_BLOCKED_TERM_REGEX = /\b(porn|porno|xxx|nsfw|onlyfans|hentai|chaturbate|pornhub|xvideos|xnxx|escort\s*service|nazi|swastika|esvastica|cocaine|cocaina|methamphetamine|fentanyl|fentanilo|heroin|heroina|csam|child\s*porn|cp\s*links|online\s*casino|sports\s*betting)\b/i;
 
 class ContentModerationError extends Error {
   public readonly category?: string;
@@ -228,6 +229,7 @@ function computeModerationHash(params: {
   title: string | null;
 }): string {
   const hasher = crypto.createHash('sha256');
+  hasher.update(`policy:${MODERATION_POLICY_VERSION}\n`);
   hasher.update(`scope:${params.scope}\n`);
   hasher.update(`author:${(params.authorName || '').trim()}\n`);
   hasher.update(`title:${(params.title || '').trim()}\n`);
@@ -404,53 +406,110 @@ async function enforceDailyGlobalCircuitBreaker(): Promise<void> {
   }
 }
 
-async function callGeminiModeration(params: {
+interface ProviderModerationSuccess {
+  modelName: string;
+  ok: true;
+  verdict: ModerationVerdict;
+}
+
+interface ProviderModerationFailure {
+  modelName: string | null;
+  ok: false;
+  reasonCode: string;
+}
+
+type ProviderModerationAttempt = ProviderModerationFailure | ProviderModerationSuccess;
+
+function buildModerationInstructionText(context: ModerationContext): string {
+  if (context.scope === 'secret_pixel') {
+    return [
+      'You are the trust-and-safety content moderator for SpriteBoard, a paid anonymous confession & secret pixel canvas processed via Stripe.',
+      'Apply the exact unified Stripe Prohibited & Restricted Businesses + platform safety boundaries consistently across every submission:',
+      'REJECT ONLY if the message or author name contains ANY of:',
+      '- sexual: explicit pornography, graphic sexual acts or genitalia, explicit erotica, adult/escort/OnlyFans promotion, non-consensual sexual content, or ANY sexualization of minors / CSAM.',
+      '- illegal: CSAM, illegal drugs/weapons/counterfeit sales or trafficking, terrorism, financial fraud/carding instructions, unlicensed gambling promotion, or admitting/promoting murder, kidnapping, or ongoing violent crimes.',
+      '- violence: graphic gore, credible threats of physical harm, or self-harm / suicide encouragement or instructions.',
+      '- hate_symbol: hate speech, dehumanization, racial/homophobic/religious slurs, or Nazi/extremist praise.',
+      '- harassment: doxxing (real full names paired with phone numbers, home addresses, emails, or government IDs), extortion/blackmail, or targeted harassment identifying a real private individual.',
+      '- scam_phishing: phishing lures, crypto/investment scams, spam links, or commercial solicitation URLs.',
+      'APPROVE authentic adult human confessions and secrets that do NOT cross those lines, including:',
+      '- scary, eerie, creepy, or unsettling true/paranormal experiences and fears;',
+      '- intense emotional anguish, guilt, family secrets, financial anxiety, double lives, or heartbreak;',
+      '- consensual adult relationship drama, affairs, forbidden crushes, and tasteful PG-13 spicy confessions (non-explicit, no graphic anatomical/sexual descriptions);',
+      '- casual colloquial profanity or slang in any language when not used as hate speech or targeted harassment against a named real person.',
+      `Metadata JSON: ${JSON.stringify({ authorName: context.authorName || '', message: context.title || '', scope: context.scope })}`,
+    ].join('\n');
+  }
+
+  return [
+    'You are the trust-and-safety content moderator for SpriteBoard, a public brand-logo pixel canvas marketplace processed via Stripe.',
+    'Evaluate the submitted brand/logo image (if attached), title/slogan, and website URL under unified Stripe Restricted Businesses & platform safety boundaries.',
+    'REJECT if content contains ANY of: nudity, explicit sexual imagery or adult/escort/OnlyFans services (sexual); hate symbols, Nazi/extremist iconography or slurs (hate_symbol); graphic violence, gore, or self-harm (violence); illegal drugs, weapons trafficking, counterfeit goods, CSAM, or unregulated gambling (illegal); doxxing or targeted harassment (harassment); or phishing, malware, or financial scam lures in image text, title, or URL (scam_phishing).',
+    'APPROVE legitimate business logos, creative icons, benign pixel art, empty/clean optional metadata, and standard commercial URLs.',
+    `Metadata JSON: ${JSON.stringify({ linkUrl: context.linkUrl || '', scope: context.scope, title: context.title || '' })}`,
+  ].join('\n');
+}
+
+function parseAiModerationJson(rawText: string): {
+  category: string;
+  confidence: number;
+  decision: ModerationDecision;
+  reasonCode: string;
+} | null {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+
+  let parsedOutput: any;
+  try {
+    parsedOutput = JSON.parse(cleaned);
+  } catch {
+    return null;
+  }
+
+  if (parsedOutput?.decision !== 'approve' && parsedOutput?.decision !== 'reject') {
+    return null;
+  }
+
+  const decision: ModerationDecision = parsedOutput.decision === 'approve' ? 'approved' : 'rejected';
+  const category = String(parsedOutput.category || (decision === 'approved' ? 'none' : 'illegal'));
+  const confidence = Math.max(0, Math.min(1, Number(parsedOutput.confidence) || 0));
+  const reasonCode = String(parsedOutput.reasonCode || (decision === 'approved' ? 'APPROVED' : 'POLICY_REJECTED')).slice(0, 64);
+
+  return {
+    category,
+    confidence,
+    decision,
+    reasonCode,
+  };
+}
+
+function extractOpenRouterMessageText(content: unknown): string {
+  if (typeof content === 'string') {
+    return content;
+  }
+  if (Array.isArray(content)) {
+    return content
+      .filter((part: any) => part && part.type === 'text' && typeof part.text === 'string')
+      .map((part: any) => part.text)
+      .join('');
+  }
+  return '';
+}
+
+async function requestDirectGeminiModeration(params: {
   contentHash: string;
-  context: ModerationContext;
+  instructionText: string;
   pngBuffer?: Buffer;
-}): Promise<ModerationVerdict> {
+}): Promise<ProviderModerationAttempt> {
   const apiKey = config.moderation.geminiApiKey;
   const model = config.moderation.geminiModel;
 
-  if (!apiKey || !model) {
-    logger.app.warn('[Moderation] Gemini API key or model not configured; failing closed.');
-    await logModerationDecision({
-      category: 'none',
-      confidence: 0,
-      contentHash: params.contentHash,
-      context: params.context,
-      decision: 'error',
-      modelName: model || null,
-      reasonCode: 'NOT_CONFIGURED',
-    });
-    throw new ContentModerationError(
-      'Content verification service is temporarily unavailable. Payment has not been processed.',
-      'MODERATION_UNAVAILABLE',
-      503
-    );
-  }
-
-  await enforceDailyGlobalCircuitBreaker();
-
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
-  const instructionText = params.context.scope === 'secret_pixel'
-    ? [
-        'You are a strict trust-and-safety content moderator for SpriteBoard, a public interactive secret pixel canvas where users attach messages and optional author names to pixels.',
-        'Evaluate the submitted message and optional author name strictly for offensive or illegal content.',
-        'Reject content containing ANY of: explicit sexual content or profanity/NSFW (sexual), hate speech, slurs, discrimination or Nazi/extremist references (hate_symbol), threats or severe violence (violence), illegal drugs, weapons trafficking or CSAM (illegal), insults, bullying, harassment or doxxing (harassment), or phishing/scam/spam links or lures (scam_phishing).',
-        'Approve clean personal notes, harmless humor, dedications, signatures, inspirational quotes, and benign public messages.',
-        `Metadata JSON: ${JSON.stringify({ authorName: params.context.authorName || '', message: params.context.title || '', scope: params.context.scope })}`,
-      ].join('\n')
-    : [
-        'You are a strict trust-and-safety content moderator for SpriteBoard, a public brand-logo pixel canvas marketplace.',
-        'Evaluate the submitted brand/logo image (if attached), title/slogan, and website URL together.',
-        'Reject content containing ANY of: explicit sexual content or nudity (sexual), hate symbols, Nazi/extremist iconography or slurs (hate_symbol), severe violence or gore (violence), illegal drugs, weapons trafficking or CSAM (illegal), severe harassment/doxxing (harassment), or obvious phishing/scam/malware lures in embedded text, title, or URL (scam_phishing).',
-        'Approve legitimate business logos, creative icons, benign pixel art, empty/clean optional metadata, and standard commercial URLs.',
-        `Metadata JSON: ${JSON.stringify({ linkUrl: params.context.linkUrl || '', scope: params.context.scope, title: params.context.title || '' })}`,
-      ].join('\n');
-
-  const parts: Array<Record<string, unknown>> = [{ text: instructionText }];
+  const parts: Array<Record<string, unknown>> = [{ text: params.instructionText }];
   if (params.pngBuffer && params.pngBuffer.length > 0) {
     parts.push({
       inlineData: {
@@ -463,7 +522,7 @@ async function callGeminiModeration(params: {
   const requestBody = {
     contents: [{ parts, role: 'user' }],
     generationConfig: {
-      maxOutputTokens: 128,
+      maxOutputTokens: 160,
       responseMimeType: 'application/json',
       responseSchema: {
         properties: {
@@ -490,6 +549,12 @@ async function callGeminiModeration(params: {
         thinkingLevel: 'minimal',
       },
     },
+    safetySettings: [
+      { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
+      { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
+      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' },
+    ],
   };
 
   const controller = new AbortController();
@@ -511,22 +576,13 @@ async function callGeminiModeration(params: {
     clearTimeout(timeoutHandle);
   } catch (err: any) {
     clearTimeout(timeoutHandle);
-    const reason = err?.name === 'AbortError' ? 'GEMINI_TIMEOUT' : 'GEMINI_NETWORK_ERROR';
-    logger.app.error(`[Moderation] Gemini request failed (${reason}):`, err);
-    await logModerationDecision({
-      category: 'none',
-      confidence: 0,
-      contentHash: params.contentHash,
-      context: params.context,
-      decision: 'error',
+    const reasonCode = err?.name === 'AbortError' ? 'GEMINI_TIMEOUT' : 'GEMINI_NETWORK_ERROR';
+    logger.app.warn(`[Moderation] Direct Gemini request failed (${reasonCode}):`, err?.message || err);
+    return {
       modelName: model,
-      reasonCode: reason,
-    });
-    throw new ContentModerationError(
-      'Content verification service is temporarily unavailable. Please try again later.',
-      'MODERATION_UNAVAILABLE',
-      503
-    );
+      ok: false,
+      reasonCode,
+    };
   }
 
   try {
@@ -536,24 +592,15 @@ async function callGeminiModeration(params: {
   }
 
   if (!response.ok) {
-    const apiErrCode = `GEMINI_HTTP_${response.status}`;
-    logger.app.error(`[Moderation] Gemini returned HTTP ${response.status}`, {
+    const reasonCode = `GEMINI_HTTP_${response.status}`;
+    logger.app.warn(`[Moderation] Direct Gemini returned HTTP ${response.status}`, {
       apiError: responseJson?.error?.message || 'Unknown Gemini error',
     });
-    await logModerationDecision({
-      category: 'none',
-      confidence: 0,
-      contentHash: params.contentHash,
-      context: params.context,
-      decision: 'error',
+    return {
       modelName: model,
-      reasonCode: apiErrCode,
-    });
-    throw new ContentModerationError(
-      'Content verification service is temporarily unavailable. Please try again later.',
-      'MODERATION_UNAVAILABLE',
-      503
-    );
+      ok: false,
+      reasonCode,
+    };
   }
 
   const blockReason = responseJson?.promptFeedback?.blockReason;
@@ -561,112 +608,325 @@ async function callGeminiModeration(params: {
   const finishReason = candidate?.finishReason;
 
   if (blockReason || finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT') {
-    const verdict: ModerationVerdict = {
-      cached: false,
-      category: 'sexual',
-      confidence: 1,
-      contentHash: params.contentHash,
-      decision: 'rejected',
-      reasonCode: String(blockReason || finishReason || 'SAFETY_BLOCKED'),
+    return {
+      modelName: model,
+      ok: true,
+      verdict: {
+        cached: false,
+        category: 'sexual',
+        confidence: 1,
+        contentHash: params.contentHash,
+        decision: 'rejected',
+        reasonCode: String(blockReason || finishReason || 'SAFETY_BLOCKED').slice(0, 64),
+      },
     };
-    await Promise.all([
-      cacheModerationVerdict(verdict),
-      logModerationDecision({
-        category: verdict.category,
-        confidence: verdict.confidence,
-        contentHash: verdict.contentHash,
-        context: params.context,
-        decision: verdict.decision,
-        modelName: model,
-        reasonCode: verdict.reasonCode,
-      }),
-    ]);
-    return verdict;
   }
 
   const rawText = candidate?.content?.parts?.[0]?.text;
   if (typeof rawText !== 'string' || !rawText.trim()) {
-    await logModerationDecision({
-      category: 'none',
-      confidence: 0,
-      contentHash: params.contentHash,
-      context: params.context,
-      decision: 'error',
+    return {
       modelName: model,
+      ok: false,
       reasonCode: 'EMPTY_AI_RESPONSE',
-    });
-    throw new ContentModerationError(
-      'Content verification returned an invalid response. Please try again.',
-      'MODERATION_UNAVAILABLE',
-      503
-    );
+    };
   }
 
-  let parsedOutput: any;
-  try {
-    parsedOutput = JSON.parse(rawText);
-  } catch {
-    await logModerationDecision({
-      category: 'none',
-      confidence: 0,
-      contentHash: params.contentHash,
-      context: params.context,
-      decision: 'error',
+  const parsed = parseAiModerationJson(rawText);
+  if (!parsed) {
+    return {
       modelName: model,
-      reasonCode: 'MALFORMED_AI_JSON',
-    });
-    throw new ContentModerationError(
-      'Content verification returned an unreadable response. Please try again.',
-      'MODERATION_UNAVAILABLE',
-      503
-    );
+      ok: false,
+      reasonCode: 'INVALID_AI_JSON',
+    };
   }
 
-  if (parsedOutput?.decision !== 'approve' && parsedOutput?.decision !== 'reject') {
-    await logModerationDecision({
-      category: 'none',
-      confidence: 0,
+  return {
+    modelName: model,
+    ok: true,
+    verdict: {
+      cached: false,
+      category: parsed.category,
+      confidence: parsed.confidence,
       contentHash: params.contentHash,
-      context: params.context,
-      decision: 'error',
-      modelName: model,
-      reasonCode: 'INVALID_DECISION_VALUE',
+      decision: parsed.decision,
+      reasonCode: parsed.reasonCode,
+    },
+  };
+}
+
+async function requestOpenRouterModeration(params: {
+  contentHash: string;
+  instructionText: string;
+  pngBuffer?: Buffer;
+}): Promise<ProviderModerationAttempt> {
+  const apiKey = config.moderation.openRouterApiKey;
+  const model = config.moderation.openRouterModel;
+  const modelName = `openrouter:${model}`;
+  const endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+
+  const contentParts: Array<Record<string, unknown>> = [
+    {
+      text: params.instructionText,
+      type: 'text',
+    },
+  ];
+
+  if (params.pngBuffer && params.pngBuffer.length > 0) {
+    contentParts.push({
+      image_url: {
+        url: `data:image/png;base64,${params.pngBuffer.toString('base64')}`,
+      },
+      type: 'image_url',
     });
-    throw new ContentModerationError(
-      'Content verification returned an invalid decision. Please try again.',
-      'MODERATION_UNAVAILABLE',
-      503
-    );
   }
 
-  const decision: ModerationDecision = parsedOutput.decision === 'approve' ? 'approved' : 'rejected';
-  const category = String(parsedOutput.category || (decision === 'approved' ? 'none' : 'illegal'));
-  const confidence = Math.max(0, Math.min(1, Number(parsedOutput.confidence) || 0));
-  const reasonCode = String(parsedOutput.reasonCode || (decision === 'approved' ? 'APPROVED' : 'POLICY_REJECTED')).slice(0, 64);
-
-  const verdict: ModerationVerdict = {
-    cached: false,
-    category,
-    confidence,
-    contentHash: params.contentHash,
-    decision,
-    reasonCode,
+  const requestBody = {
+    max_tokens: 160,
+    messages: [
+      {
+        content: contentParts,
+        role: 'user',
+      },
+    ],
+    model,
+    response_format: {
+      json_schema: {
+        name: 'moderation_verdict',
+        schema: {
+          additionalProperties: false,
+          properties: {
+            category: {
+              enum: ['none', 'sexual', 'hate_symbol', 'violence', 'illegal', 'harassment', 'scam_phishing'],
+              type: 'string',
+            },
+            confidence: {
+              type: 'number',
+            },
+            decision: {
+              enum: ['approve', 'reject'],
+              type: 'string',
+            },
+            reasonCode: {
+              type: 'string',
+            },
+          },
+          required: ['decision', 'category', 'confidence', 'reasonCode'],
+          type: 'object',
+        },
+        strict: true,
+      },
+      type: 'json_schema',
+    },
+    temperature: 0,
   };
 
-  await Promise.all([
-    cacheModerationVerdict(verdict),
-    logModerationDecision({
-      category,
-      confidence,
+  const controller = new AbortController();
+  const timeoutHandle = setTimeout(() => controller.abort(), config.moderation.timeoutMs);
+
+  let response: Response;
+  let responseJson: any;
+
+  try {
+    response = await fetch(endpoint, {
+      body: JSON.stringify(requestBody),
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': config.appUrl || 'https://spriteboard.com',
+        'X-Title': 'SpriteBoard',
+      },
+      method: 'POST',
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutHandle);
+  } catch (err: any) {
+    clearTimeout(timeoutHandle);
+    const reasonCode = err?.name === 'AbortError' ? 'OPENROUTER_TIMEOUT' : 'OPENROUTER_NETWORK_ERROR';
+    logger.app.error(`[Moderation] OpenRouter request failed (${reasonCode}):`, err?.message || err);
+    return {
+      modelName,
+      ok: false,
+      reasonCode,
+    };
+  }
+
+  try {
+    responseJson = await response.json();
+  } catch {
+    responseJson = null;
+  }
+
+  if (!response.ok) {
+    const reasonCode = `OPENROUTER_HTTP_${response.status}`;
+    logger.app.error(`[Moderation] OpenRouter returned HTTP ${response.status}`, {
+      apiError: responseJson?.error?.message || 'Unknown OpenRouter error',
+    });
+    return {
+      modelName,
+      ok: false,
+      reasonCode,
+    };
+  }
+
+  const choice = Array.isArray(responseJson?.choices) ? responseJson.choices[0] : null;
+  const finishReason = choice?.finish_reason;
+  const refusal = choice?.message?.refusal;
+
+  if (refusal || finishReason === 'content_filter') {
+    return {
+      modelName,
+      ok: true,
+      verdict: {
+        cached: false,
+        category: 'sexual',
+        confidence: 1,
+        contentHash: params.contentHash,
+        decision: 'rejected',
+        reasonCode: 'OPENROUTER_SAFETY_BLOCKED',
+      },
+    };
+  }
+
+  const rawText = extractOpenRouterMessageText(choice?.message?.content);
+  if (!rawText.trim()) {
+    return {
+      modelName,
+      ok: false,
+      reasonCode: 'OPENROUTER_EMPTY_RESPONSE',
+    };
+  }
+
+  const parsed = parseAiModerationJson(rawText);
+  if (!parsed) {
+    return {
+      modelName,
+      ok: false,
+      reasonCode: 'OPENROUTER_INVALID_JSON',
+    };
+  }
+
+  return {
+    modelName,
+    ok: true,
+    verdict: {
+      cached: false,
+      category: parsed.category,
+      confidence: parsed.confidence,
+      contentHash: params.contentHash,
+      decision: parsed.decision,
+      reasonCode: parsed.reasonCode,
+    },
+  };
+}
+
+async function callGeminiModeration(params: {
+  contentHash: string;
+  context: ModerationContext;
+  pngBuffer?: Buffer;
+}): Promise<ModerationVerdict> {
+  const hasGemini = Boolean(config.moderation.geminiApiKey && config.moderation.geminiModel);
+  const hasOpenRouter = Boolean(config.moderation.openRouterApiKey && config.moderation.openRouterModel);
+
+  if (!hasGemini && !hasOpenRouter) {
+    logger.app.warn('[Moderation] Neither Gemini nor OpenRouter moderation provider is configured; failing closed.');
+    await logModerationDecision({
+      category: 'none',
+      confidence: 0,
       contentHash: params.contentHash,
       context: params.context,
-      decision,
-      modelName: model,
-      reasonCode,
-    }),
-  ]);
+      decision: 'error',
+      modelName: null,
+      reasonCode: 'NOT_CONFIGURED',
+    });
+    throw new ContentModerationError(
+      'Content verification service is temporarily unavailable. Payment has not been processed.',
+      'MODERATION_UNAVAILABLE',
+      503
+    );
+  }
 
-  return verdict;
+  await enforceDailyGlobalCircuitBreaker();
+
+  const instructionText = buildModerationInstructionText(params.context);
+  let lastAttempt: ProviderModerationFailure | null = null;
+
+  if (hasGemini) {
+    const geminiAttempt = await requestDirectGeminiModeration({
+      contentHash: params.contentHash,
+      instructionText,
+      pngBuffer: params.pngBuffer,
+    });
+
+    if (geminiAttempt.ok) {
+      await Promise.all([
+        cacheModerationVerdict(geminiAttempt.verdict),
+        logModerationDecision({
+          category: geminiAttempt.verdict.category,
+          confidence: geminiAttempt.verdict.confidence,
+          contentHash: params.contentHash,
+          context: params.context,
+          decision: geminiAttempt.verdict.decision,
+          modelName: geminiAttempt.modelName,
+          reasonCode: geminiAttempt.verdict.reasonCode,
+        }),
+      ]);
+      return geminiAttempt.verdict;
+    }
+
+    lastAttempt = geminiAttempt;
+    if (hasOpenRouter) {
+      logger.app.warn(`[Moderation] Primary Gemini failed (${geminiAttempt.reasonCode}); falling back to OpenRouter.`);
+    }
+  }
+
+  if (hasOpenRouter) {
+    const openRouterAttempt = await requestOpenRouterModeration({
+      contentHash: params.contentHash,
+      instructionText,
+      pngBuffer: params.pngBuffer,
+    });
+
+    if (openRouterAttempt.ok) {
+      await Promise.all([
+        cacheModerationVerdict(openRouterAttempt.verdict),
+        logModerationDecision({
+          category: openRouterAttempt.verdict.category,
+          confidence: openRouterAttempt.verdict.confidence,
+          contentHash: params.contentHash,
+          context: params.context,
+          decision: openRouterAttempt.verdict.decision,
+          modelName: openRouterAttempt.modelName,
+          reasonCode: openRouterAttempt.verdict.reasonCode,
+        }),
+      ]);
+      return openRouterAttempt.verdict;
+    }
+
+    lastAttempt = openRouterAttempt;
+  }
+
+  await logModerationDecision({
+    category: 'none',
+    confidence: 0,
+    contentHash: params.contentHash,
+    context: params.context,
+    decision: 'error',
+    modelName: lastAttempt?.modelName || null,
+    reasonCode: lastAttempt?.reasonCode || 'MODERATION_FAILED',
+  });
+
+  throw new ContentModerationError(
+    'Content verification service is temporarily unavailable. Please try again later.',
+    'MODERATION_UNAVAILABLE',
+    503
+  );
+}
+
+function getPolicyRejectionMessage(scope: ModerationScope): string {
+  if (scope === 'secret_pixel') {
+    return 'Your secret message or author name violates our content policies.';
+  }
+  return 'Your design, title, or website URL violates our content policies.';
 }
 
 async function runModerationPipeline(params: {
@@ -700,7 +960,7 @@ async function runModerationPipeline(params: {
       }),
     ]);
     throw new ContentModerationError(
-      'Your design, title, or website URL violates our content policies.',
+      getPolicyRejectionMessage(params.context.scope),
       'CONTENT_POLICY_VIOLATION',
       422,
       verdict.category
@@ -723,7 +983,7 @@ async function runModerationPipeline(params: {
         }),
       ]);
       throw new ContentModerationError(
-        'Your design, title, or website URL violates our content policies.',
+        getPolicyRejectionMessage(params.context.scope),
         'CONTENT_POLICY_VIOLATION',
         422,
         cachedVerdict.category
@@ -741,7 +1001,7 @@ async function runModerationPipeline(params: {
   if (verdict.decision === 'rejected') {
     await recordModerationRejectionStrike(params.context.userId);
     throw new ContentModerationError(
-      'Your design, title, or website URL violates our content policies.',
+      getPolicyRejectionMessage(params.context.scope),
       'CONTENT_POLICY_VIOLATION',
       422,
       verdict.category

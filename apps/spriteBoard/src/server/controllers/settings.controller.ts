@@ -42,6 +42,7 @@ import {
 } from '../services/auth.service.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
+import { resolveRequestLanguage } from '../utils/i18n.util.js';
 import { sendEmailChangeCodeEmail } from '../services/mail.service.js';
 
 async function handleGetPreferences(req: Request, res: Response): Promise<void> {
@@ -137,7 +138,9 @@ async function handleRequestEmailChangeCode(req: Request, res: Response): Promis
 
     const { code, reused } = await createEmailChangeCode(fullUser.email, 600);
     if (!reused) {
-      await sendEmailChangeCodeEmail(fullUser.email, code);
+      const prefs = await getUserPreferences(user.id).catch(() => null);
+      const mailLang = prefs?.language || resolveRequestLanguage(req);
+      await sendEmailChangeCodeEmail(fullUser.email, code, mailLang);
     }
 
     res.json({

@@ -1,22 +1,38 @@
 use std::collections::HashSet;
 
-pub const DEFAULT_PALETTE_COLORS: [&str; 16] = [
+pub const DEFAULT_PALETTE_COLORS: [&str; 32] = [
+    "#6D001A",
+    "#BE0039",
+    "#FF4500",
+    "#FFA800",
+    "#FFD635",
+    "#FFF8B8",
+    "#00A368",
+    "#00CC78",
+    "#7EED56",
+    "#00756F",
+    "#009EAA",
+    "#00CCC0",
+    "#2450A4",
+    "#3690EA",
+    "#51E9F4",
+    "#493AC1",
+    "#6A5CFF",
+    "#94B3FF",
+    "#811E9F",
+    "#B44AC0",
+    "#E4ABFF",
+    "#DE107F",
+    "#FF3881",
+    "#FF99AA",
+    "#6D482F",
+    "#9C6926",
+    "#FFB470",
     "#000000",
-    "#52525B",
-    "#A1A1AA",
+    "#515252",
+    "#898D90",
+    "#D4D7D9",
     "#FFFFFF",
-    "#991B1B",
-    "#EF4444",
-    "#F97316",
-    "#FACC15",
-    "#15803D",
-    "#22C55E",
-    "#06B6D4",
-    "#1D4ED8",
-    "#3B82F6",
-    "#7C3AED",
-    "#EC4899",
-    "#92400E",
 ];
 pub const MAX_PALETTE_COLORS: usize = 32;
 pub const MIN_PALETTE_COLORS: usize = 2;
@@ -87,14 +103,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_palette_has_16_unique_colors() {
+    fn default_palette_has_32_unique_colors() {
         let palette = default_palette();
-        assert_eq!(palette.len(), 16);
+        assert_eq!(palette.len(), 32);
         let set = build_palette_set(&palette);
-        assert_eq!(set.len(), 16);
+        assert_eq!(set.len(), 32);
         assert_eq!(
-            validate_color_in_palette("  #ef4444 ", &set),
-            Some("#EF4444".to_string())
+            validate_color_in_palette("  #be0039 ", &set),
+            Some("#BE0039".to_string())
         );
         assert_eq!(validate_color_in_palette("#123456", &set), None);
     }
@@ -115,9 +131,9 @@ mod tests {
     #[test]
     fn invalid_palette_json_falls_back_to_default() {
         let too_short = parse_palette_json(Some(r##"["#000000"]"##));
-        assert_eq!(too_short.len(), 16);
+        assert_eq!(too_short.len(), 32);
 
         let invalid_hex = parse_palette_json(Some(r##"["#000000", "javascript:alert(1)"]"##));
-        assert_eq!(invalid_hex.len(), 16);
+        assert_eq!(invalid_hex.len(), 32);
     }
 }

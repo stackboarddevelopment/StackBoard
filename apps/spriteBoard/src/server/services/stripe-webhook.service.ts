@@ -18,6 +18,11 @@ import {
   handleSubscriptionFailedOrCancelledByPaymentIntent,
   handleSubscriptionRefundByPaymentIntent,
 } from './subscription.service.js';
+import {
+  confirmSupportDonationPayment,
+  handleSupportDonationFailedOrCancelledByPaymentIntent,
+  handleSupportDonationRefundByPaymentIntent,
+} from './support.service.js';
 import { getRedisClient } from '../config/redis.config.js';
 import { logger } from '../utils/logger.js';
 import Stripe from 'stripe';
@@ -57,6 +62,12 @@ async function markWebhookEventProcessed(eventId: string): Promise<void> {
 
 async function handlePaymentIntentSucceeded(intent: Stripe.PaymentIntent): Promise<boolean> {
   const metadataType = intent.metadata?.type || '';
+  if (metadataType === 'support_donation') {
+    await confirmSupportDonationPayment(intent.id, intent);
+    logger.app.info(`[StripeWebhook] Confirmed support donation via PaymentIntent ${intent.id}`);
+    return true;
+  }
+
   const dbCanvasRef = await findCanvasPlacementIdentifiersByPaymentIntent(intent.id);
 
   if (metadataType === 'canvas_placement' || dbCanvasRef !== null) {
@@ -105,12 +116,13 @@ async function handlePaymentIntentFailedOrCancelled(
   intent: Stripe.PaymentIntent,
   nextStatus: 'cancelled' | 'failed'
 ): Promise<boolean> {
-  const [canvasHandled, subHandled] = await Promise.all([
+  const [canvasHandled, subHandled, supportHandled] = await Promise.all([
     handleCanvasPlacementFailedOrCancelledByPaymentIntent(intent.id, nextStatus),
     handleSubscriptionFailedOrCancelledByPaymentIntent(intent.id, nextStatus),
+    handleSupportDonationFailedOrCancelledByPaymentIntent(intent.id, nextStatus),
   ]);
 
-  if (canvasHandled || subHandled) {
+  if (canvasHandled || subHandled || supportHandled) {
     logger.app.info(`[StripeWebhook] Marked ${nextStatus} for PaymentIntent ${intent.id}`);
     return true;
   }
@@ -129,12 +141,13 @@ async function handleChargeRefunded(charge: Stripe.Charge): Promise<boolean> {
   }
 
   const isFullRefund = Boolean(charge.refunded || (charge.amount > 0 && charge.amount_refunded >= charge.amount));
-  const [canvasHandled, subHandled] = await Promise.all([
+  const [canvasHandled, subHandled, supportHandled] = await Promise.all([
     handleCanvasPlacementRefundByPaymentIntent(paymentIntentId, isFullRefund),
     handleSubscriptionRefundByPaymentIntent(paymentIntentId, isFullRefund),
+    handleSupportDonationRefundByPaymentIntent(paymentIntentId),
   ]);
 
-  if (canvasHandled || subHandled) {
+  if (canvasHandled || subHandled || supportHandled) {
     logger.app.info(`[StripeWebhook] Processed ${isFullRefund ? 'full' : 'partial'} refund for PaymentIntent ${paymentIntentId}`);
     return true;
   }

@@ -25,6 +25,13 @@ import { themeService } from '../services/theme.service.js';
 
 declare global {
   interface Window {
+    __APP_ADSENSE__?: {
+      canvasDrawerSlot?: string;
+      clientId?: string;
+      enabled?: boolean;
+      h5GamesEnabled?: boolean;
+      rewardedAdUnit?: string;
+    } | null;
     __INITIAL_CANVAS_META__?: {
       canvas?: CanvasSummary;
       lang?: string;
@@ -34,6 +41,9 @@ declare global {
       uuid?: string;
     } | null;
     __INITIAL_NOT_FOUND__?: boolean;
+    adBreak?: (config: Record<string, unknown>) => void;
+    adsbygoogle?: unknown[];
+    googletag?: any;
   }
 }
 
@@ -71,6 +81,7 @@ const ROUTES: Record<string, RouteConfig> = {
   '/settings/guest': { path: '/settings/guest', railId: 'settings', titleKey: 'seo.settings_title' },
   '/settings/purchases': { path: '/settings/purchases', railId: 'login', titleKey: 'seo.purchases_title' },
   '/settings/security': { path: '/settings/security', railId: 'login', titleKey: 'seo.security_title' },
+  '/support': { path: '/support', railId: 'home', titleKey: 'seo.support_title' },
 };
 
 class LayoutNavController {
@@ -136,6 +147,7 @@ class LayoutNavController {
           this.applyUserPreferences(cachedPrefs);
         }
       }
+      this.syncCanvasDrawerPanel();
     });
 
     const initialPrefs = getCachedPreferences();
@@ -538,6 +550,9 @@ class LayoutNavController {
         }
 
         if (navId !== this.navigationSeq) {
+          if (authView) {
+            runViewCleanups(authView);
+          }
           return;
         }
 
@@ -602,6 +617,9 @@ class LayoutNavController {
           } else if (targetRoute.path === '/checkout') {
             const { createCheckoutView } = await import('../views/checkout.view.js');
             nextView = await createCheckoutView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/support') {
+            const { createSupportView } = await import('../views/support.view.js');
+            nextView = await createSupportView((p) => this.navigate(p));
           } else if (targetRoute.path.startsWith('/help')) {
             let section: HelpSection = 'terms';
             if (targetRoute.path === '/help/faq') {
@@ -620,6 +638,9 @@ class LayoutNavController {
           }
 
           if (navId !== this.navigationSeq) {
+            if (nextView) {
+              runViewCleanups(nextView);
+            }
             return;
           }
 
@@ -673,6 +694,30 @@ class LayoutNavController {
     this.syncCanvasDrawerPanel();
   }
 
+  private renderCanvasDrawerSupportAction(): void {
+    if (!this.drawerFooterEl) {
+      return;
+    }
+    this.drawerFooterEl.classList.remove('is-hidden');
+    this.drawerFooterEl.innerHTML = `
+      <button type="button" class="component-drawer__support-btn" data-ref="btn-drawer-support">
+        <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#favorite"></use></svg>
+        <span>${escapeHtml(t('drawer.support_spriteboard'))}</span>
+      </button>
+    `;
+    renderIcons(this.drawerFooterEl);
+    const supportBtn = this.drawerFooterEl.querySelector<HTMLButtonElement>('[data-ref="btn-drawer-support"]');
+    supportBtn?.addEventListener('click', (e: MouseEvent) => {
+      e.preventDefault();
+      if (window.innerWidth <= 768) {
+        this.setDrawerOpen(false);
+      }
+      const match = /^\/c\/([^/?#]+)/i.exec(this.currentPath || '');
+      const target = match ? `/support?from=${encodeURIComponent(match[1])}` : '/support';
+      void this.navigate(target);
+    });
+  }
+
   public updateCanvasDrawerState(state: CanvasDrawerState | null): void {
     this.canvasDrawerState = state;
     this.syncCanvasDrawerPanel();
@@ -688,14 +733,59 @@ class LayoutNavController {
     this.syncCanvasDrawerPanel();
   }
 
+  private renderCanvasGuestAuthPanel(panelEl: HTMLElement, hintKey: string): void {
+    const activeLang = i18n.getLanguage();
+    const existingHint = panelEl.querySelector<HTMLElement>('[data-ref="drawer-canvas-guest-auth-hint"]');
+    if (
+      existingHint?.getAttribute('data-auth-hint-key') === hintKey &&
+      existingHint?.getAttribute('data-auth-lang') === activeLang
+    ) {
+      return;
+    }
+
+    panelEl.innerHTML = `
+      <p class="component-drawer__hint" data-ref="drawer-canvas-guest-auth-hint" data-auth-hint-key="${escapeHtml(hintKey)}" data-auth-lang="${escapeHtml(activeLang)}">${escapeHtml(t(hintKey))}</p>
+      <div class="component-drawer__fields" data-ref="drawer-canvas-guest-auth-actions">
+        <button type="button" class="component-button component-button--h44 component-button--black component-button--w-full" data-ref="drawer-canvas-google-btn">
+          <svg class="component-icon component-icon--colored" width="18" height="18" aria-hidden="true"><use href="/icons.svg#google_colored"></use></svg>
+          <span class="component-button__text">${escapeHtml(t('auth.continue_google'))}</span>
+        </button>
+        <button type="button" class="component-button component-button--h44 component-button--secondary component-button--w-full" data-ref="drawer-canvas-login-btn">
+          <svg class="component-icon" width="18" height="18" aria-hidden="true"><use href="/icons.svg#login"></use></svg>
+          <span class="component-button__text">${escapeHtml(t('nav.login'))}</span>
+        </button>
+      </div>
+    `;
+    renderIcons(panelEl);
+
+    const googleBtn = panelEl.querySelector<HTMLButtonElement>('[data-ref="drawer-canvas-google-btn"]');
+    googleBtn?.addEventListener('click', () => {
+      window.location.href = '/api/auth/google';
+    });
+
+    const loginBtn = panelEl.querySelector<HTMLButtonElement>('[data-ref="drawer-canvas-login-btn"]');
+    loginBtn?.addEventListener('click', () => {
+      if (window.innerWidth <= 768) {
+        this.setDrawerOpen(false);
+      }
+      void this.navigate('/login');
+    });
+  }
+
   private syncPlaceDrawerPanel(panelEl: HTMLElement): void {
     const state = this.placeDrawerState;
+    if (this.isCanvasClosed) {
+      panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-canvas-closed-notice">${escapeHtml(t('canvas.closed_drawer_notice'))}</p>`;
+      return;
+    }
+
+    if (!currentUser || (state && !state.isAuthenticated)) {
+      this.renderCanvasGuestAuthPanel(panelEl, 'canvas.place_auth_required');
+      return;
+    }
+
     if (!state) {
-      if (this.isCanvasClosed) {
-        panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-canvas-closed-notice">${escapeHtml(t('canvas.closed_drawer_notice'))}</p>`;
-      } else {
-        panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-place-hint">${escapeHtml(t('canvas.place_drawer_hint'))}</p>`;
-      }
+      panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-place-hint">${escapeHtml(t('canvas.place_drawer_hint'))}</p>`;
       return;
     }
 
@@ -720,7 +810,7 @@ class LayoutNavController {
         <p class="component-drawer__hint" data-ref="drawer-place-hint">${escapeHtml(t('canvas.place_drawer_hint'))}</p>
         <div class="component-drawer__fields" data-ref="drawer-place-palette-box">
           <div class="component-drawer__field-head">
-            <span class="component-drawer__field-label">${escapeHtml(t('canvas.place_palette_label'))}</span>
+            <span class="component-drawer__field-label">${escapeHtml(t('canvas.place_palette_label', { count: state.palette.length }))}</span>
           </div>
           <div class="component-palette-grid" data-ref="place-palette-grid" data-palette-key="${escapeHtml(paletteKey)}">
             ${swatchesHtml}
@@ -750,16 +840,30 @@ class LayoutNavController {
 
   private syncSecretDrawerPanel(panelEl: HTMLElement): void {
     const state = this.secretDrawerState;
+    if (this.isCanvasClosed) {
+      if (this.secretCountryDropdown) {
+        this.secretCountryDropdown.destroy();
+        this.secretCountryDropdown = null;
+      }
+      panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-canvas-closed-notice">${escapeHtml(t('canvas.closed_drawer_notice'))}</p>`;
+      return;
+    }
+
+    if (!currentUser || (state && !state.isAuthenticated)) {
+      if (this.secretCountryDropdown) {
+        this.secretCountryDropdown.destroy();
+        this.secretCountryDropdown = null;
+      }
+      this.renderCanvasGuestAuthPanel(panelEl, 'canvas.secret_auth_required');
+      return;
+    }
+
     if (!state) {
       if (this.secretCountryDropdown) {
         this.secretCountryDropdown.destroy();
         this.secretCountryDropdown = null;
       }
-      if (this.isCanvasClosed) {
-        panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-canvas-closed-notice">${escapeHtml(t('canvas.closed_drawer_notice'))}</p>`;
-      } else {
-        panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-secret-hint">${escapeHtml(t('canvas.secret_pick_hint'))}</p>`;
-      }
+      panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-secret-hint">${escapeHtml(t('canvas.secret_pick_hint'))}</p>`;
       return;
     }
 
@@ -1046,6 +1150,16 @@ class LayoutNavController {
   }
 
   private syncLogoDrawerPanel(panelEl: HTMLElement): void {
+    if (this.isCanvasClosed) {
+      panelEl.innerHTML = `<p class="component-drawer__hint" data-ref="drawer-canvas-closed-notice">${escapeHtml(t('canvas.closed_drawer_notice'))}</p>`;
+      return;
+    }
+
+    if (!currentUser) {
+      this.renderCanvasGuestAuthPanel(panelEl, 'canvas.login_required_hint');
+      return;
+    }
+
     let logoRootEl = panelEl.querySelector<HTMLElement>('[data-ref="drawer-logo-root"]');
     if (!logoRootEl) {
       panelEl.innerHTML = `
@@ -1553,11 +1667,7 @@ class LayoutNavController {
       html += `</div>`;
       this.drawerBodyEl.innerHTML = html;
 
-      if (this.drawerFooterEl) {
-        this.drawerFooterEl.innerHTML = '';
-        this.drawerFooterEl.classList.add('is-hidden');
-      }
-
+      this.renderCanvasDrawerSupportAction();
       this.syncCanvasDrawerPanel();
     } else if (this.currentDrawerMode === 'help' || this.currentPath.startsWith('/help')) {
       if (this.drawerFooterEl) {
@@ -1652,10 +1762,16 @@ class LayoutNavController {
   }
 
   private updateSeoMeta(targetRoute: RouteConfig): void {
+    const isHomeRoute = !targetRoute.isNotFound && targetRoute.path === '/';
+    const homeTagline = isHomeRoute ? t('seo.home_tagline') : '';
+    const titleSuffix = t('seo.title_suffix');
     const localizedTitle = targetRoute.isNotFound
       ? t('seo.not_found_title')
       : this.getLocalizedTitle(targetRoute.path);
-    document.title = `${localizedTitle} - ${t('seo.title_suffix')}`;
+    const fullTitle = isHomeRoute && homeTagline && homeTagline !== 'seo.home_tagline'
+      ? `${titleSuffix} — ${homeTagline}`
+      : `${localizedTitle} - ${titleSuffix}`;
+    document.title = fullTitle;
     document.documentElement.lang = i18n.getLanguage();
 
     if (typeof window === 'undefined') return;
@@ -1680,6 +1796,15 @@ class LayoutNavController {
     }
     altEs.href = `${window.location.origin}${i18n.localizePath(targetRoute.path, 'es')}`;
 
+    let altEn = document.querySelector<HTMLLinkElement>('link[rel="alternate"][hreflang="en"]');
+    if (!altEn) {
+      altEn = document.createElement('link');
+      altEn.rel = 'alternate';
+      altEn.hreflang = 'en';
+      document.head.appendChild(altEn);
+    }
+    altEn.href = `${window.location.origin}${i18n.localizePath(targetRoute.path, 'en')}`;
+
     let altDefault = document.querySelector<HTMLLinkElement>('link[rel="alternate"][hreflang="x-default"]');
     if (!altDefault) {
       altDefault = document.createElement('link');
@@ -1692,9 +1817,10 @@ class LayoutNavController {
     const desc = targetRoute.isNotFound
       ? t('seo.not_found_description')
       : this.getLocalizedDescription(targetRoute.path);
+    const isNoIndexRoute = targetRoute.isNotFound || targetRoute.path === '/c' || targetRoute.path.startsWith('/c/');
     let metaRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (metaRobots) {
-      metaRobots.content = targetRoute.isNotFound ? 'noindex, nofollow' : 'index, follow';
+      metaRobots.content = isNoIndexRoute ? 'noindex, nofollow' : 'index, follow';
     }
     let metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (metaDesc) {
@@ -1702,7 +1828,7 @@ class LayoutNavController {
     }
     let ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
     if (ogTitle) {
-      ogTitle.content = `${localizedTitle} - ${t('seo.title_suffix')}`;
+      ogTitle.content = fullTitle;
     }
     let ogDesc = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
     if (ogDesc) {
@@ -1729,6 +1855,7 @@ class LayoutNavController {
       case '/settings/guest': return t('seo.settings_title');
       case '/pricing': return t('seo.pricing_title');
       case '/checkout': return t('checkout.title');
+      case '/support': return t('seo.support_title');
       case '/login': return t('seo.login_title');
       case '/register': return t('seo.register_title');
       case '/forgot-password': return t('seo.forgot_password_title');
@@ -1752,6 +1879,7 @@ class LayoutNavController {
       case '/': return t('seo.home_description');
       case '/publications': return t('seo.publications_description');
       case '/pricing': return t('seo.pricing_description');
+      case '/support': return t('seo.support_description');
       case '/help':
       case '/help/terms': return t('seo.terms_description');
       case '/help/faq': return t('seo.faq_description');

@@ -117,7 +117,7 @@ function setupUserMenu(onNavigate: (path: string, addToHistory?: boolean, forceR
 
       const itemBtn = document.createElement('button');
       itemBtn.type = 'button';
-      itemBtn.className = `component-menu__item component-menu__item--bordered menu-item menu-item--bordered account-item${isCurrent ? ' account-item--active' : ''}`;
+      itemBtn.className = `component-menu__item component-menu__item--bordered component-account-item${isCurrent ? ' component-account-item--active' : ''}`;
       itemBtn.setAttribute('data-ref', `account-item-${acc.id}`);
 
       const avatarBox = document.createElement('div');
@@ -150,7 +150,7 @@ function setupUserMenu(onNavigate: (path: string, addToHistory?: boolean, forceR
 
       if (isCurrent) {
         const checkIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        checkIcon.setAttribute('class', 'component-icon account-item__check');
+        checkIcon.setAttribute('class', 'component-icon component-account-item__check');
         checkIcon.setAttribute('aria-hidden', 'true');
         const useEl = document.createElementNS('http://www.w3.org/2000/svg', 'use');
         useEl.setAttribute('href', '/icons.svg#check');

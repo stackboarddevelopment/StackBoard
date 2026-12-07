@@ -10,6 +10,7 @@ import {
   publishCacheInvalidation,
   singleflight,
 } from '../utils/cache.util.js';
+import { normalizeSupportedLanguage } from '../utils/i18n.util.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { verifyPassword } from './auth.service.js';
 
@@ -230,6 +231,7 @@ async function createUser(params: {
   enrolledVia?: 'admin_assigned' | 'auto_sso' | 'google_oauth' | 'seed' | 'self_register';
   googleEmail?: string | null;
   googleId?: string | null;
+  language?: string;
   passwordHash?: string | null;
   registrationIp?: string | null;
   username: string;
@@ -239,6 +241,7 @@ async function createUser(params: {
   const cleanUsername = params.username.trim();
   const targetApp = await getAppByCode(config.appCode || 'spriteboard');
   const enrolledVia = params.enrolledVia || (params.googleId ? 'google_oauth' : 'self_register');
+  const initialLanguage = normalizeSupportedLanguage(params.language, 'es');
 
   const conn = await centralPool.getConnection();
   let newUserId = 0;
@@ -279,9 +282,9 @@ async function createUser(params: {
 
     await conn.execute(
       `INSERT INTO user_preferences (user_id, theme, language, reduce_motion, high_contrast, extended_alerts)
-       VALUES (?, 'light', 'es', FALSE, FALSE, FALSE)
+       VALUES (?, 'light', ?, FALSE, FALSE, FALSE)
        ON DUPLICATE KEY UPDATE user_id = user_id`,
-      [newUserId]
+      [newUserId, initialLanguage]
     );
 
     const [rows] = await conn.execute<UserRow[]>(

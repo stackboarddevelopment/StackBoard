@@ -1,9 +1,10 @@
 import { appPool, centralPool } from '../config/database.config.js';
 import { calculatePeriodEnd, getPriceAmount, PRO_PLAN } from '../config/subscription-plans.config.js';
 import { config } from '../config/env.config.js';
-import { ensureUserAppProfile, invalidateUserCache } from './user.service.js';
+import { ensureUserAppProfile, getUserPreferences, invalidateUserCache } from './user.service.js';
 import { getConfiguredAppCode } from './role.service.js';
 import { getRedisClient } from '../config/redis.config.js';
+import { localizeServerPath } from '../utils/i18n.util.js';
 import { logger } from '../utils/logger.js';
 import { MemoryLruCache, onCacheInvalidation, singleflight } from '../utils/cache.util.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
@@ -254,19 +255,22 @@ async function sendUserSubscriptionReceiptMail(params: {
     if (userRows.length === 0 || !userRows[0].email) {
       return;
     }
+    const userPrefs = await getUserPreferences(params.userId).catch(() => null);
+    const mailLang = userPrefs?.language || 'es';
     const baseUrl = (config.appUrl || '').replace(/\/+$/, '');
     await sendSubscriptionConfirmationEmail({
       amountFormatted: Number(params.amount || 0).toFixed(2),
       billingPeriod: params.billingPeriod,
       billingType: params.billingType,
-      billingUrl: baseUrl ? `${baseUrl}/settings/billing` : '',
+      billingUrl: baseUrl ? `${baseUrl}${localizeServerPath('/settings/billing', mailLang)}` : '',
       currency: params.currency,
       isRenewal: params.isRenewal,
+      language: mailLang,
       paymentReference: params.paymentReference,
       periodEnd: params.periodEnd,
       planName: PRO_PLAN.name,
       toEmail: String(userRows[0].email),
-      username: String(userRows[0].username || 'Customer'),
+      username: String(userRows[0].username || ''),
     });
   } catch (mailErr) {
     logger.system.warn('[Subscription] Failed to send subscription confirmation email:', mailErr);
@@ -1244,11 +1248,14 @@ async function handleStripeInvoicePaymentFailed(params: {
       [userId]
     );
     if (userRows.length > 0 && userRows[0].email) {
+      const userPrefs = await getUserPreferences(userId).catch(() => null);
+      const mailLang = userPrefs?.language || 'es';
       const baseUrl = (config.appUrl || '').replace(/\/+$/, '');
       await sendSubscriptionPaymentFailedEmail({
-        billingUrl: baseUrl ? `${baseUrl}/settings/billing` : '',
+        billingUrl: baseUrl ? `${baseUrl}${localizeServerPath('/settings/billing', mailLang)}` : '',
+        language: mailLang,
         toEmail: String(userRows[0].email),
-        username: String(userRows[0].username || 'Customer'),
+        username: String(userRows[0].username || ''),
       });
     }
   } catch (mailErr) {

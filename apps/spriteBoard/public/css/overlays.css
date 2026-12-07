@@ -695,7 +695,8 @@
 /* --------------------------------------------------------------------------
    3. PERFIL Y CAMBIO DE CUENTAS (.component-account-item)
    -------------------------------------------------------------------------- */
-.component-account-item {
+.component-account-item,
+.component-menu .component-account-item {
   align-items: center;
   background: transparent;
   border: 1px solid var(--border-color);
@@ -704,7 +705,7 @@
   cursor: pointer;
   display: flex;
   gap: 10px;
-  min-height: 58px;
+  min-height: 58px !important;
   height: auto !important;
   padding: 10px 12px !important;
   text-align: left;
@@ -713,13 +714,16 @@
   width: 100%;
 }
 
-.component-account-item:hover {
+.component-account-item:hover,
+.component-menu .component-account-item:hover {
   background-color: var(--bg-hover, rgba(0, 0, 0, 0.05));
   border-color: var(--border-color-hover);
 }
 
 .component-account-item--active,
-.component-account-item--active:hover {
+.component-account-item--active:hover,
+.component-menu .component-account-item--active,
+.component-menu .component-account-item--active:hover {
   cursor: default;
   background-color: var(--bg-hover, #f5f5fa);
   border-color: transparent;

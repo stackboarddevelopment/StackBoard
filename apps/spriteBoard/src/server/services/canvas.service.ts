@@ -28,7 +28,9 @@ import crypto from 'crypto';
 import { deleteFromS3, getS3Object, sanitizeAndUploadToS3 } from './s3.service.js';
 import { encodeRgbPngAsync, parseHexColorToRgb } from '../utils/png.util.js';
 import { getRedisClient, isRedisReady } from '../config/redis.config.js';
+import { getUserPreferences } from './user.service.js';
 import { getUserSubscriptionInfo } from './subscription.service.js';
+import { localizeServerPath } from '../utils/i18n.util.js';
 import { logger } from '../utils/logger.js';
 import {
   MemoryLruCache,
@@ -101,22 +103,38 @@ const MIN_STRIPE_CENTS = 50;
 const PLACE_FREE_MAX_BATCH = 5;
 const PLACE_FREE_RECHARGE_SECONDS = 45;
 const PLACE_PALETTE_COLORS = [
+  '#6D001A',
+  '#BE0039',
+  '#FF4500',
+  '#FFA800',
+  '#FFD635',
+  '#FFF8B8',
+  '#00A368',
+  '#00CC78',
+  '#7EED56',
+  '#00756F',
+  '#009EAA',
+  '#00CCC0',
+  '#2450A4',
+  '#3690EA',
+  '#51E9F4',
+  '#493AC1',
+  '#6A5CFF',
+  '#94B3FF',
+  '#811E9F',
+  '#B44AC0',
+  '#E4ABFF',
+  '#DE107F',
+  '#FF3881',
+  '#FF99AA',
+  '#6D482F',
+  '#9C6926',
+  '#FFB470',
   '#000000',
-  '#52525B',
-  '#A1A1AA',
+  '#515252',
+  '#898D90',
+  '#D4D7D9',
   '#FFFFFF',
-  '#991B1B',
-  '#EF4444',
-  '#F97316',
-  '#FACC15',
-  '#15803D',
-  '#22C55E',
-  '#06B6D4',
-  '#1D4ED8',
-  '#3B82F6',
-  '#7C3AED',
-  '#EC4899',
-  '#92400E',
 ];
 const PLACE_PRO_MAX_BATCH = 15;
 const PLACE_PRO_RECHARGE_SECONDS = 15;
@@ -229,13 +247,15 @@ const stripe = new Stripe(config.stripe.secretKey || '', {
 
 class CanvasPlacementError extends Error {
   public readonly code: string;
+  public readonly details?: Record<string, any>;
   public readonly statusCode: number;
 
-  constructor(message: string, code: string, statusCode = 400) {
+  constructor(message: string, code: string, statusCode = 400, details?: Record<string, any>) {
     super(message);
     this.name = 'CanvasPlacementError';
     this.code = code;
     this.statusCode = statusCode;
+    this.details = details;
   }
 }
 
@@ -3024,20 +3044,23 @@ async function confirmCanvasPlacementPayment(params: {
           [params.userId]
         );
         if (userRows.length > 0 && userRows[0].email) {
+          const userPrefs = await getUserPreferences(params.userId).catch(() => null);
+          const mailLang = userPrefs?.language || 'es';
           const baseUrl = (config.appUrl || '').replace(/\/+$/, '');
           await sendCanvasPurchaseReceiptEmail({
             amountFormatted: amountDollars,
             canvasName: String(placement.canvas_name || ''),
             canvasType: resolveCanvasType(placement.canvas_type),
-            canvasUrl: baseUrl ? `${baseUrl}/c/${encodeURIComponent(params.canvasUuid)}` : '',
+            canvasUrl: baseUrl ? `${baseUrl}${localizeServerPath(`/c/${encodeURIComponent(params.canvasUuid)}`, mailLang)}` : '',
             currency,
-            designsUrl: baseUrl ? `${baseUrl}/publications` : '',
+            designsUrl: baseUrl ? `${baseUrl}${localizeServerPath('/publications', mailLang)}` : '',
             height: publicPlacement.height,
+            language: mailLang,
             paymentReference: params.paymentIntentId,
             pixelCount: parsedPixels.length,
             placementTitle: publicPlacement.title,
             toEmail: String(userRows[0].email),
-            username: String(userRows[0].username || 'Customer'),
+            username: String(userRows[0].username || ''),
             width: publicPlacement.width,
             x: publicPlacement.x,
             y: publicPlacement.y,
@@ -4355,6 +4378,76 @@ async function createPlaceSessionForCanvas(params: {
   };
 }
 
+async function refillPlaceQuotaForCanvas(params: {
+  canvasUuid: string;
+  userId: number;
+}): Promise<{
+  quota: {
+    available: number;
+    max: number;
+    nextRechargeMs: number;
+    rechargeSeconds: number;
+  };
+}> {
+  if (!isValidCanvasUuid(params.canvasUuid)) {
+    throw new CanvasPlacementError('Invalid canvas identifier.', 'INVALID_CANVAS_UUID', 400);
+  }
+
+  const record = await getCanvasSummaryRecordByUuid(params.canvasUuid);
+  if (!record) {
+    throw new CanvasPlacementError('Canvas not found.', 'CANVAS_NOT_FOUND', 404);
+  }
+
+  if (record.canvas.canvas_type !== 'place') {
+    throw new CanvasPlacementError('This canvas is not a collaborative place canvas.', 'INVALID_CANVAS_TYPE', 400);
+  }
+
+  if (record.canvas.is_closed) {
+    throw new CanvasPlacementError('This canvas is closed.', 'CANVAS_CLOSED', 409);
+  }
+
+  const subInfo = await getUserSubscriptionInfo(params.userId);
+  const isPro = Boolean(subInfo.is_active && subInfo.tier === 'pro');
+  const maxCharges = isPro ? PLACE_PRO_MAX_BATCH : PLACE_FREE_MAX_BATCH;
+  const rechargeSeconds = isPro ? PLACE_PRO_RECHARGE_SECONDS : PLACE_FREE_RECHARGE_SECONDS;
+  const cleanUuid = record.canvas.uuid.toLowerCase();
+
+  if (isRedisReady()) {
+    const redis = getRedisClient();
+    const cooldownKey = `place:refill_cd:v1:${cleanUuid}:${params.userId}`;
+    const dailyKey = `place:refill_daily:v1:${cleanUuid}:${params.userId}`;
+    const bucketKey = `place:bucket:v1:${cleanUuid}:${params.userId}`;
+
+    const cdTtl = await redis.ttl(cooldownKey);
+    if (cdTtl > 0) {
+      throw new CanvasPlacementError('Refill cooldown active.', 'REFILL_COOLDOWN', 429, {
+        retryAfterSeconds: cdTtl,
+      });
+    }
+
+    const dailyRaw = await redis.get(dailyKey);
+    if ((Number(dailyRaw) || 0) >= 15) {
+      throw new CanvasPlacementError('Daily refill limit reached.', 'REFILL_DAILY_LIMIT', 429);
+    }
+
+    await redis.del(bucketKey);
+    await redis.set(cooldownKey, '1', 'EX', 120);
+    const nextCount = await redis.incr(dailyKey);
+    if (nextCount === 1) {
+      await redis.expire(dailyKey, 86400);
+    }
+  }
+
+  return {
+    quota: {
+      available: maxCharges,
+      max: maxCharges,
+      nextRechargeMs: 0,
+      rechargeSeconds,
+    },
+  };
+}
+
 const ALLOWED_REPORT_REASONS = new Set([
   'copyright_or_trademark',
   'hate_or_harassment',
@@ -4477,6 +4570,7 @@ export {
   listPublicCanvases,
   listUserCanvasDesigns,
   recordCanvasPlacementEvent,
+  refillPlaceQuotaForCanvas,
   renderCanvasPreviewPngByUuid,
   renderPlacementPreviewPngByUuid,
   reportCanvasPlacement,

@@ -664,6 +664,23 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_user_date (user_id, created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS support_donations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  donor_name VARCHAR(120) NULL,
+  donor_email VARCHAR(255) NULL,
+  amount_cents INT UNSIGNED NOT NULL,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  status VARCHAR(32) NOT NULL DEFAULT 'pending',
+  stripe_payment_intent_id VARCHAR(255) NOT NULL,
+  stripe_charge_id VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE INDEX idx_support_donations_intent (stripe_payment_intent_id),
+  INDEX idx_support_donations_user (user_id),
+  INDEX idx_support_donations_status_date (status, created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS canvases (
   id INT AUTO_INCREMENT PRIMARY KEY,
   uuid CHAR(36) NOT NULL,

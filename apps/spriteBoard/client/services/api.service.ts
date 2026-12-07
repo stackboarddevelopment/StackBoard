@@ -149,6 +149,7 @@ async function postApi<T = any>(url: string, body?: any): Promise<T> {
     body: body ? JSON.stringify(body) : undefined,
     headers: {
       'Content-Type': 'application/json',
+      'X-App-Language': i18n.getLanguage(),
     },
     method: 'POST',
   });
@@ -321,6 +322,38 @@ async function confirmSubscriptionPaymentApi(
   }
 }
 
+async function confirmSupportDonationApi(
+  paymentIntentId: string
+): Promise<{ amountCents?: number; currency?: string; error?: string; ok?: boolean; paymentIntentId?: string; status?: 'completed' | 'processing'; success: boolean }> {
+  try {
+    const data = await postApi('/api/support/confirm', {
+      paymentIntentId,
+    });
+    return {
+      ...data,
+      success: Boolean(data.success ?? data.ok),
+    };
+  } catch (err: any) {
+    return { error: err.message || i18n.t('support.confirm_error'), success: false };
+  }
+}
+
+async function createSupportDonationIntentApi(
+  amountCents: number
+): Promise<{ amountCents?: number; clientSecret?: string; currency?: string; error?: string; ok?: boolean; paymentIntentId?: string; publishableKey?: string; success: boolean }> {
+  try {
+    const data = await postApi('/api/support/create-intent', {
+      amountCents,
+    });
+    return {
+      ...data,
+      success: Boolean(data.success ?? data.ok),
+    };
+  } catch (err: any) {
+    return { error: err.message || i18n.t('support.init_error'), success: false };
+  }
+}
+
 async function getSubscriptionStatusApi(): Promise<{ billing_period?: string; billing_type?: string; is_active: boolean; period_end?: string | null; status: string; tier: string }> {
   try {
     const data = await getApi('/api/subscription/status');
@@ -332,7 +365,9 @@ async function getSubscriptionStatusApi(): Promise<{ billing_period?: string; bi
 
 export {
   confirmSubscriptionPaymentApi,
+  confirmSupportDonationApi,
   createSubscriptionIntentApi,
+  createSupportDonationIntentApi,
   currentUser,
   deleteApi,
   fetchCurrentUser,

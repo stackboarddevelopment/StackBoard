@@ -1,4 +1,11 @@
 interface AppConfig {
+  adsense: {
+    canvasDrawerSlot: string;
+    clientId: string;
+    enabled: boolean;
+    h5GamesEnabled: boolean;
+    rewardedAdUnit: string;
+  };
   appCode: string;
   appUrl: string;
   awsS3: {
@@ -24,12 +31,15 @@ interface AppConfig {
     clientId: string;
     clientSecret: string;
   };
+  googleTagId: string;
   host: string;
   moderation: {
     dailyMaxCalls: number;
     geminiApiKey: string;
     geminiModel: string;
     ipHourlyLimit: number;
+    openRouterApiKey: string;
+    openRouterModel: string;
     timeoutMs: number;
     userDailyLimit: number;
     userMinuteLimit: number;
@@ -77,6 +87,13 @@ function parseTrustProxy(rawValue: string | undefined): boolean | number {
 }
 
 const config: AppConfig = {
+  adsense: {
+    canvasDrawerSlot: (process.env.ADSENSE_CANVAS_DRAWER_SLOT || '').trim(),
+    clientId: (process.env.ADSENSE_CLIENT_ID || '').trim(),
+    enabled: process.env.ADS_ENABLED === 'true',
+    h5GamesEnabled: process.env.ADSENSE_H5_GAMES_ENABLED === 'true',
+    rewardedAdUnit: (process.env.ADSENSE_REWARDED_AD_UNIT || '').trim(),
+  },
   appCode: process.env.APP_CODE || '',
   appUrl: process.env.APP_URL || '',
   awsS3: {
@@ -102,12 +119,15 @@ const config: AppConfig = {
     clientId: process.env.GOOGLE_CLIENT_ID || '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
   },
+  googleTagId: (process.env.GOOGLE_TAG_ID || '').trim(),
   host: process.env.HOST || '0.0.0.0',
   moderation: {
     dailyMaxCalls: Number(process.env.MODERATION_DAILY_MAX_CALLS) || 500,
     geminiApiKey: process.env.GEMINI_API_KEY || '',
     geminiModel: process.env.GEMINI_MODERATION_MODEL || '',
     ipHourlyLimit: Number(process.env.MODERATION_IP_HOURLY_LIMIT) || 10,
+    openRouterApiKey: process.env.OPENROUTER_API_KEY || '',
+    openRouterModel: process.env.OPENROUTER_MODERATION_MODEL || '',
     timeoutMs: Number(process.env.MODERATION_TIMEOUT_MS) || 20000,
     userDailyLimit: Number(process.env.MODERATION_USER_DAILY_LIMIT) || 15,
     userMinuteLimit: Number(process.env.MODERATION_USER_MINUTE_LIMIT) || 3,

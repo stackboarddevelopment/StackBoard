@@ -9,15 +9,15 @@ import {
   updateSubscriptionRenewal,
 } from '../services/subscription.service.js';
 import { getCurrentUser, getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
+import { getProPlanConfig } from '../config/subscription-plans.config.js';
 import { logger } from '../utils/logger.js';
-import { PRO_PLAN } from '../config/subscription-plans.config.js';
 import type { Request, Response } from 'express';
 import { sendError, sendSuccess } from '../utils/response.util.js';
 import { updateActiveAccountInSession } from '../services/auth.service.js';
 
 async function getSubscriptionConfig(_req: Request, res: Response): Promise<void> {
   sendSuccess(res, {
-    plan: PRO_PLAN,
+    plan: getProPlanConfig(config.adsense.enabled),
     publishableKey: config.stripe.publishableKey,
   });
 }
@@ -118,7 +118,7 @@ async function confirmPaymentHandler(req: Request, res: Response): Promise<void>
     logger.app.error('[Subscription] Error confirming payment:', error);
     const msg = String(error?.message || '');
     if (msg.includes('does not belong') || msg.includes('metadata mismatch')) {
-      sendError(res, msg, 403);
+      sendError(res, 'Unauthorized payment confirmation.', 403);
       return;
     }
     if (
@@ -128,7 +128,7 @@ async function confirmPaymentHandler(req: Request, res: Response): Promise<void>
       msg.includes('Unsupported payment currency') ||
       msg.includes('record not found')
     ) {
-      sendError(res, msg, 400);
+      sendError(res, 'Unable to verify payment status. Please try again.', 400);
       return;
     }
     sendError(res, 'Failed to confirm subscription payment. Please try again later.', 500);

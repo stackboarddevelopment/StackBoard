@@ -10,6 +10,17 @@ async function createPricingView(navigate: (path: string) => void): Promise<HTML
 
   let currentCycle: 'monthly' | 'yearly' = 'monthly';
   const isCurrentPro = currentUser?.subscription_tier === 'pro';
+  const adsEnabled = typeof window !== 'undefined' && Boolean(window.__APP_ADSENSE__?.enabled);
+  const adFreeFeatureHtml = adsEnabled
+    ? `
+          <div class="component-card-feature-item" data-ref="feature-item-5">
+            <svg class="component-icon component-card-feature-icon" aria-hidden="true"><use href="/icons.svg#block"></use></svg>
+            <div class="component-card-feature-text-container">
+              <span class="component-card-feature-title">${i18n.t('pricing.feature_ad_free_title')}</span>
+              <span class="component-card-feature-desc">${i18n.t('pricing.feature_ad_free_desc')}</span>
+            </div>
+          </div>`
+    : '';
 
   container.innerHTML = `
     <div class="component-header" data-ref="pricing-header-block">
@@ -82,6 +93,8 @@ async function createPricingView(navigate: (path: string) => void): Promise<HTML
               <span class="component-card-feature-desc">${i18n.t('pricing.feature_community_canvas_desc')}</span>
             </div>
           </div>
+
+          ${adFreeFeatureHtml}
         </div>
       </div>
     </div>

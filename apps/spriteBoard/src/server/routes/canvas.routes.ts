@@ -17,6 +17,7 @@ import {
   listCanvasesHandler,
   listMyDesignsHandler,
   recordCanvasPlacementEventHandler,
+  refillPlaceQuotaHandler,
   reportCanvasPlacementHandler,
   updateMyDesignMetadataHandler,
   voteCanvasPlacementHandler,
@@ -74,9 +75,9 @@ function handleCanvasLogoUpload(req: Request, res: Response, next: NextFunction)
         return;
       }
       res.status(400).json({
-        code: err.code || 'INVALID_FILE_UPLOAD',
-        error: err.message || 'Invalid logo file upload.',
-        message: err.message || 'Invalid logo file upload.',
+        code: 'INVALID_FILE_UPLOAD',
+        error: 'Invalid logo file upload.',
+        message: 'Invalid logo file upload.',
         ok: false,
         success: false,
       });
@@ -104,6 +105,7 @@ router.post('/canvases/placements/:placementUuid/vote', canvasEventRateLimiter, 
 router.get('/canvases', canvasReadRateLimiter, asyncHandler(listCanvasesHandler));
 router.get('/canvases/:uuid', canvasReadRateLimiter, asyncHandler(getCanvasByUuidHandler));
 router.get('/canvases/:uuid/place-session', canvasReadRateLimiter, asyncHandler(getPlaceSessionHandler));
+router.post('/canvases/:uuid/place-quota/refill', canvasEventRateLimiter, requireAuth, asyncHandler(refillPlaceQuotaHandler));
 router.get('/canvases/:uuid/chunks/:cx/:cy', canvasChunkRateLimiter, asyncHandler(getCanvasChunkHandler));
 router.get('/canvases/:uuid/grid', canvasReadRateLimiter, asyncHandler(getCanvasGridHandler));
 router.get('/canvases/:uuid/preview', canvasReadRateLimiter, asyncHandler(getCanvasPreviewHandler));

@@ -88,6 +88,7 @@ class I18nService {
     }
 
     if (typeof document !== 'undefined') {
+      document.cookie = `app_language=${encodeURIComponent(this.currentLang)}; Path=/; Max-Age=31536000; SameSite=Lax`;
       document.documentElement.lang = this.currentLang;
     }
 

@@ -47,6 +47,10 @@ const PRO_PLAN: PlanConfig = {
       description: 'Place up to 15 pixels per batch with a 15-second recharge on open canvases.',
       title: 'Open Canvas Boost',
     },
+    {
+      description: 'Browse and paint across all canvases with zero ads in the drawer or interruptions.',
+      title: 'Ad-Free Experience',
+    },
   ],
   id: 'pro',
   isPopular: true,
@@ -65,6 +69,16 @@ const PRO_PLAN: PlanConfig = {
   storageLabel: 'Expanded creator & brand limits',
   tagline: 'Real-time analytics, post-publish editing, extended secret messages, and faster open canvas quotas.',
 };
+
+function getProPlanConfig(adsEnabled: boolean): PlanConfig {
+  if (adsEnabled) {
+    return PRO_PLAN;
+  }
+  return {
+    ...PRO_PLAN,
+    features: PRO_PLAN.features.filter((feature) => feature.title !== 'Ad-Free Experience'),
+  };
+}
 
 function getPriceAmount(billingType: 'one_time' | 'recurring', period: '1_month' | '6_months' | '12_months' | 'monthly' | 'yearly'): number {
   if (billingType === 'recurring') {
@@ -98,7 +112,8 @@ function calculatePeriodEnd(startDate: Date, billingType: 'one_time' | 'recurrin
 export {
   PRO_PLAN,
   calculatePeriodEnd,
-  getPriceAmount
+  getPriceAmount,
+  getProPlanConfig
 };
 
 export type {

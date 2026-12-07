@@ -60,9 +60,9 @@ function handleAvatarUpload(req: Request, res: Response, next: NextFunction): vo
         return;
       }
       res.status(400).json({
-        code: err.code || 'INVALID_FILE_UPLOAD',
-        error: err.message || 'Invalid image file upload.',
-        message: err.message || 'Invalid image file upload.',
+        code: 'INVALID_FILE_UPLOAD',
+        error: 'Invalid image file upload.',
+        message: 'Invalid image file upload.',
         ok: false,
         success: false,
       });

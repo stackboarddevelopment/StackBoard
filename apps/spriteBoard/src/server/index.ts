@@ -44,6 +44,7 @@ import path from 'path';
 import settingsRoutes from './routes/settings.routes.js';
 import { stripeWebhookHandler } from './controllers/stripe-webhook.controller.js';
 import subscriptionRoutes from './routes/subscription.routes.js';
+import supportRoutes from './routes/support.routes.js';
 
 if (!config.sessionSecret || config.sessionSecret.length < 32) {
   logger.system.error('[SpriteBoard] SESSION_SECRET must be configured with at least 32 characters.');
@@ -80,12 +81,12 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "frame-ancestors 'self'",
   "object-src 'none'",
-  "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://fundingchoicesmessages.google.com https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   `img-src 'self' data: blob: https:${s3Origin ? ` ${s3Origin}` : ''}`,
-  `connect-src 'self' https://api.stripe.com https://challenges.cloudflare.com${wsConnectSources ? ` ${wsConnectSources}` : ''}${s3Origin ? ` ${s3Origin}` : ''}`,
-  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com",
+  `connect-src 'self' https://api.stripe.com https://challenges.cloudflare.com https://cloudflareinsights.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com https://fundingchoicesmessages.google.com https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net${wsConnectSources ? ` ${wsConnectSources}` : ''}${s3Origin ? ` ${s3Origin}` : ''}`,
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com https://fundingchoicesmessages.google.com https://securepubads.g.doubleclick.net https://www.googletagmanager.com",
 ].join('; ');
 
 if (config.trustProxy) {
@@ -146,6 +147,7 @@ app.use('/api', authRoutes);
 app.use('/api', canvasRoutes);
 app.use('/api', settingsRoutes);
 app.use('/api', subscriptionRoutes);
+app.use('/api', supportRoutes);
 
 app.get('/api/health', (_req: Request, res: Response) => {
   if (isShuttingDown) {
@@ -153,8 +155,6 @@ app.get('/api/health', (_req: Request, res: Response) => {
       app: 'SpriteBoard',
       ok: false,
       status: 'shutting_down',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
     });
     return;
   }
@@ -163,8 +163,6 @@ app.get('/api/health', (_req: Request, res: Response) => {
     app: 'SpriteBoard',
     ok: true,
     status: 'ok',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
   });
 });
 
@@ -174,8 +172,6 @@ app.get('/api/ready', async (_req: Request, res: Response) => {
       app: 'SpriteBoard',
       ok: false,
       status: 'shutting_down',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
     });
     return;
   }
@@ -188,14 +184,8 @@ app.get('/api/ready', async (_req: Request, res: Response) => {
 
   res.status(ready ? 200 : 503).json({
     app: 'SpriteBoard',
-    checks: {
-      database,
-      redis,
-    },
     ok: ready,
     status: ready ? 'ready' : 'degraded',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
   });
 });
 
@@ -219,11 +209,23 @@ app.get('/robots.txt', (req: Request, res: Response) => {
   res.type('text/plain; charset=utf-8').send(`${lines.join('\n')}\n`);
 });
 
-app.get('/sitemap.xml', async (req: Request, res: Response) => {
+app.get('/ads.txt', (_req: Request, res: Response) => {
+  const clientId = config.adsense.clientId;
+  if (!clientId) {
+    res.status(404).type('text/plain; charset=utf-8').send('Not found\n');
+    return;
+  }
+  const pubId = clientId.replace(/^ca-/i, '');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.type('text/plain; charset=utf-8').send(`google.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`);
+});
+
+app.get('/sitemap.xml', (req: Request, res: Response) => {
   const baseUrl = (config.appUrl || '').replace(/\/+$/, '') || `${req.protocol}://${req.get('host') || 'localhost'}`;
   const staticRoutes = [
     `/${DEFAULT_LANG}`,
     `/${DEFAULT_LANG}/pricing`,
+    `/${DEFAULT_LANG}/support`,
     `/${DEFAULT_LANG}/help/faq`,
     `/${DEFAULT_LANG}/help/terms`,
     `/${DEFAULT_LANG}/help/privacy`,
@@ -232,33 +234,13 @@ app.get('/sitemap.xml', async (req: Request, res: Response) => {
     `/${DEFAULT_LANG}/help/security`,
   ];
 
-  const entries: Array<{ lastmod?: string; loc: string; priority: string }> = staticRoutes.map((routePath, idx) => ({
+  const entries: Array<{ loc: string; priority: string }> = staticRoutes.map((routePath, idx) => ({
     loc: `${baseUrl}${routePath}`,
     priority: idx === 0 ? '1.0' : '0.6',
   }));
 
-  try {
-    const canvases = await listPublicCanvases(DEFAULT_LANG);
-    for (const canvas of canvases) {
-      const updatedDate = canvas.updated_at ? new Date(canvas.updated_at) : null;
-      const lastmod = updatedDate && !Number.isNaN(updatedDate.getTime())
-        ? updatedDate.toISOString()
-        : undefined;
-      entries.push({
-        lastmod,
-        loc: `${baseUrl}/${DEFAULT_LANG}/c/${encodeURIComponent(canvas.uuid)}`,
-        priority: '0.8',
-      });
-    }
-  } catch (err) {
-    logger.system.warn('[Sitemap] Failed loading public canvases for sitemap:', err);
-  }
-
   const urlsXml = entries
-    .map((entry) => {
-      const lastmodTag = entry.lastmod ? `<lastmod>${escapeHtml(entry.lastmod)}</lastmod>` : '';
-      return `<url><loc>${escapeHtml(entry.loc)}</loc>${lastmodTag}<priority>${entry.priority}</priority></url>`;
-    })
+    .map((entry) => `<url><loc>${escapeHtml(entry.loc)}</loc><priority>${entry.priority}</priority></url>`)
     .join('');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urlsXml}</urlset>`;
@@ -591,6 +573,12 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     title: 'Seguridad - SpriteBoard',
     titleKey: 'seo.security_title',
   },
+  '/support': {
+    descKey: 'seo.support_description',
+    description: 'Realiza una aportación voluntaria única para apoyar a SpriteBoard y su comunidad.',
+    title: 'Apoyar a SpriteBoard - SpriteBoard',
+    titleKey: 'seo.support_title',
+  },
 };
 
 function detectLanguage(req: Request): string {
@@ -668,7 +656,10 @@ app.get('*', async (req: Request, res: Response) => {
     const detectedLang = detectLanguage(req);
     const targetPath = cleanPath === '/' ? `/${detectedLang}` : `/${detectedLang}${cleanPath}`;
     const queryString = req.url.includes('?') ? '?' + req.url.split('?')[1] : '';
-    return res.redirect(302, `${targetPath}${queryString}`);
+    const redirectStatus = !req.cookies?.app_language && detectedLang === DEFAULT_LANG ? 301 : 302;
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Vary', 'Accept-Language, Cookie');
+    return res.redirect(redirectStatus, `${targetPath}${queryString}`);
   }
 
   const lang = firstSegment;
@@ -706,9 +697,12 @@ app.get('*', async (req: Request, res: Response) => {
     const localizedRouteTitle = seo.titleKey ? tSsr(ssrLocale, seo.titleKey) : null;
     const localizedRouteDesc = seo.descKey ? tSsr(ssrLocale, seo.descKey) : null;
 
-    let seoTitle = localizedRouteTitle ? `${localizedRouteTitle} - ${titleSuffix}` : seo.title;
+    const homeTagline = normRoute === '/' ? tSsr(ssrLocale, 'seo.home_tagline') : null;
+    let seoTitle = normRoute === '/' && homeTagline
+      ? `${titleSuffix} — ${homeTagline}`
+      : (localizedRouteTitle ? `${localizedRouteTitle} - ${titleSuffix}` : seo.title);
     let seoDescription = localizedRouteDesc || seo.description;
-    let ogImageUrl = `${appBaseUrl}/logo.svg`;
+    let ogImageUrl = `${appBaseUrl}/og-image.png`;
 
     const user = await getValidatedCurrentUser(req, res);
     const accounts = user ? getLinkedAccounts(req) : [];
@@ -779,7 +773,12 @@ app.get('*', async (req: Request, res: Response) => {
       seoDescription = tSsr(ssrLocale, 'seo.not_found_description')
         || 'La página o el lienzo que buscas no existe o ya no está disponible en SpriteBoard.';
       inlineScripts.push('window.__INITIAL_NOT_FOUND__ = true;');
+    }
+
+    const isNoIndex = isNotFound || isCanvasRoutePath || normRoute === '/c';
+    if (isNoIndex) {
       html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"/i, '<meta name="robots" content="noindex, nofollow"');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
     const isAuth = ['/login', '/register', '/forgot-password', '/reset-password'].includes(normRoute);
@@ -801,12 +800,16 @@ app.get('*', async (req: Request, res: Response) => {
     const safeSeoTitle = escapeHtml(seoTitle);
     const safeSeoDesc = escapeHtml(seoDescription);
     const safeOgImageUrl = escapeHtml(ogImageUrl);
+    const routeSuffix = normRoute === '/' ? '' : normRoute;
+    const esUrl = escapeHtml(encodeURI(`${appBaseUrl}/es${routeSuffix}`));
+    const enUrl = escapeHtml(encodeURI(`${appBaseUrl}/en${routeSuffix}`));
 
     html = html.replace(/<title>.*?<\/title>/i, `<title>${safeSeoTitle}</title>`);
     html = html.replace(/<meta\s+name="description"\s+content="[^"]*"/i, `<meta name="description" content="${safeSeoDesc}"`);
     html = html.replace(/<link\s+rel="canonical"\s+href="[^"]*"/i, `<link rel="canonical" href="${safeLocalizedUrl}"`);
-    html = html.replace(/<link\s+rel="alternate"\s+hreflang="es"\s+href="[^"]*"/i, `<link rel="alternate" hreflang="es" href="${safeLocalizedUrl}"`);
-    html = html.replace(/<link\s+rel="alternate"\s+hreflang="x-default"\s+href="[^"]*"/i, `<link rel="alternate" hreflang="x-default" href="${safeLocalizedUrl}"`);
+    html = html.replace(/<link\s+rel="alternate"\s+hreflang="es"\s+href="[^"]*"/i, `<link rel="alternate" hreflang="es" href="${esUrl}"`);
+    html = html.replace(/<link\s+rel="alternate"\s+hreflang="en"\s+href="[^"]*"/i, `<link rel="alternate" hreflang="en" href="${enUrl}"`);
+    html = html.replace(/<link\s+rel="alternate"\s+hreflang="x-default"\s+href="[^"]*"/i, `<link rel="alternate" hreflang="x-default" href="${esUrl}"`);
 
     html = html.replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, `<meta property="og:url" content="${safeLocalizedUrl}"`);
     html = html.replace(/<meta\s+property="og:title"\s+content="[^"]*"/i, `<meta property="og:title" content="${safeSeoTitle}"`);
@@ -821,12 +824,98 @@ app.get('*', async (req: Request, res: Response) => {
 
     const sessionPayload = user ? { accounts, preferences, user } : null;
     inlineScripts.unshift(`window.__INITIAL_SESSION__ = ${serializeForInlineScript(sessionPayload)};`);
+    const adsEnabled = config.adsense.enabled;
+    const adsenseClientId = config.adsense.clientId;
+    const isAdFreeProUser = user?.subscription_tier === 'pro';
+    const adsenseHeadTags: string[] = [];
+    if (adsenseClientId) {
+      adsenseHeadTags.push(
+        `<meta name="google-adsense-account" content="${escapeHtml(adsenseClientId)}">`
+      );
+    }
+    if (adsEnabled && !isAdFreeProUser) {
+      inlineScripts.push(
+        `window.__APP_ADSENSE__ = ${serializeForInlineScript({
+          canvasDrawerSlot: config.adsense.canvasDrawerSlot,
+          clientId: adsenseClientId,
+          enabled: true,
+          h5GamesEnabled: config.adsense.h5GamesEnabled,
+          rewardedAdUnit: config.adsense.rewardedAdUnit,
+        })};`
+      );
+      if (adsenseClientId) {
+        adsenseHeadTags.push(
+          `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClientId)}" crossorigin="anonymous"></script>`
+        );
+      }
+    } else {
+      inlineScripts.push(
+        `window.__APP_ADSENSE__ = ${serializeForInlineScript({
+          canvasDrawerSlot: '',
+          clientId: '',
+          enabled: adsEnabled,
+          h5GamesEnabled: false,
+          rewardedAdUnit: '',
+        })};`
+      );
+    }
+    const structuredDataTags: string[] = [];
+    if (!isNoIndex) {
+      const structuredData = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'WebSite',
+            alternateName: ['spriteboard.com'],
+            description: seoDescription,
+            inLanguage: lang,
+            name: 'SpriteBoard',
+            url: `${appBaseUrl}/`,
+          },
+          {
+            '@type': 'Organization',
+            logo: `${appBaseUrl}/favicon-192x192.png`,
+            name: 'SpriteBoard',
+            url: `${appBaseUrl}/`,
+          },
+        ],
+      };
+      structuredDataTags.push(
+        `<script type="application/ld+json">${serializeForInlineScript(structuredData)}</script>`
+      );
+    }
     const headInjection = [
       ...preloadLinks,
+      ...adsenseHeadTags,
+      ...structuredDataTags,
       `<script>${inlineScripts.join('\n')}</script>`,
       '</head>',
     ].join('\n');
+    const googleTagId = config.googleTagId;
+    if (googleTagId) {
+      const encodedTagId = encodeURIComponent(googleTagId);
+      const googleTagSnippet = googleTagId.toUpperCase().startsWith('GTM-')
+        ? `<head>\n  <script async src="https://www.googletagmanager.com/gtm.js?id=${encodedTagId}"></script>\n  <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());</script>`
+        : `<head>\n  <script async src="https://www.googletagmanager.com/gtag/js?id=${encodedTagId}"></script>\n  <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', ${serializeForInlineScript(googleTagId)});</script>`;
+      html = html.replace('<head>', googleTagSnippet);
+    }
     html = html.replace('</head>', headInjection);
+
+    if (normRoute === '/' && !isNoIndex) {
+      const publicNavLinks = [
+        { href: `/${lang}/pricing`, label: tSsr(ssrLocale, 'nav.pricing') || ROUTE_SEO['/pricing'].title },
+        { href: `/${lang}/support`, label: tSsr(ssrLocale, 'drawer.support_spriteboard') || ROUTE_SEO['/support'].title },
+        { href: `/${lang}/help/faq`, label: tSsr(ssrLocale, 'drawer.faq') || ROUTE_SEO['/help/faq'].title },
+      ];
+      const pageLinksHtml = publicNavLinks
+        .map((item) => `<li><a href="${escapeHtml(encodeURI(item.href))}">${escapeHtml(item.label)}</a></li>`)
+        .join('');
+      const noscriptBlock = `<noscript><main><h1>${escapeHtml(titleSuffix)}</h1><p>${safeSeoDesc}</p><ul>${pageLinksHtml}</ul></main></noscript>`;
+      html = html.replace(
+        '<div class="component-container" data-ref="view-container"></div>',
+        `<div class="component-container" data-ref="view-container">${noscriptBlock}</div>`
+      );
+    }
 
     if (isAuth) {
       html = html.replace('class="component-nav"', 'class="component-nav is-hidden"');
