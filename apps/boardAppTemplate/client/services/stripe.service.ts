@@ -1,68 +1,49 @@
-const stripeInstances = new Map<string, any>();
-let stripeScriptPromise: Promise<void> | null = null;
+let stripePromise: Promise<any> | null = null;
 
-function ensureStripeScriptLoaded(): Promise<void> {
+function loadStripeSdk(publishableKey: string): Promise<any> {
   const win = window as any;
-  if (win.Stripe) {
-    return Promise.resolve();
+  if (win.Stripe && publishableKey) {
+    return Promise.resolve(win.Stripe(publishableKey));
   }
 
-  if (!stripeScriptPromise) {
-    stripeScriptPromise = new Promise<void>((resolve, reject) => {
+  if (!stripePromise) {
+    stripePromise = new Promise((resolve, reject) => {
+      if (!publishableKey) {
+        reject(new Error('Payment gateway configuration missing.'));
+        return;
+      }
+
       const existingScript = document.querySelector('script[src="https://js.stripe.com/v3/"]');
       if (existingScript) {
         if (win.Stripe) {
-          resolve();
-          return;
+          resolve(win.Stripe(publishableKey));
+        } else {
+          existingScript.addEventListener('load', () => {
+            resolve(win.Stripe(publishableKey));
+          });
+          existingScript.addEventListener('error', () => {
+            stripePromise = null;
+            reject(new Error('Failed to initialize payment gateway.'));
+          });
         }
-        existingScript.addEventListener('load', () => resolve(), { once: true });
-        existingScript.addEventListener('error', () => {
-          stripeScriptPromise = null;
-          reject(new Error('Failed to initialize payment gateway.'));
-        }, { once: true });
         return;
       }
 
       const script = document.createElement('script');
       script.src = 'https://js.stripe.com/v3/';
       script.async = true;
-      script.onload = () => resolve();
+      script.onload = () => {
+        resolve(win.Stripe(publishableKey));
+      };
       script.onerror = () => {
-        stripeScriptPromise = null;
+        stripePromise = null;
         reject(new Error('Could not load payment gateway.'));
       };
       document.head.appendChild(script);
     });
   }
 
-  return stripeScriptPromise;
-}
-
-async function loadStripeSdk(publishableKey: string): Promise<any> {
-  if (!publishableKey) {
-    throw new Error('Payment gateway configuration missing.');
-  }
-
-  const cachedInstance = stripeInstances.get(publishableKey);
-  if (cachedInstance) {
-    return cachedInstance;
-  }
-
-  await ensureStripeScriptLoaded();
-
-  const existingInstance = stripeInstances.get(publishableKey);
-  if (existingInstance) {
-    return existingInstance;
-  }
-
-  const win = window as any;
-  if (!win.Stripe) {
-    throw new Error('Failed to initialize payment gateway.');
-  }
-
-  const instance = win.Stripe(publishableKey);
-  stripeInstances.set(publishableKey, instance);
-  return instance;
+  return stripePromise;
 }
 
 function getStripeAppearance(): any {

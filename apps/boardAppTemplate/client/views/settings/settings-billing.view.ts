@@ -112,9 +112,26 @@ async function createSettingsBillingView(navigate: (path: string, addToHistory?:
                 <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#rocket_launch"></use></svg>
               </div>
               <div class="component-item__text">
-                <h3 class="component-item__title" data-ref="current-plan-name">
-                  ${isPro ? i18n.t('settings.billing.pro_plan_name', { period: periodLabel }) : i18n.t('settings.billing.free_plan_name')}
-                </h3>
+                <div class="component-group--between" style="justify-content: flex-start; gap: 8px;">
+                  <h3 class="component-item__title" data-ref="current-plan-name">
+                    ${isPro ? i18n.t('settings.billing.pro_plan_name', { period: periodLabel }) : i18n.t('settings.billing.free_plan_name')}
+                  </h3>
+                  <span class="component-badge component-badge--sm ${
+                    isPro
+                      ? billingInfo.cancel_at_period_end
+                        ? 'component-badge--warning'
+                        : 'component-badge--success'
+                      : 'component-badge--neutral'
+                  }" data-ref="current-plan-badge">
+                    ${
+                      isPro
+                        ? billingInfo.cancel_at_period_end
+                          ? i18n.t('settings.billing.cancel_scheduled')
+                          : i18n.t('settings.billing.active')
+                        : i18n.t('settings.billing.basic_plan')
+                    }
+                  </span>
+                </div>
                 <p class="component-item__desc" data-ref="current-plan-desc">
                   ${
                     isPro

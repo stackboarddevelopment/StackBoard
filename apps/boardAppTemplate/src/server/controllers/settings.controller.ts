@@ -12,8 +12,8 @@ import {
   createEmailChangeTicket,
   createSecurityActionTicket,
   verifyAndConsumeEmailChangeCode,
-  verifyAndConsumeEmailChangeTicket,
   verifyAndConsumeSecurityActionTicket,
+  verifyEmailChangeTicket,
   verifySecurityActionTicket,
 } from '../services/verification.service.js';
 import { deleteFromS3, sanitizeAndUploadToS3 } from '../services/s3.service.js';
@@ -41,6 +41,7 @@ import {
 } from '../services/auth.service.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
+import { resolveRequestLanguage } from '../utils/mail-i18n.util.js';
 import { sendEmailChangeCodeEmail } from '../services/mail.service.js';
 
 async function handleGetPreferences(req: Request, res: Response): Promise<void> {
@@ -136,7 +137,9 @@ async function handleRequestEmailChangeCode(req: Request, res: Response): Promis
 
     const { code, reused } = await createEmailChangeCode(fullUser.email, 600);
     if (!reused) {
-      await sendEmailChangeCodeEmail(fullUser.email, code);
+      const prefs = await getUserPreferences(user.id);
+      const emailLang = resolveRequestLanguage(req, prefs.language);
+      await sendEmailChangeCodeEmail(fullUser.email, code, emailLang, 10);
     }
 
     res.json({
@@ -205,7 +208,7 @@ async function handleUpdateEmail(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const isTicketValid = await verifyAndConsumeEmailChangeTicket(ticket, user.id);
+    const isTicketValid = verifyEmailChangeTicket(ticket, user.id);
     if (!isTicketValid || !isTicketValid.valid) {
       res.status(403).json({ error: 'Security ticket is expired or invalid. Please verify again.', ok: false });
       return;

@@ -46,6 +46,15 @@ class ThemeService {
       if (persist && typeof localStorage !== 'undefined' && localStorage.getItem('theme') !== theme) {
         localStorage.setItem('theme', theme);
       }
+      const resolved = this.getResolvedTheme();
+      const domMatches =
+        typeof document === 'undefined' ||
+        (document.documentElement.getAttribute('data-theme') === resolved &&
+          document.documentElement.classList.contains('dark') === (resolved === 'dark'));
+      if (domMatches) {
+        return;
+      }
+      this.applyTheme();
       return;
     }
     this.currentTheme = theme;

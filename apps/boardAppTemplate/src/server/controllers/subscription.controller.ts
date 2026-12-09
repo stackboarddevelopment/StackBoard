@@ -8,7 +8,7 @@ import {
   getUserSubscriptionInfo,
   updateSubscriptionRenewal,
 } from '../services/subscription.service.js';
-import { getCurrentUser, getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
+import { getCurrentUser } from '../middlewares/auth.middleware.js';
 import { logger } from '../utils/logger.js';
 import { PRO_PLAN } from '../config/subscription-plans.config.js';
 import type { Request, Response } from 'express';
@@ -24,7 +24,7 @@ async function getSubscriptionConfig(_req: Request, res: Response): Promise<void
 
 async function getSubscriptionStatus(req: Request, res: Response): Promise<void> {
   try {
-    const user = await getValidatedCurrentUser(req, res);
+    const user = getCurrentUser(req);
     if (!user) {
       sendSuccess(res, {
         is_active: false,
@@ -62,11 +62,9 @@ async function createPaymentIntentHandler(req: Request, res: Response): Promise<
       return;
     }
 
-    const validPeriods = billingType === 'recurring'
-      ? ['monthly', 'yearly']
-      : ['1_month', '6_months', '12_months'];
+    const validPeriods = ['1_month', '6_months', '12_months', 'monthly', 'yearly'];
     if (!validPeriods.includes(billingPeriod)) {
-      sendError(res, 'Invalid billing period for selected billing type.', 400);
+      sendError(res, 'Invalid billing period.', 400);
       return;
     }
 
@@ -116,21 +114,6 @@ async function confirmPaymentHandler(req: Request, res: Response): Promise<void>
     });
   } catch (error: any) {
     logger.app.error('[Subscription] Error confirming payment:', error);
-    const msg = String(error?.message || '');
-    if (msg.includes('does not belong') || msg.includes('metadata mismatch')) {
-      sendError(res, msg, 403);
-      return;
-    }
-    if (
-      msg.includes('not yet succeeded') ||
-      msg.includes('amount mismatch') ||
-      msg.includes('refunded') ||
-      msg.includes('Unsupported payment currency') ||
-      msg.includes('record not found')
-    ) {
-      sendError(res, msg, 400);
-      return;
-    }
     sendError(res, 'Failed to confirm subscription payment. Please try again later.', 500);
   }
 }
@@ -159,11 +142,8 @@ async function getPurchasesHandler(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const limit = req.query.limit !== undefined ? Number(req.query.limit) : 25;
-    const offset = req.query.offset !== undefined ? Number(req.query.offset) : 0;
-    const search = typeof req.query.search === 'string' ? req.query.search : '';
-    const { hasMore, purchases } = await getUserPurchases(user.id, { limit, offset, search });
-    sendSuccess(res, { hasMore, purchases });
+    const purchases = await getUserPurchases(user.id);
+    sendSuccess(res, { purchases });
   } catch (error) {
     logger.app.error('[Subscription] Error fetching purchases:', error);
     sendError(res, 'Error fetching purchase history.', 500);

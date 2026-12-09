@@ -80,41 +80,17 @@ function getS3PublicUrl(keyOrUrl: string): string {
   return `${base}/${key}`;
 }
 
-async function ensureBucketExists(bucketName: string, label: string): Promise<void> {
-  const maxAttempts = 5;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      await s3Client.send(new HeadBucketCommand({ Bucket: bucketName }));
-      logger.system.info(`${label} "${bucketName}" is ready.`);
-      return;
-    } catch {
-      try {
-        if (attempt === 1) {
-          logger.system.info(`${label} "${bucketName}" not found. Creating it...`);
-        }
-        await s3Client.send(new CreateBucketCommand({ Bucket: bucketName }));
-        logger.system.info(`${label} "${bucketName}" created successfully.`);
-        return;
-      } catch (createErr: any) {
-        const errName = createErr?.name || createErr?.Code || '';
-        const statusCode = createErr?.$metadata?.httpStatusCode;
-        if (errName === 'BucketAlreadyOwnedByYou' || errName === 'BucketAlreadyExists' || statusCode === 409) {
-          logger.system.info(`${label} "${bucketName}" is ready.`);
-          return;
-        }
-        if (attempt === maxAttempts) {
-          throw createErr;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 300 * Math.pow(2, attempt - 1)));
-      }
-    }
-  }
-}
-
 async function initS3Bucket(): Promise<boolean> {
   const bucketName = config.awsS3.bucket;
   try {
-    await ensureBucketExists(bucketName, 'AWS S3 bucket');
+    try {
+      await s3Client.send(new HeadBucketCommand({ Bucket: bucketName }));
+      logger.system.info(`AWS S3 bucket "${bucketName}" is ready.`);
+    } catch {
+      logger.system.info(`AWS S3 bucket "${bucketName}" not found. Creating it...`);
+      await s3Client.send(new CreateBucketCommand({ Bucket: bucketName }));
+      logger.system.info(`AWS S3 bucket "${bucketName}" created successfully.`);
+    }
 
     try {
       const publicPolicy = {
@@ -123,9 +99,7 @@ async function initS3Bucket(): Promise<boolean> {
             Action: ['s3:GetObject'],
             Effect: 'Allow',
             Principal: '*',
-            Resource: [
-              `arn:aws:s3:::${bucketName}/avatars/*`,
-            ],
+            Resource: [`arn:aws:s3:::${bucketName}/*`],
             Sid: 'PublicReadGetObject',
           },
         ],
@@ -159,7 +133,6 @@ async function uploadToS3(params: UploadS3Params): Promise<UploadS3Result> {
       Body: params.body,
       Bucket: bucket,
       CacheControl: params.cacheControl || 'public, max-age=31536000, immutable',
-      ContentDisposition: params.contentType === 'image/svg+xml' ? 'attachment' : undefined,
       ContentType: params.contentType,
       Key: key,
     })

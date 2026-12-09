@@ -1,8 +1,8 @@
 import { confirmSubscriptionPaymentApi, createSubscriptionIntentApi, currentUser, linkedAccounts, setAuthState } from '../services/api.service.js';
 import { getStripeAppearance, loadStripeSdk } from '../services/stripe.service.js';
 import { i18n } from '../i18n/i18n.service.js';
-import { registerViewCleanup, setupSliderPill } from '../utils/dom.util.js';
 import { renderIcons } from '../services/icon.service.js';
+import { setupSliderPill } from '../utils/dom.util.js';
 import { showToast } from '../services/toast.service.js';
 
 async function createCheckoutView(navigate: (path: string) => void): Promise<HTMLElement> {
@@ -29,14 +29,12 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
   let elements: any = null;
   let paymentElement: any = null;
   let currentIntent: any = null;
-  let isDisposed = false;
   let isInitializing = false;
   let isSubmitting = false;
 
   const isAlreadyPro = currentUser.subscription_tier === 'pro';
 
   container.innerHTML = `
-    <div class="component-backdrop component-backdrop--dots" data-ref="checkout-backdrop"></div>
     <div class="component-body component-body--scrollable" data-ref="checkout-scrollable">
       <div class="component-container component-container--wide" data-ref="checkout-container">
         <div class="component-grid component-grid--2-col" data-ref="checkout-grid">
@@ -123,6 +121,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
                     <div class="component-card__body" data-ref="method-card-body">
                       <div class="component-elements-box" data-ref="checkout-elements-box">
                         <div class="component-elements-loading" data-ref="checkout-elements-loading">
+                          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#sync"></use></svg>
                           <span>${i18n.t('checkout.loading_gateway')}</span>
                         </div>
                         <div data-ref="checkout-payment-mount-point"></div>
@@ -224,16 +223,9 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
   const invalidateGateway = () => {
     if (paymentElement) {
       try {
-        paymentElement.unmount();
-      } catch {}
-      try {
         paymentElement.destroy();
       } catch {}
       paymentElement = null;
-    }
-    elements = null;
-    if (mountPoint) {
-      mountPoint.innerHTML = '';
     }
     currentIntent = null;
     isInitializing = false;
@@ -453,7 +445,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
   });
 
   const initializeGateway = async () => {
-    if (isDisposed || isInitializing || paymentElement) return;
+    if (isInitializing || paymentElement) return;
     isInitializing = true;
 
     if (btnSubmit) btnSubmit.disabled = true;
@@ -463,8 +455,6 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
     try {
       const period = getSelectedPeriod();
       const res = await createSubscriptionIntentApi(currentMode, period, 'pro');
-
-      if (isDisposed) return;
 
       if (!res.success || !res.clientSecret || !res.publishableKey) {
         if (errorBanner) {
@@ -477,8 +467,6 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
 
       currentIntent = res;
       stripe = await loadStripeSdk(res.publishableKey);
-
-      if (isDisposed) return;
 
       elements = stripe.elements({
         appearance: getStripeAppearance(),
@@ -499,15 +487,9 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
         },
       });
 
-      if (isDisposed) {
-        invalidateGateway();
-        return;
-      }
-
       if (mountPoint) {
         paymentElement.mount(mountPoint);
         paymentElement.on('ready', () => {
-          if (isDisposed) return;
           if (loadingEl) loadingEl.classList.add('is-hidden');
           if (btnSubmit) btnSubmit.disabled = false;
         });
@@ -571,7 +553,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
         return;
       }
 
-      if (paymentIntent && paymentIntent.status === 'succeeded') {
+      if (paymentIntent && (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing')) {
         const confirmRes = await confirmSubscriptionPaymentApi(paymentIntent.id);
 
         if (!confirmRes.success) {
@@ -596,18 +578,12 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
         }
 
         showToast(i18n.t('checkout.payment_success'), 'success');
-        invalidateGateway();
 
         setTimeout(() => {
           navigate('/');
         }, 1200);
-      } else if (paymentIntent && paymentIntent.status === 'processing') {
-        showToast(i18n.t('checkout.payment_processing_wait'), 'info');
-        invalidateGateway();
-        navigate('/');
       } else {
         showToast(i18n.t('common.loading'), 'info');
-        invalidateGateway();
         navigate('/');
       }
     } catch (err: any) {
@@ -627,11 +603,6 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
 
   updateOptions();
   updateSummary();
-
-  registerViewCleanup(container, () => {
-    isDisposed = true;
-    invalidateGateway();
-  });
 
   return container;
 }

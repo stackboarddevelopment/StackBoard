@@ -1,13 +1,7 @@
 import type { Request } from 'express';
 
 function getClientIp(req: Request): string {
-  const rawTrustProxy = (process.env.TRUST_PROXY || '').trim().toLowerCase();
-  const numericTrustProxy = Number(rawTrustProxy);
-  const isTrustedProxy = Boolean(
-    rawTrustProxy === 'true' ||
-    (Number.isInteger(numericTrustProxy) && numericTrustProxy > 0) ||
-    req.app?.get('trust proxy')
-  );
+  const isTrustedProxy = Boolean(process.env.TRUST_PROXY === 'true' || req.app?.get('trust proxy'));
   if (isTrustedProxy) {
     const cfConnectingIp = req.headers['cf-connecting-ip'];
     if (typeof cfConnectingIp === 'string' && cfConnectingIp.trim().length > 0) {

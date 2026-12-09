@@ -33,7 +33,13 @@ class I18nService {
 
     if (typeof document !== 'undefined') {
       document.documentElement.lang = this.currentLang;
+      this.persistLanguageCookie(this.currentLang);
     }
+  }
+
+  private persistLanguageCookie(lang: string): void {
+    if (typeof document === 'undefined') return;
+    document.cookie = `app_language=${encodeURIComponent(lang)}; path=/; max-age=31536000; SameSite=Lax`;
   }
 
   public getLanguage(): string {
@@ -56,6 +62,7 @@ class I18nService {
 
     if (typeof document !== 'undefined') {
       document.documentElement.lang = targetLang;
+      this.persistLanguageCookie(targetLang);
     }
 
     if (syncUrl && typeof window !== 'undefined') {

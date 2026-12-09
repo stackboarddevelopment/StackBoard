@@ -1,4 +1,4 @@
-import { escapeHtml, registerViewCleanup, removeEmptyState, renderEmptyState, setupInfiniteScroll } from '../../utils/dom.util.js';
+import { escapeHtml, removeEmptyState, renderEmptyState } from '../../utils/dom.util.js';
 import { getApi } from '../../services/api.service.js';
 import { i18n } from '../../i18n/i18n.service.js';
 import { renderIcons } from '../../services/icon.service.js';
@@ -89,14 +89,14 @@ function openInvoicePrintWindow(invoice: InvoiceData): void {
       background-color: #f9fafb;
       padding: 40px 20px;
     }
-    .component-invoice-toolbar {
+    .invoice-toolbar {
       max-width: 760px;
       margin: 0 auto 20px auto;
       display: flex;
       justify-content: flex-end;
       gap: 12px;
     }
-    .component-invoice-btn {
+    .btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -108,11 +108,11 @@ function openInvoicePrintWindow(invoice: InvoiceData): void {
       text-decoration: none;
       transition: all 0.15s;
     }
-    .component-invoice-btn--primary { background: #000000; color: #ffffff; border: 1px solid #000000; }
-    .component-invoice-btn--primary:hover { background: #262626; }
-    .component-invoice-btn--secondary { background: #ffffff; color: #111827; border: 1px solid #d1d5db; }
-    .component-invoice-btn--secondary:hover { background: #f3f4f6; }
-    .component-invoice-wrapper {
+    .btn-primary { background: #000000; color: #ffffff; border: 1px solid #000000; }
+    .btn-primary:hover { background: #262626; }
+    .btn-secondary { background: #ffffff; color: #111827; border: 1px solid #d1d5db; }
+    .btn-secondary:hover { background: #f3f4f6; }
+    .invoice-wrapper {
       max-width: 760px;
       margin: 0 auto;
       background: #ffffff;
@@ -121,13 +121,13 @@ function openInvoicePrintWindow(invoice: InvoiceData): void {
       border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.04);
     }
-    .component-invoice-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
-    .component-invoice-brand { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
-    .component-invoice-sub { font-size: 13px; color: #6b7280; margin-top: 4px; }
-    .component-invoice-meta { text-align: right; }
-    .component-invoice-num { font-size: 20px; font-weight: 700; color: #111827; }
-    .component-invoice-date { font-size: 13px; color: #6b7280; margin-top: 4px; }
-    .component-invoice-badge {
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
+    .brand-title { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+    .brand-sub { font-size: 13px; color: #6b7280; margin-top: 4px; }
+    .invoice-meta { text-align: right; }
+    .invoice-num { font-size: 20px; font-weight: 700; color: #111827; }
+    .invoice-date { font-size: 13px; color: #6b7280; margin-top: 4px; }
+    .badge {
       display: inline-block;
       margin-top: 8px;
       padding: 4px 10px;
@@ -138,87 +138,87 @@ function openInvoicePrintWindow(invoice: InvoiceData): void {
       color: #065f46;
       border: 1px solid #a7f3d0;
     }
-    .component-invoice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 36px; padding-bottom: 24px; border-bottom: 1px solid #e5e7eb; }
-    .component-invoice-col-title { font-size: 11px; text-transform: uppercase; font-weight: 600; color: #6b7280; letter-spacing: 0.5px; margin-bottom: 8px; }
-    .component-invoice-col-text { font-size: 14px; line-height: 1.5; }
-    .component-invoice-table { width: 100%; border-collapse: collapse; margin-bottom: 32px; }
-    .component-invoice-table th { text-align: left; padding: 12px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; color: #6b7280; border-bottom: 1px solid #e5e7eb; }
-    .component-invoice-table th.component-invoice-text-right { text-align: right; }
-    .component-invoice-table td { padding: 16px 0; font-size: 14px; border-bottom: 1px solid #f3f4f6; }
-    .component-invoice-table td.component-invoice-text-right { text-align: right; font-weight: 600; }
-    .component-invoice-table-sub { font-size: 12px; color: #6b7280; margin-top: 4px; }
-    .component-invoice-totals { margin-left: auto; width: 280px; }
-    .component-invoice-totals-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; color: #4b5563; }
-    .component-invoice-totals-row.component-invoice-grand-total { border-top: 2px solid #111827; margin-top: 8px; padding-top: 12px; font-size: 18px; font-weight: 700; color: #111827; }
-    .component-invoice-footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 12px; color: #9ca3af; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 36px; padding-bottom: 24px; border-bottom: 1px solid #e5e7eb; }
+    .col-title { font-size: 11px; text-transform: uppercase; font-weight: 600; color: #6b7280; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .col-text { font-size: 14px; line-height: 1.5; }
+    .table { width: 100%; border-collapse: collapse; margin-bottom: 32px; }
+    .table th { text-align: left; padding: 12px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; color: #6b7280; border-bottom: 1px solid #e5e7eb; }
+    .table th.text-right { text-align: right; }
+    .table td { padding: 16px 0; font-size: 14px; border-bottom: 1px solid #f3f4f6; }
+    .table td.text-right { text-align: right; font-weight: 600; }
+    .table-sub { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    .totals { margin-left: auto; width: 280px; }
+    .totals-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; color: #4b5563; }
+    .totals-row.grand-total { border-top: 2px solid #111827; margin-top: 8px; padding-top: 12px; font-size: 18px; font-weight: 700; color: #111827; }
+    .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 12px; color: #9ca3af; }
     @media print {
       body { background: #ffffff; padding: 0; }
-      .component-invoice-toolbar { display: none !important; }
-      .component-invoice-wrapper { border: none !important; box-shadow: none !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
+      .invoice-toolbar { display: none !important; }
+      .invoice-wrapper { border: none !important; box-shadow: none !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
       @page { margin: 15mm; size: auto; }
     }
   </style>
 </head>
 <body>
-  <div class="component-invoice-toolbar">
-    ${invoice.receiptUrl && /^https?:\/\//i.test(invoice.receiptUrl) ? `<a href="${escapeHtml(invoice.receiptUrl)}" target="_blank" rel="noopener noreferrer" class="component-invoice-btn component-invoice-btn--secondary">${escapeHtml(i18n.t('settings.purchases.invoice_view_receipt'))}</a>` : ''}
-    <button type="button" class="component-invoice-btn component-invoice-btn--primary" onclick="window.print()">${escapeHtml(i18n.t('settings.purchases.invoice_print'))}</button>
-    <button type="button" class="component-invoice-btn component-invoice-btn--secondary" onclick="window.close()">${escapeHtml(i18n.t('settings.purchases.invoice_close'))}</button>
+  <div class="invoice-toolbar">
+    ${invoice.receiptUrl && /^https?:\/\//i.test(invoice.receiptUrl) ? `<a href="${escapeHtml(invoice.receiptUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">${escapeHtml(i18n.t('settings.purchases.invoice_view_receipt'))}</a>` : ''}
+    <button type="button" class="btn btn-primary" onclick="window.print()">${escapeHtml(i18n.t('settings.purchases.invoice_print'))}</button>
+    <button type="button" class="btn btn-secondary" onclick="window.close()">${escapeHtml(i18n.t('settings.purchases.invoice_close'))}</button>
   </div>
-  <div class="component-invoice-wrapper">
-    <div class="component-invoice-header">
+  <div class="invoice-wrapper">
+    <div class="header">
       <div>
-        <div class="component-invoice-brand">${escapeHtml(i18n.t('settings.purchases.invoice_issuer_name'))}</div>
-        <div class="component-invoice-sub">${escapeHtml(window.location.host)}</div>
+        <div class="brand-title">BoardStack</div>
+        <div class="brand-sub">boardstack.local</div>
       </div>
-      <div class="component-invoice-meta">
-        <div class="component-invoice-num">${escapeHtml(invoice.invoiceNumber)}</div>
-        <div class="component-invoice-date">${escapeHtml(i18n.t('settings.purchases.invoice_date'))}: ${escapeHtml(dateFormatted)}</div>
-        <div class="component-invoice-badge">${escapeHtml(i18n.t('settings.purchases.invoice_status_paid'))}</div>
+      <div class="invoice-meta">
+        <div class="invoice-num">${escapeHtml(invoice.invoiceNumber)}</div>
+        <div class="invoice-date">${escapeHtml(i18n.t('settings.purchases.invoice_date'))}: ${escapeHtml(dateFormatted)}</div>
+        <div class="badge">${escapeHtml(i18n.t('settings.purchases.invoice_status_paid'))}</div>
       </div>
     </div>
-    <div class="component-invoice-grid">
+    <div class="grid">
       <div>
-        <div class="component-invoice-col-title">${escapeHtml(i18n.t('settings.purchases.invoice_issuer'))}</div>
-        <div class="component-invoice-col-text"><strong>${escapeHtml(i18n.t('settings.purchases.invoice_issuer_name'))}</strong><br>${escapeHtml(window.location.host)}</div>
+        <div class="col-title">${escapeHtml(i18n.t('settings.purchases.invoice_issuer'))}</div>
+        <div class="col-text"><strong>BoardStack Inc.</strong><br>billing@boardstack.local</div>
       </div>
       <div>
-        <div class="component-invoice-col-title">${escapeHtml(i18n.t('settings.purchases.billed_to'))}</div>
-        <div class="component-invoice-col-text"><strong>${escapeHtml(invoice.customerName)}</strong><br>${escapeHtml(invoice.customerEmail)}</div>
+        <div class="col-title">${escapeHtml(i18n.t('settings.purchases.billed_to'))}</div>
+        <div class="col-text"><strong>${escapeHtml(invoice.customerName)}</strong><br>${escapeHtml(invoice.customerEmail)}</div>
       </div>
     </div>
-    <table class="component-invoice-table">
+    <table class="table">
       <thead>
         <tr>
           <th>${escapeHtml(i18n.t('settings.purchases.invoice_description'))}</th>
-          <th class="component-invoice-text-right">${escapeHtml(i18n.t('settings.purchases.col_amount'))}</th>
+          <th class="text-right">${escapeHtml(i18n.t('settings.purchases.col_amount'))}</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>
             <strong>${escapeHtml(planName)}</strong>
-            <div class="component-invoice-table-sub">${escapeHtml(periodName)} &bull; ${escapeHtml(i18n.t('settings.purchases.invoice_payment_method'))}: ${escapeHtml(i18n.t('settings.purchases.invoice_payment_method_stripe'))} (${escapeHtml(invoice.reference)})</div>
+            <div class="table-sub">${escapeHtml(periodName)} &bull; ${escapeHtml(i18n.t('settings.purchases.invoice_payment_method'))}: ${escapeHtml(i18n.t('settings.purchases.invoice_payment_method_stripe'))} (${escapeHtml(invoice.reference)})</div>
           </td>
-          <td class="component-invoice-text-right">$${escapeHtml(invoice.amount)} ${escapeHtml(invoice.currency)}</td>
+          <td class="text-right">$${escapeHtml(invoice.amount)} ${escapeHtml(invoice.currency)}</td>
         </tr>
       </tbody>
     </table>
-    <div class="component-invoice-totals">
-      <div class="component-invoice-totals-row">
+    <div class="totals">
+      <div class="totals-row">
         <span>${escapeHtml(i18n.t('settings.purchases.invoice_subtotal'))}</span>
         <span>$${escapeHtml(invoice.amount)} ${escapeHtml(invoice.currency)}</span>
       </div>
-      <div class="component-invoice-totals-row">
+      <div class="totals-row">
         <span>${escapeHtml(i18n.t('settings.purchases.invoice_tax'))}</span>
         <span>$0.00 ${escapeHtml(invoice.currency)}</span>
       </div>
-      <div class="component-invoice-totals-row component-invoice-grand-total">
+      <div class="totals-row grand-total">
         <span>${escapeHtml(i18n.t('settings.purchases.invoice_total'))}</span>
         <span>$${escapeHtml(invoice.amount)} ${escapeHtml(invoice.currency)}</span>
       </div>
     </div>
-    <div class="component-invoice-footer">
+    <div class="footer">
       BoardStack &bull; Gracias por tu preferencia.
     </div>
   </div>
@@ -231,7 +231,7 @@ function openInvoicePrintWindow(invoice: InvoiceData): void {
   printWindow.focus();
 }
 
-async function createSettingsPurchasesView(_navigate: (path: string) => void): Promise<HTMLElement> {
+async function createSettingsPurchasesView(navigate: (path: string) => void): Promise<HTMLElement> {
   const container = document.createElement('div');
   container.className = 'component-container component-container--full';
   container.setAttribute('data-ref', 'settings-purchases-layout');
@@ -246,7 +246,7 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
       <div class="component-block__header" data-ref="purchases-header">
         <div class="component-title-badge" data-ref="purchases-title-badge">
           <h1 class="component-title-badge__text" data-ref="purchases-title">${i18n.t('settings.purchases.title')}</h1>
-          <span class="component-badge component-badge--sm is-hidden" data-ref="purchases-selected-badge"></span>
+          <span class="component-badge component-badge--neutral component-badge--sm is-hidden" data-ref="purchases-selected-badge"></span>
         </div>
         <div class="component-block__actions" data-ref="purchases-header-actions">
           <div class="component-group component-group--actions is-hidden" data-ref="purchases-selection-actions">
@@ -300,7 +300,6 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
             <tbody class="component-table__body" data-ref="purchases-tbody">
             </tbody>
           </table>
-          <div class="component-infinite-sentinel is-hidden" data-ref="purchases-sentinel"></div>
         </div>
       </div>
     </div>
@@ -309,8 +308,6 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
   const tbody = container.querySelector<HTMLElement>('[data-ref="purchases-tbody"]');
   const tableEl = container.querySelector<HTMLElement>('[data-ref="purchases-table"]');
   const tableWrapper = container.querySelector<HTMLElement>('[data-ref="purchases-table-wrapper"]');
-  const scrollableEl = container.querySelector<HTMLElement>('[data-ref="purchases-scrollable"]');
-  const sentinelEl = container.querySelector<HTMLElement>('[data-ref="purchases-sentinel"]');
   const searchInput = container.querySelector<HTMLInputElement>('[data-ref="purchases-search-input"]');
   const btnClearSearch = container.querySelector<HTMLElement>('[data-ref="btn-clear-search"]');
   const btnToggleSearch = container.querySelector<HTMLButtonElement>('[data-ref="btn-toggle-search"]');
@@ -321,32 +318,9 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
   const btnCopyReference = container.querySelector<HTMLButtonElement>('[data-ref="btn-copy-reference"]');
   const btnClearSelection = container.querySelector<HTMLButtonElement>('[data-ref="btn-clear-selection"]');
 
-  const PURCHASES_PAGE_SIZE = 25;
   let allPurchases: PurchaseRecord[] = [];
+  let currentlyDisplayedPurchases: PurchaseRecord[] = [];
   let selectedPurchaseId: number | string | null = null;
-  let hasMore = false;
-  let activeSearchQuery = '';
-  let requestSeq = 0;
-  let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-  const syncSelectedRowClasses = () => {
-    if (!tbody) return;
-    tbody.querySelectorAll<HTMLTableRowElement>('tr[data-purchase-id]').forEach((row) => {
-      const rowId = row.getAttribute('data-purchase-id');
-      row.classList.toggle('is-selected', selectedPurchaseId !== null && String(selectedPurchaseId) === rowId);
-    });
-  };
-
-  tbody?.addEventListener('click', (e: MouseEvent) => {
-    const row = (e.target as HTMLElement | null)?.closest<HTMLTableRowElement>('tr[data-purchase-id]');
-    if (!row) return;
-    const rawId = row.getAttribute('data-purchase-id');
-    const matched = allPurchases.find((p) => String(p.id) === rawId);
-    if (!matched || matched.id === undefined) return;
-    selectedPurchaseId = selectedPurchaseId === matched.id ? null : matched.id;
-    updateSelectionUI();
-    syncSelectedRowClasses();
-  });
 
   const updateSelectionUI = () => {
     if (selectedPurchaseId !== null) {
@@ -380,8 +354,7 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
     if (searchInput && searchInput.value) {
       searchInput.value = '';
       btnClearSearch?.classList.add('is-hidden');
-      activeSearchQuery = '';
-      void loadPurchasesPage(true);
+      renderRows(allPurchases);
     }
   };
 
@@ -390,7 +363,7 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
       if (selectedPurchaseId !== null) {
         selectedPurchaseId = null;
         updateSelectionUI();
-        syncSelectedRowClasses();
+        renderRows(currentlyDisplayedPurchases);
       } else if (searchToolbar && !searchToolbar.classList.contains('is-hidden')) {
         hideSearchToolbar();
       }
@@ -402,8 +375,7 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
     if (searchInput) {
       searchInput.value = '';
       btnClearSearch.classList.add('is-hidden');
-      activeSearchQuery = '';
-      void loadPurchasesPage(true);
+      renderRows(allPurchases);
       searchInput.focus();
     }
   });
@@ -412,7 +384,7 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
     e.preventDefault();
     selectedPurchaseId = null;
     updateSelectionUI();
-    syncSelectedRowClasses();
+    renderRows(currentlyDisplayedPurchases);
   });
 
   btnCopyReference?.addEventListener('click', async (e) => {
@@ -465,99 +437,71 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
   });
 
   searchInput?.addEventListener('input', () => {
-    const query = searchInput.value.trim();
+    const query = searchInput.value.trim().toLowerCase();
     if (btnClearSearch) {
       btnClearSearch.classList.toggle('is-hidden', query.length === 0);
     }
-    if (searchDebounceTimer) {
-      clearTimeout(searchDebounceTimer);
+
+    if (!query) {
+      renderRows(allPurchases);
+      return;
     }
-    searchDebounceTimer = setTimeout(() => {
-      activeSearchQuery = query;
-      void loadPurchasesPage(true);
-    }, 250);
+
+    const filtered = allPurchases.filter((p) => {
+      const planName = (p.plan_id || '').toLowerCase();
+      const periodName = (p.billing_period || '').toLowerCase();
+      const status = (p.status || '').toLowerCase();
+      const amount = String(p.amount_total || '');
+      const refId = String(
+        p.stripe_subscription_id ||
+        p.stripe_payment_intent_id ||
+        p.stripe_session_id ||
+        p.id ||
+        ''
+      ).toLowerCase();
+
+      return (
+        planName.includes(query) ||
+        periodName.includes(query) ||
+        status.includes(query) ||
+        amount.includes(query) ||
+        refId.includes(query)
+      );
+    });
+
+    renderRows(filtered, true);
   });
 
-  const buildPurchaseRow = (p: PurchaseRecord): HTMLTableRowElement => {
-    const isSelected = selectedPurchaseId === p.id;
-    const row = document.createElement('tr');
-    row.className = `component-table__row component-cursor-pointer${isSelected ? ' is-selected' : ''}`;
-    row.setAttribute('data-ref', `purchase-row-${p.id}`);
-    row.setAttribute('data-purchase-id', String(p.id ?? ''));
-
-    const planName = getPlanLabel(p.plan_id);
-    const periodName = getPeriodLabel(p.billing_period);
-    const amount = Number(p.amount_total || 0).toFixed(2);
-    const currency = (p.currency || 'USD').toUpperCase();
-
-    let dateFormatted = '—';
-    if (p.created_at) {
-      try {
-        const d = new Date(p.created_at);
-        dateFormatted = d.toLocaleDateString(undefined, {
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        });
-      } catch (_) {}
-    }
-
-    const statusKey = `settings.purchases.status_${p.status || 'active'}`;
-    const statusText = i18n.t(statusKey) !== statusKey ? i18n.t(statusKey) : (p.status || i18n.t('settings.purchases.status_active'));
-
-    const refId = String(
-      p.stripe_subscription_id ||
-      p.stripe_payment_intent_id ||
-      p.stripe_session_id ||
-      `#${p.id}`
-    );
-    const shortRef = refId.length > 20 ? `${refId.slice(0, 10)}...${refId.slice(-6)}` : refId;
-
-    row.innerHTML = `
-      <td class="component-table__cell component-table__cell--pl20" data-ref="cell-plan-${p.id}">
-        <span class="component-badge component-badge--sm" data-ref="text-plan-${p.id}">${escapeHtml(planName)}</span>
-      </td>
-      <td class="component-table__cell" data-ref="cell-period-${p.id}">
-        <span class="component-badge component-badge--sm" data-ref="text-period-${p.id}">${escapeHtml(periodName)}</span>
-      </td>
-      <td class="component-table__cell" data-ref="cell-amount-${p.id}">
-        <span class="component-badge component-badge--sm" data-ref="text-amount-${p.id}">$${escapeHtml(amount)} ${escapeHtml(currency)}</span>
-      </td>
-      <td class="component-table__cell" data-ref="cell-status-${p.id}">
-        <span class="component-badge component-badge--sm" data-ref="text-status-${p.id}">${escapeHtml(statusText)}</span>
-      </td>
-      <td class="component-table__cell" data-ref="cell-date-${p.id}">
-        <span class="component-badge component-badge--sm" data-ref="text-date-${p.id}">${escapeHtml(dateFormatted)}</span>
-      </td>
-      <td class="component-table__cell component-table__cell--pr20" data-ref="cell-ref-${p.id}">
-        <span class="component-badge component-badge--sm" data-ref="text-ref-${p.id}" data-tooltip="${escapeHtml(refId)}">${escapeHtml(shortRef)}</span>
-      </td>
-    `;
-
-    return row;
-  };
-
-  const renderRows = (purchases: PurchaseRecord[], append: boolean, isSearchResult = false) => {
+  const renderRows = (purchases: PurchaseRecord[], isSearchResult = false) => {
+    currentlyDisplayedPurchases = purchases;
     if (!tbody) return;
 
-    if (!append && purchases.length === 0) {
-      tbody.innerHTML = '';
+    if (purchases.length === 0) {
       tableEl?.classList.add('is-hidden');
       if (tableWrapper) {
-        renderEmptyState({
+        const emptyStateEl = renderEmptyState({
           container: tableWrapper,
           dataRef: 'purchases-empty-state',
           desc: isSearchResult
             ? i18n.t('settings.purchases.search_no_results')
             : i18n.t('settings.purchases.empty_desc'),
-          graphicType: isSearchResult ? 'search' : 'purchases',
+          graphicType: isSearchResult ? 'search' : 'subscriptions',
           isTable: true,
           title: isSearchResult
             ? i18n.t('common.search')
             : i18n.t('settings.purchases.empty_title'),
         });
+
+        if (!isSearchResult) {
+          const actionContainer = document.createElement('div');
+          actionContainer.style.marginTop = '16px';
+          const btnPricing = document.createElement('button');
+          btnPricing.className = 'component-button component-button--black component-button--h36';
+          btnPricing.textContent = i18n.t('settings.purchases.view_plans');
+          btnPricing.addEventListener('click', () => navigate('/pricing'));
+          actionContainer.appendChild(btnPricing);
+          emptyStateEl.appendChild(actionContainer);
+        }
       }
       selectedPurchaseId = null;
       updateSelectionUI();
@@ -569,87 +513,93 @@ async function createSettingsPurchasesView(_navigate: (path: string) => void): P
       removeEmptyState(tableWrapper, 'purchases-empty-state');
     }
 
-    if (!append) {
-      tbody.innerHTML = '';
-    }
-
-    const fragment = document.createDocumentFragment();
+    tbody.innerHTML = '';
     purchases.forEach((p) => {
-      fragment.appendChild(buildPurchaseRow(p));
-    });
-    tbody.appendChild(fragment);
-  };
+      const isSelected = selectedPurchaseId === p.id;
+      const row = document.createElement('tr');
+      row.className = `component-table__row component-cursor-pointer${isSelected ? ' is-selected' : ''}`;
+      row.setAttribute('data-ref', `purchase-row-${p.id}`);
 
-  const scrollController = setupInfiniteScroll({
-    hasMore: () => hasMore,
-    loadingText: i18n.t('common.loading'),
-    onLoadMore: async () => {
-      await loadPurchasesPage(false);
-    },
-    root: scrollableEl,
-    sentinel: sentinelEl,
-  });
+      const planName = getPlanLabel(p.plan_id);
+      const periodName = getPeriodLabel(p.billing_period);
+      const amount = Number(p.amount_total || 0).toFixed(2);
+      const currency = (p.currency || 'USD').toUpperCase();
 
-  const loadPurchasesPage = async (reset: boolean) => {
-    const currentSeq = reset ? ++requestSeq : requestSeq;
-    const reqOffset = reset ? 0 : allPurchases.length;
-    if (reset) {
-      hasMore = false;
-    }
-    try {
-      const searchParam = activeSearchQuery ? `&search=${encodeURIComponent(activeSearchQuery)}` : '';
-      const res = await getApi(`/api/subscription/purchases?limit=${PURCHASES_PAGE_SIZE}&offset=${reqOffset}${searchParam}`);
-      if (currentSeq !== requestSeq) return;
-      const batch: PurchaseRecord[] = res.purchases || [];
-      if (reset) {
-        allPurchases = [...batch];
-        renderRows(allPurchases, false, Boolean(activeSearchQuery));
-        hasMore = Boolean(res.hasMore);
-      } else {
-        const seenIds = new Set(allPurchases.map((p) => String(p.id)));
-        const incoming = batch.filter((p) => !seenIds.has(String(p.id)));
-        if (incoming.length > 0) {
-          allPurchases.push(...incoming);
-          renderRows(incoming, true, Boolean(activeSearchQuery));
+      let dateFormatted = '—';
+      if (p.created_at) {
+        try {
+          const d = new Date(p.created_at);
+          dateFormatted = d.toLocaleDateString(undefined, {
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          });
+        } catch (_) {}
+      }
+
+      const statusKey = `settings.purchases.status_${p.status || 'active'}`;
+      const statusText = i18n.t(statusKey) !== statusKey ? i18n.t(statusKey) : (p.status || i18n.t('settings.purchases.status_active'));
+
+      const refId = String(
+        p.stripe_subscription_id ||
+        p.stripe_payment_intent_id ||
+        p.stripe_session_id ||
+        `#${p.id}`
+      );
+      const shortRef = refId.length > 20 ? `${refId.slice(0, 10)}...${refId.slice(-6)}` : refId;
+
+      row.innerHTML = `
+        <td class="component-table__cell component-table__cell--pl20" data-ref="cell-plan-${p.id}">
+          <span class="component-badge component-badge--sm" data-ref="text-plan-${p.id}">${escapeHtml(planName)}</span>
+        </td>
+        <td class="component-table__cell" data-ref="cell-period-${p.id}">
+          <span class="component-badge component-badge--sm" data-ref="text-period-${p.id}">${escapeHtml(periodName)}</span>
+        </td>
+        <td class="component-table__cell" data-ref="cell-amount-${p.id}">
+          <span class="component-badge component-badge--sm" data-ref="text-amount-${p.id}">$${escapeHtml(amount)} ${escapeHtml(currency)}</span>
+        </td>
+        <td class="component-table__cell" data-ref="cell-status-${p.id}">
+          <span class="component-badge component-badge--sm" data-ref="text-status-${p.id}">${escapeHtml(statusText)}</span>
+        </td>
+        <td class="component-table__cell" data-ref="cell-date-${p.id}">
+          <span class="component-badge component-badge--sm" data-ref="text-date-${p.id}">${escapeHtml(dateFormatted)}</span>
+        </td>
+        <td class="component-table__cell component-table__cell--pr20" data-ref="cell-ref-${p.id}">
+          <span class="component-badge component-badge--sm" data-ref="text-ref-${p.id}" data-tooltip="${escapeHtml(refId)}">${escapeHtml(shortRef)}</span>
+        </td>
+      `;
+
+      row.addEventListener('click', () => {
+        if (p.id !== undefined && selectedPurchaseId === p.id) {
+          selectedPurchaseId = null;
+        } else {
+          selectedPurchaseId = p.id ?? null;
         }
-        hasMore = Boolean(res.hasMore) && incoming.length > 0;
-      }
+        updateSelectionUI();
+        renderRows(currentlyDisplayedPurchases, isSearchResult);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    renderIcons(tbody);
+  };
+
+  const loadPurchases = async () => {
+    try {
+      const res = await getApi('/api/subscription/purchases');
+      allPurchases = res.purchases || [];
+      renderRows(allPurchases);
     } catch (_) {
-      if (currentSeq !== requestSeq) return;
-      if (reset) {
-        allPurchases = [];
-        renderRows([], false, Boolean(activeSearchQuery));
-      }
-      hasMore = false;
-    }
-    scrollController.refresh();
-  };
-
-  const handleDocumentClick = (e: MouseEvent) => {
-    if (!container.isConnected) {
-      document.removeEventListener('click', handleDocumentClick);
-      return;
-    }
-    if (!searchToolbar || searchToolbar.classList.contains('is-hidden')) return;
-    const target = e.target as Node | null;
-    if (!target) return;
-    if (!searchToolbar.contains(target) && !btnToggleSearch?.contains(target)) {
-      searchToolbar.classList.add('is-hidden');
+      allPurchases = [];
+      renderRows([]);
     }
   };
-  document.addEventListener('click', handleDocumentClick);
-
-  registerViewCleanup(container, () => {
-    scrollController.destroy();
-    if (searchDebounceTimer) {
-      clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = null;
-    }
-    document.removeEventListener('click', handleDocumentClick);
-  });
 
   renderIcons(container);
-  await loadPurchasesPage(true);
+  await loadPurchases();
 
   return container;
 }

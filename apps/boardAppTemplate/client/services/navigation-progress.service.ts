@@ -16,11 +16,11 @@ function resolveWrapper(container?: HTMLElement | null): HTMLElement | null {
 
 function createProgressBar(): HTMLElement {
   const container = document.createElement('div');
-  container.className = 'component-navigation-progress component-navigation-progress--loading';
+  container.className = 'navigation-progress navigation-progress--loading';
   container.setAttribute('data-ref', 'navigation-progress');
 
   const bar = document.createElement('div');
-  bar.className = 'component-navigation-progress__bar';
+  bar.className = 'navigation-progress__bar';
   bar.setAttribute('data-ref', 'navigation-progress-bar');
 
   container.appendChild(bar);
@@ -40,7 +40,7 @@ function startNavigationProgress(currentView?: HTMLElement | null): void {
     currentProgressElement = createProgressBar();
     targetWrapper.prepend(currentProgressElement);
   } else {
-    currentProgressElement.className = 'component-navigation-progress component-navigation-progress--loading';
+    currentProgressElement.className = 'navigation-progress navigation-progress--loading';
     if (currentProgressElement.parentElement !== targetWrapper) {
       targetWrapper.prepend(currentProgressElement);
     }
@@ -73,10 +73,10 @@ function finishNavigationProgress(targetView?: HTMLElement | null): void {
   }
 
   const el = currentProgressElement;
-  el.className = 'component-navigation-progress component-navigation-progress--finishing';
+  el.className = 'navigation-progress navigation-progress--finishing';
 
   activeProgressTimer = setTimeout(() => {
-    el.classList.add('component-navigation-progress--complete');
+    el.classList.add('navigation-progress--complete');
     activeProgressTimer = setTimeout(() => {
       el.remove();
       if (currentProgressElement === el) {

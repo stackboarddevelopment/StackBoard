@@ -1,12 +1,16 @@
 import { escapeXml } from '../utils/html.util.js';
 
 const GRADIENT_PALETTES = [
+  ['#1e293b', '#0f172a'],
+  ['#3b82f6', '#1d4ed8'],
+  ['#6366f1', '#4338ca'],
+  ['#8b5cf6', '#6d28d9'],
+  ['#ec4899', '#be185d'],
   ['#059669', '#047857'],
-  ['#2563eb', '#1d4ed8'],
-  ['#e11d48', '#be123c'],
-  ['#7c3aed', '#6d28d9'],
   ['#d97706', '#b45309'],
   ['#0891b2', '#0e7490'],
+  ['#475569', '#334155'],
+  ['#18181b', '#27272a'],
 ];
 
 function hashString(str: string): number {

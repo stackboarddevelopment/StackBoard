@@ -78,8 +78,6 @@
       "language": "Idioma de la interfaz",
       "language_changed": "Idioma cambiado a {lang}.",
       "language_desc": "Selecciona el idioma predeterminado de la plataforma.",
-      "role": "Rol de la cuenta",
-      "role_desc": "Nivel de acceso y permisos asignados a tu cuenta.",
       "search_language": "Buscar idioma...",
       "subtitle": "Gestiona la información de tu perfil y preferencias personales.",
       "title": "Tu cuenta",
@@ -117,7 +115,6 @@
       "subtitle": "Administra los métodos de acceso y la seguridad de tu cuenta.",
       "title": "Seguridad",
       "two_factor": "Autenticación en dos pasos (2FA)",
-      "two_factor_alt": "Ilustración de autenticación en dos pasos",
       "two_factor_desc": "Añade un nivel extra de protección solicitando un código al iniciar sesión.",
       "wrong_current_password": "La contraseña actual ingresada es incorrecta."
     },
@@ -189,7 +186,6 @@
       "invoice_downloaded": "Factura lista para descargar o imprimir.",
       "invoice_error": "No se pudo obtener la factura.",
       "invoice_issuer": "Emisor",
-      "invoice_issuer_name": "BoardStack Inc.",
       "invoice_number": "N.º de Factura",
       "invoice_payment_method": "Método de pago",
       "invoice_payment_method_stripe": "Tarjeta bancaria",
@@ -381,7 +377,7 @@
     "cycle_6_months": "6 meses",
     "cycle_monthly": "Mensual",
     "cycle_yearly": "Anual (Ahorro 20%)",
-    "encrypted_badge": "Pago cifrado de extremo a extremo (SSL/TLS). Los datos de tu tarjeta se procesan de forma segura y nunca se almacenan en nuestros servidores.",
+    "encrypted_badge": "Pagos cifrados y seguros",
     "end_date_label": "Fecha de fin",
     "guarantee_benefit": "Garantía de satisfacción de 14 días sin preguntas.",
     "legal_disclaimer": "Al continuar, aceptas las Condiciones de uso y la Política de privacidad de BoardStack Pro. Tu suscripción se renueva de forma automática con el método de pago que elegiste. Puedes cancelarla en cualquier momento desde la configuración de cuenta para evitar cargos.",
@@ -398,7 +394,6 @@
     "pay_now": "Pagar ahora",
     "payment_error": "Ocurrió un error al procesar el pago. Por favor, inténtalo de nuevo.",
     "payment_method": "Método de pago",
-    "payment_processing_wait": "Tu pago está siendo procesado por el banco. Se activará automáticamente en cuanto se confirme.",
     "payment_success": "¡Suscripción BoardStack Pro activada con éxito!",
     "plan_info_title": "Información del plan",
     "plan_pro": "BoardStack Pro",
@@ -454,10 +449,6 @@
     "terms_body_1": "Al utilizar BoardStack aceptas cumplir estos términos de servicio. El uso de tu cuenta es personal e intransferible, siendo responsable de la confidencialidad de tus credenciales de acceso.",
     "terms_body_2": "Nos reservamos el derecho de suspender cuentas que violen normas de seguridad, vulneren la integridad de la plataforma o intenten accesos no autorizados a servicios internos.",
     "terms_heading": "Términos y Condiciones de Servicio"
-  },
-  "roles": {
-    "admin": "Administrador",
-    "user": "Usuario"
   },
   "seo": {
     "accessibility_description": "Ajusta el tema visual, contraste y animaciones en BoardStack.",

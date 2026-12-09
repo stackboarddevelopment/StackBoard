@@ -205,21 +205,6 @@ function verify2FALoginTicket(ticket: string): number | null {
   }
 }
 
-async function is2FALoginTicketConsumed(ticket: string): Promise<boolean> {
-  try {
-    const parts = ticket.split('.');
-    if (parts.length !== 2) return true;
-    const [, sig] = parts;
-    if (!sig) return true;
-    const hash = crypto.createHash('sha256').update(sig).digest('hex');
-    const redis = getRedisClient();
-    const existing = await redis.get(`ticket:used:${hash}`);
-    return Boolean(existing);
-  } catch {
-    return false;
-  }
-}
-
 async function consume2FALoginTicket(ticket: string): Promise<void> {
   try {
     const parts = ticket.split('.');
@@ -256,7 +241,6 @@ export {
   getOtpAuthUrl,
   getPending2FASetup,
   hashBackupCode,
-  is2FALoginTicketConsumed,
   savePending2FASetup,
   verify2FALoginTicket,
   verifyAndConsume2FALoginTicket,

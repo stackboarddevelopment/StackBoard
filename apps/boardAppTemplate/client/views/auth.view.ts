@@ -697,14 +697,14 @@ async function createLoginView(onNavigate: (path: string) => void): Promise<HTML
           <p class="component-card__subtitle" data-ref="login-subtitle">${i18n.t('auth.login_subtitle')}</p>
         </div>
         <div class="component-card__body" data-ref="login-form">
-          <label class="component-field" data-ref="field-login-email">
-            <input class="component-field__input" data-ref="login-email" type="email" maxlength="254" placeholder=" " autocomplete="email" />
-            <span class="component-field__label" data-ref="label-login-email">${i18n.t('auth.email')}</span>
+          <label class="field" data-ref="field-login-email">
+            <input class="field__input" data-ref="login-email" type="email" maxlength="254" placeholder=" " autocomplete="email" />
+            <span class="field__label" data-ref="label-login-email">${i18n.t('auth.email')}</span>
           </label>
-          <label class="component-field" data-ref="field-login-password">
-            <input class="component-field__input component-field__input--has-action" data-ref="login-password" type="password" maxlength="128" placeholder=" " autocomplete="current-password" />
-            <span class="component-field__label" data-ref="label-login-password">${i18n.t('auth.password')}</span>
-            <button type="button" class="component-field__action" data-ref="toggle-login-password" aria-label="${i18n.t('auth.cancel_password_toggle')}">
+          <label class="field" data-ref="field-login-password">
+            <input class="field__input field__input--has-action" data-ref="login-password" type="password" maxlength="128" placeholder=" " autocomplete="current-password" />
+            <span class="field__label" data-ref="label-login-password">${i18n.t('auth.password')}</span>
+            <button type="button" class="field__action" data-ref="toggle-login-password" aria-label="${i18n.t('auth.cancel_password_toggle')}">
               <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#visibility"></use></svg>
             </button>
           </label>
@@ -731,9 +731,9 @@ async function createLoginView(onNavigate: (path: string) => void): Promise<HTML
           <p class="component-card__subtitle" data-ref="login-2fa-subtitle">${i18n.t('auth.two_factor_subtitle')}</p>
         </div>
         <div class="component-card__body" data-ref="login-2fa-form">
-          <label class="component-field" data-ref="field-login-2fa-code">
-            <input class="component-field__input" data-ref="login-2fa-code" type="text" maxlength="20" placeholder=" " autocomplete="one-time-code" />
-            <span class="component-field__label" data-ref="label-login-2fa-code">${i18n.t('auth.two_factor_code_placeholder')}</span>
+          <label class="field" data-ref="field-login-2fa-code">
+            <input class="field__input" data-ref="login-2fa-code" type="text" maxlength="20" placeholder=" " autocomplete="one-time-code" />
+            <span class="field__label" data-ref="label-login-2fa-code">${i18n.t('auth.two_factor_code_placeholder')}</span>
           </label>
           <button type="button" class="component-button component-button--h55 component-button--black component-button--w-full" data-ref="btn-submit-2fa">
             ${i18n.t('auth.verify_and_login')}
@@ -767,14 +767,14 @@ async function createRegisterView(onNavigate: (path: string) => void): Promise<H
           <p class="component-card__subtitle" data-ref="register-subtitle-1">${i18n.t('auth.step1_subtitle')}</p>
         </div>
         <div class="component-card__body" data-ref="register-form-1">
-          <label class="component-field" data-ref="field-register-email">
-            <input class="component-field__input" data-ref="register-email" type="email" maxlength="254" placeholder=" " autocomplete="email" />
-            <span class="component-field__label" data-ref="label-register-email">${i18n.t('auth.email')}</span>
+          <label class="field" data-ref="field-register-email">
+            <input class="field__input" data-ref="register-email" type="email" maxlength="254" placeholder=" " autocomplete="email" />
+            <span class="field__label" data-ref="label-register-email">${i18n.t('auth.email')}</span>
           </label>
-          <label class="component-field" data-ref="field-register-password">
-            <input class="component-field__input component-field__input--has-action" data-ref="register-password" type="password" maxlength="128" placeholder=" " autocomplete="new-password" />
-            <span class="component-field__label" data-ref="label-register-password">${i18n.t('auth.password')}</span>
-            <button type="button" class="component-field__action" data-ref="toggle-register-password" aria-label="${i18n.t('auth.cancel_password_toggle')}">
+          <label class="field" data-ref="field-register-password">
+            <input class="field__input field__input--has-action" data-ref="register-password" type="password" maxlength="128" placeholder=" " autocomplete="new-password" />
+            <span class="field__label" data-ref="label-register-password">${i18n.t('auth.password')}</span>
+            <button type="button" class="field__action" data-ref="toggle-register-password" aria-label="${i18n.t('auth.cancel_password_toggle')}">
               <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#visibility"></use></svg>
             </button>
           </label>
@@ -798,10 +798,10 @@ async function createRegisterView(onNavigate: (path: string) => void): Promise<H
           <p class="component-card__subtitle" data-ref="register-subtitle-2">${i18n.t('auth.step2_subtitle')}</p>
         </div>
         <div class="component-card__body" data-ref="register-form-2">
-          <label class="component-field" data-ref="field-register-username">
-            <input class="component-field__input component-field__input--has-action" data-ref="register-username" type="text" maxlength="30" placeholder=" " autocomplete="username" />
-            <span class="component-field__label" data-ref="label-register-username">${i18n.t('auth.username')}</span>
-            <button type="button" class="component-field__action" data-ref="btn-random-username" aria-label="${i18n.t('auth.random_username')}" title="${i18n.t('auth.random_username')}">
+          <label class="field" data-ref="field-register-username">
+            <input class="field__input field__input--has-action" data-ref="register-username" type="text" maxlength="30" placeholder=" " autocomplete="username" />
+            <span class="field__label" data-ref="label-register-username">${i18n.t('auth.username')}</span>
+            <button type="button" class="field__action" data-ref="btn-random-username" aria-label="${i18n.t('auth.random_username')}" title="${i18n.t('auth.random_username')}">
               <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#auto_fix_high"></use></svg>
             </button>
           </label>
@@ -822,9 +822,9 @@ async function createRegisterView(onNavigate: (path: string) => void): Promise<H
           </p>
         </div>
         <div class="component-card__body" data-ref="register-form-3">
-          <label class="component-field" data-ref="field-register-code">
-            <input class="component-field__input component-field__input--code" data-ref="register-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder=" " autocomplete="one-time-code" />
-            <span class="component-field__label" data-ref="label-register-code">${i18n.t('auth.digit_code')}</span>
+          <label class="field" data-ref="field-register-code">
+            <input class="field__input field__input--code" data-ref="register-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder=" " autocomplete="one-time-code" />
+            <span class="field__label" data-ref="label-register-code">${i18n.t('auth.digit_code')}</span>
           </label>
           <button type="button" class="component-button component-button--h55 component-button--black component-button--w-full" data-ref="btn-submit-stage3">
             ${i18n.t('auth.complete_registration')}
@@ -862,9 +862,9 @@ async function createForgotPasswordView(onNavigate: (path: string) => void): Pro
           <p class="component-card__subtitle" data-ref="forgot-subtitle">${i18n.t('auth.forgot_password_desc')}</p>
         </div>
         <div class="component-card__body" data-ref="forgot-form">
-          <label class="component-field" data-ref="field-forgot-email">
-            <input class="component-field__input" data-ref="forgot-email" type="email" maxlength="254" placeholder=" " autocomplete="email" />
-            <span class="component-field__label" data-ref="label-forgot-email">${i18n.t('auth.email')}</span>
+          <label class="field" data-ref="field-forgot-email">
+            <input class="field__input" data-ref="forgot-email" type="email" maxlength="254" placeholder=" " autocomplete="email" />
+            <span class="field__label" data-ref="label-forgot-email">${i18n.t('auth.email')}</span>
           </label>
           <button type="button" class="component-button component-button--h55 component-button--black component-button--w-full" data-ref="btn-submit-forgot">
             ${i18n.t('auth.submit_forgot')}
@@ -900,17 +900,17 @@ async function createResetPasswordView(onNavigate: (path: string) => void): Prom
           <p class="component-card__subtitle" data-ref="reset-subtitle">${i18n.t('auth.reset_password_desc')}</p>
         </div>
         <div class="component-card__body" data-ref="reset-form">
-          <label class="component-field" data-ref="field-reset-password">
-            <input class="component-field__input component-field__input--has-action" data-ref="reset-password" type="password" maxlength="128" placeholder=" " autocomplete="new-password" />
-            <span class="component-field__label" data-ref="label-reset-password">${i18n.t('auth.new_password')}</span>
-            <button type="button" class="component-field__action" data-ref="toggle-reset-password" aria-label="${i18n.t('auth.cancel_password_toggle')}">
+          <label class="field" data-ref="field-reset-password">
+            <input class="field__input field__input--has-action" data-ref="reset-password" type="password" maxlength="128" placeholder=" " autocomplete="new-password" />
+            <span class="field__label" data-ref="label-reset-password">${i18n.t('auth.new_password')}</span>
+            <button type="button" class="field__action" data-ref="toggle-reset-password" aria-label="${i18n.t('auth.cancel_password_toggle')}">
               <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#visibility"></use></svg>
             </button>
           </label>
-          <label class="component-field" data-ref="field-reset-password-confirm">
-            <input class="component-field__input component-field__input--has-action" data-ref="reset-password-confirm" type="password" maxlength="128" placeholder=" " autocomplete="new-password" />
-            <span class="component-field__label" data-ref="label-reset-password-confirm">${i18n.t('auth.new_password_confirm')}</span>
-            <button type="button" class="component-field__action" data-ref="toggle-reset-password-confirm" aria-label="${i18n.t('auth.cancel_password_toggle')}">
+          <label class="field" data-ref="field-reset-password-confirm">
+            <input class="field__input field__input--has-action" data-ref="reset-password-confirm" type="password" maxlength="128" placeholder=" " autocomplete="new-password" />
+            <span class="field__label" data-ref="label-reset-password-confirm">${i18n.t('auth.new_password_confirm')}</span>
+            <button type="button" class="field__action" data-ref="toggle-reset-password-confirm" aria-label="${i18n.t('auth.cancel_password_toggle')}">
               <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#visibility"></use></svg>
             </button>
           </label>

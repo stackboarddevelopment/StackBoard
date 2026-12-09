@@ -33,26 +33,26 @@ function openModal(options: ModalOptions = {}): ModalInstance {
   } = options;
 
   const backdrop = document.createElement('div');
-  backdrop.className = 'component-modal-backdrop';
+  backdrop.className = 'modal-backdrop';
   backdrop.setAttribute('data-ref', 'modal-backdrop');
 
   backdrop.innerHTML = `
-    <div class="component-modal-container" data-ref="modal-container">
-      <button type="button" class="component-modal-close-btn" data-ref="btn-modal-close" aria-label="${i18n.t('common.close')}">
+    <div class="modal-container" data-ref="modal-container">
+      <button type="button" class="modal-close-btn" data-ref="btn-modal-close" aria-label="${i18n.t('common.close')}">
         <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#close"></use></svg>
       </button>
-      <div class="component-modal-card component-modal-card--${size}" data-ref="modal-card">
-        <div class="component-modal-card__drag-zone" data-ref="modal-drag-zone" aria-hidden="true">
-          <div class="component-modal-card__drag-handle"></div>
+      <div class="modal-card modal-card--${size}" data-ref="modal-card">
+        <div class="modal-card__drag-zone" data-ref="modal-drag-zone" aria-hidden="true">
+          <div class="modal-card__drag-handle"></div>
         </div>
-        <div class="component-modal-card__header" data-ref="modal-header">
-          <h2 class="component-modal-card__title" data-ref="modal-title">${escapeHtml(title)}</h2>
-          ${description ? `<p class="component-modal-card__desc" data-ref="modal-desc">${escapeHtml(description)}</p>` : ''}
+        <div class="modal-card__header" data-ref="modal-header">
+          <h2 class="modal-card__title" data-ref="modal-title">${escapeHtml(title)}</h2>
+          ${description ? `<p class="modal-card__desc" data-ref="modal-desc">${escapeHtml(description)}</p>` : ''}
         </div>
-        <div class="component-modal-card__body" data-ref="modal-body"></div>
-        <div class="component-modal-card__footer" data-ref="modal-footer">
+        <div class="modal-card__body" data-ref="modal-body"></div>
+        <div class="modal-card__footer" data-ref="modal-footer">
           <div class="component-banner component-banner--danger is-hidden" data-ref="modal-error"></div>
-          <div class="component-modal-card__actions" data-ref="modal-actions">
+          <div class="modal-card__actions" data-ref="modal-actions">
             ${showCancel ? `<button type="button" class="component-button component-button--h34" data-ref="btn-modal-cancel">${escapeHtml(cancelText)}</button>` : ''}
             ${showConfirm ? `<button type="button" class="component-button component-button--h34 ${confirmClass}" data-ref="btn-modal-confirm">${escapeHtml(confirmText)}</button>` : ''}
           </div>
@@ -113,7 +113,7 @@ function openModal(options: ModalOptions = {}): ModalInstance {
           backdrop.parentNode.removeChild(backdrop);
         }
         activeModals = activeModals.filter((m) => m !== modalInstance);
-        if (activeModals.length === 0 && document.querySelectorAll('.component-modal-backdrop.is-visible').length === 0) {
+        if (activeModals.length === 0 && document.querySelectorAll('.modal-backdrop.is-visible').length === 0) {
           document.body.classList.remove('modal-open');
         }
         if (onClose) {
@@ -266,7 +266,7 @@ function openCustomModal(options: {
   onClose?: () => void;
 }): ModalInstance {
   const {
-    backdropClass = 'component-modal-backdrop',
+    backdropClass = 'modal-backdrop',
     backdropRef = 'modal-backdrop',
     contentHtml,
     onClose = null,
@@ -279,7 +279,7 @@ function openCustomModal(options: {
 
   renderIcons(backdrop);
 
-  const card = backdrop.querySelector<HTMLElement>('[data-ref*="modal-card"]') || backdrop.querySelector<HTMLElement>('.component-modal-card');
+  const card = backdrop.querySelector<HTMLElement>('[data-ref*="modal-card"]') || backdrop.querySelector<HTMLElement>('.modal-card');
   const closeBtn = backdrop.querySelector<HTMLElement>('[data-ref="btn-modal-close"]');
   const dragZone = backdrop.querySelector<HTMLElement>('[data-ref*="drag-zone"]');
   const bodyContainer = backdrop.querySelector<HTMLElement>('[data-ref*="body"]') || card || backdrop;
@@ -319,7 +319,7 @@ function openCustomModal(options: {
           backdrop.parentNode.removeChild(backdrop);
         }
         activeModals = activeModals.filter((m) => m !== modalInstance);
-        if (activeModals.length === 0 && document.querySelectorAll('.component-modal-backdrop.is-visible').length === 0) {
+        if (activeModals.length === 0 && document.querySelectorAll('.modal-backdrop.is-visible').length === 0) {
           document.body.classList.remove('modal-open');
         }
         if (onClose) {
@@ -598,7 +598,7 @@ async function open2FAModal(options: { onClose?: () => void; onSuccess?: () => v
         backupCodesGrid.innerHTML = '';
         currentBackupCodes.forEach((bCode) => {
           const badge = document.createElement('div');
-          badge.className = 'component-code-badge';
+          badge.className = 'code-badge';
           badge.setAttribute('data-ref', 'code-badge-item');
           badge.textContent = bCode;
           badge.title = i18n.t('common.copy');

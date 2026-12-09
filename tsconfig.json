@@ -1,7 +1,6 @@
 {
   "files": [],
   "references": [
-    { "path": "./apps/boardAppTemplate" },
-    { "path": "./apps/boardAppAdmin" }
+    { "path": "./apps/boardAppTemplate" }
   ]
 }

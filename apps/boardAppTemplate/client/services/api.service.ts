@@ -1,4 +1,5 @@
 import type { AuthStateResponse, SessionAccount, UserPayload, UserPreferences } from '../types/auth.types.js';
+import { i18n } from '../i18n/i18n.service.js';
 
 declare global {
   interface Window {
@@ -127,6 +128,7 @@ async function postApi<T = any>(url: string, body?: any): Promise<T> {
     body: body ? JSON.stringify(body) : undefined,
     headers: {
       'Content-Type': 'application/json',
+      'X-App-Language': i18n.getLanguage(),
     },
     method: 'POST',
   });
@@ -137,6 +139,7 @@ async function getApi<T = any>(url: string): Promise<T> {
   const res = await fetch(url, {
     headers: {
       'Content-Type': 'application/json',
+      'X-App-Language': i18n.getLanguage(),
     },
     method: 'GET',
   });
@@ -146,6 +149,9 @@ async function getApi<T = any>(url: string): Promise<T> {
 async function postFormApi<T = any>(url: string, formData: FormData): Promise<T> {
   const res = await fetch(url, {
     body: formData,
+    headers: {
+      'X-App-Language': i18n.getLanguage(),
+    },
     method: 'POST',
   });
   return parseApiResponse<T>(res);
@@ -156,6 +162,7 @@ async function deleteApi<T = any>(url: string, body?: any): Promise<T> {
     body: body ? JSON.stringify(body) : undefined,
     headers: {
       'Content-Type': 'application/json',
+      'X-App-Language': i18n.getLanguage(),
     },
     method: 'DELETE',
   });

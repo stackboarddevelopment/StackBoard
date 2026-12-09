@@ -1,20 +1,7 @@
 ﻿import authRoutes from './routes/auth.routes.js';
-import {
-  checkDatabaseHealth,
-  closeDatabasePools,
-  pool,
-  testDatabaseConnection,
-} from './config/database.config.js';
-import {
-  checkRedisHealth,
-  closeRedisConnection,
-  getRedisClient,
-  testRedisConnection,
-} from './config/redis.config.js';
 import compression from 'compression';
 import { config } from './config/env.config.js';
 import cookieParser from 'cookie-parser';
-import crypto from 'crypto';
 import { csrfProtectionMiddleware } from './middlewares/csrf.middleware.js';
 import { errorHandlerMiddleware, httpLoggerMiddleware } from './middlewares/logger.middleware.js';
 import { escapeHtml } from './utils/html.util.js';
@@ -25,53 +12,16 @@ import http from 'http';
 import { initS3Bucket } from './services/s3.service.js';
 import { logger } from './utils/logger.js';
 import path from 'path';
+import { pool, testDatabaseConnection } from './config/database.config.js';
 import settingsRoutes from './routes/settings.routes.js';
 import subscriptionRoutes from './routes/subscription.routes.js';
-
-if (!config.sessionSecret || config.sessionSecret.length < 32) {
-  logger.system.error('[BoardStack] SESSION_SECRET must be configured with at least 32 characters.');
-  process.exit(1);
-}
+import { testRedisConnection } from './config/redis.config.js';
 
 const app = express();
-app.disable('x-powered-by');
 const PORT = config.port;
 const HOST = config.host;
-let isShuttingDown = false;
 
-function parseOrigin(rawUrl: string): string {
-  if (!rawUrl) return '';
-  try {
-    return new URL(rawUrl).origin;
-  } catch {
-    return '';
-  }
-}
-
-const s3Origin = parseOrigin(config.awsS3.publicUrl);
-const isProdHttps =
-  config.nodeEnv === 'production' &&
-  Boolean(config.appUrl) &&
-  !config.appUrl.startsWith('http://localhost') &&
-  !config.appUrl.startsWith('http://127.0.0.1');
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "frame-ancestors 'self'",
-  "object-src 'none'",
-  "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' data: https://fonts.gstatic.com",
-  `img-src 'self' data: blob: https:${s3Origin ? ` ${s3Origin}` : ''}`,
-  `connect-src 'self' https://api.stripe.com https://challenges.cloudflare.com${s3Origin ? ` ${s3Origin}` : ''}`,
-  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com",
-].join('; ');
-
-if (config.trustProxy) {
-  app.set('trust proxy', config.trustProxy);
-}
-
-app.use(compression({ threshold: 1024 }));
+app.use(compression());
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -80,11 +30,6 @@ app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader('Content-Security-Policy', contentSecurityPolicy);
-  if (isProdHttps) {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  }
   next();
 });
 
@@ -100,81 +45,21 @@ async function runDatabaseHousekeeping(): Promise<void> {
   }
 }
 
-const housekeepingInterval = setInterval(() => {
+setInterval(() => {
   void runDatabaseHousekeeping();
-}, 3600000);
-housekeepingInterval.unref();
+}, 3600000).unref();
 
 app.use('/api', authRoutes);
 app.use('/api', settingsRoutes);
 app.use('/api', subscriptionRoutes);
 
 app.get('/api/health', (_req: Request, res: Response) => {
-  if (isShuttingDown) {
-    res.status(503).json({
-      app: 'BoardStack',
-      ok: false,
-      status: 'shutting_down',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-    });
-    return;
-  }
-
-  res.status(200).json({
+  res.json({
     app: 'BoardStack',
-    ok: true,
     status: 'ok',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
   });
-});
-
-app.get('/api/ready', async (_req: Request, res: Response) => {
-  if (isShuttingDown) {
-    res.status(503).json({
-      app: 'BoardStack',
-      ok: false,
-      status: 'shutting_down',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-    });
-    return;
-  }
-
-  const [database, redis] = await Promise.all([
-    checkDatabaseHealth(),
-    checkRedisHealth(),
-  ]);
-  const ready = database.ok && redis;
-
-  res.status(ready ? 200 : 503).json({
-    app: 'BoardStack',
-    checks: {
-      database,
-      redis,
-    },
-    ok: ready,
-    status: ready ? 'ready' : 'degraded',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-  });
-});
-
-app.get('/robots.txt', (_req: Request, res: Response) => {
-  const lines = [
-    'User-agent: *',
-    'Allow: /',
-    'Disallow: /api/',
-    'Disallow: /*/settings',
-    'Disallow: /*/checkout',
-    'Disallow: /*/login',
-    'Disallow: /*/register',
-    'Disallow: /*/forgot-password',
-    'Disallow: /*/reset-password',
-  ];
-  res.setHeader('Cache-Control', 'public, max-age=3600');
-  res.type('text/plain; charset=utf-8').send(`${lines.join('\n')}\n`);
 });
 
 const appRoot = fs.existsSync(path.resolve(process.cwd(), 'apps/boardAppTemplate/public'))
@@ -183,85 +68,11 @@ const appRoot = fs.existsSync(path.resolve(process.cwd(), 'apps/boardAppTemplate
 
 const clientDistPath = path.resolve(appRoot, 'dist/client');
 const publicPath = path.resolve(appRoot, 'public');
-const STYLESHEET_FILES = ['root.css', 'components.css', 'overlays.css'];
-
-function getStylesheetVersionHash(fileName: string): string {
-  const distFile = path.join(clientDistPath, 'css', fileName);
-  const publicFile = path.join(publicPath, 'css', fileName);
-  const targetFile = fs.existsSync(distFile) ? distFile : (fs.existsSync(publicFile) ? publicFile : null);
-  if (!targetFile) {
-    return '';
-  }
-  try {
-    const buf = fs.readFileSync(targetFile);
-    return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12);
-  } catch {
-    return '';
-  }
-}
-
-function injectStylesheetVersions(html: string): string {
-  let result = html;
-  for (const fileName of STYLESHEET_FILES) {
-    const hash = getStylesheetVersionHash(fileName);
-    if (!hash) continue;
-    result = result.replace(
-      new RegExp(`href="/css/${fileName.replace('.', '\\.')}"`, 'g'),
-      `href="/css/${fileName}?v=${hash}"`
-    );
-  }
-  return result;
-}
-
-function setStaticCacheHeaders(res: Response, filePath: string): void {
-  const normalized = filePath.replace(/\\/g, '/');
-  if (normalized.includes('/assets/')) {
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    return;
-  }
-  const ext = path.extname(normalized).toLowerCase();
-  if (
-    ext === '.png' ||
-    ext === '.jpg' ||
-    ext === '.jpeg' ||
-    ext === '.webp' ||
-    ext === '.svg' ||
-    ext === '.ico' ||
-    ext === '.woff2'
-  ) {
-    res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
-    return;
-  }
-  if (ext === '.css' || ext === '.js') {
-    const hasVersionQuery = Boolean(res.req && typeof res.req.query?.v === 'string' && res.req.query.v.length > 0);
-    if (hasVersionQuery) {
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      return;
-    }
-    res.setHeader('Cache-Control', 'public, no-cache, must-revalidate');
-    return;
-  }
-  res.setHeader('Cache-Control', 'public, max-age=3600');
-}
 
 if (fs.existsSync(clientDistPath)) {
-  app.use(
-    express.static(clientDistPath, {
-      etag: true,
-      index: false,
-      lastModified: true,
-      setHeaders: setStaticCacheHeaders,
-    })
-  );
+  app.use(express.static(clientDistPath, { index: false }));
 }
-app.use(
-  express.static(publicPath, {
-    etag: true,
-    index: false,
-    lastModified: true,
-    setHeaders: setStaticCacheHeaders,
-  })
-);
+app.use(express.static(publicPath, { index: false }));
 
 const SUPPORTED_LANGS = [
   'es', 'en', 'de', 'fr', 'it', 'pt', 'ca', 'gl', 'eu', 'nl', 'pl',
@@ -398,7 +209,7 @@ function getIndexTemplate(): { content: string; path: string } | null {
     return { content: cachedIndexHtml, path: resolvedPath };
   }
 
-  cachedIndexHtml = injectStylesheetVersions(fs.readFileSync(resolvedPath, 'utf-8'));
+  cachedIndexHtml = fs.readFileSync(resolvedPath, 'utf-8');
   cachedIndexPath = resolvedPath;
   return { content: cachedIndexHtml, path: resolvedPath };
 }
@@ -455,30 +266,21 @@ app.get('*', async (req: Request, res: Response) => {
     const classAttr = htmlClasses.length > 0 ? ` class="${htmlClasses.join(' ')}"` : '';
     html = html.replace(/<html[^>]*>/i, `<html lang="${lang}"${classAttr} data-theme="light">`);
 
-    const safeLocalizedUrl = escapeHtml(encodeURI(localizedUrl));
-    const safeSeoTitle = escapeHtml(seo.title);
-    const safeSeoDesc = escapeHtml(seo.description);
+    html = html.replace(/<title>.*?<\/title>/i, `<title>${seo.title}</title>`);
+    html = html.replace(/<meta\s+name="description"\s+content="[^"]*"/i, `<meta name="description" content="${seo.description}"`);
+    html = html.replace(/<link\s+rel="canonical"\s+href="[^"]*"/i, `<link rel="canonical" href="${localizedUrl}"`);
 
-    html = html.replace(/<title>.*?<\/title>/i, `<title>${safeSeoTitle}</title>`);
-    html = html.replace(/<meta\s+name="description"\s+content="[^"]*"/i, `<meta name="description" content="${safeSeoDesc}"`);
-    html = html.replace(/<link\s+rel="canonical"\s+href="[^"]*"/i, `<link rel="canonical" href="${safeLocalizedUrl}"`);
-
-    html = html.replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, `<meta property="og:url" content="${safeLocalizedUrl}"`);
-    html = html.replace(/<meta\s+property="og:title"\s+content="[^"]*"/i, `<meta property="og:title" content="${safeSeoTitle}"`);
-    html = html.replace(/<meta\s+property="og:description"\s+content="[^"]*"/i, `<meta property="og:description" content="${safeSeoDesc}"`);
+    html = html.replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, `<meta property="og:url" content="${localizedUrl}"`);
+    html = html.replace(/<meta\s+property="og:title"\s+content="[^"]*"/i, `<meta property="og:title" content="${seo.title}"`);
+    html = html.replace(/<meta\s+property="og:description"\s+content="[^"]*"/i, `<meta property="og:description" content="${seo.description}"`);
     html = html.replace(/<meta\s+property="og:locale"\s+content="[^"]*"/i, `<meta property="og:locale" content="${lang === 'es' ? 'es_ES' : `${lang}_${lang.toUpperCase()}`}"`);
 
-    html = html.replace(/<meta\s+name="twitter:url"\s+content="[^"]*"/i, `<meta name="twitter:url" content="${safeLocalizedUrl}"`);
-    html = html.replace(/<meta\s+name="twitter:title"\s+content="[^"]*"/i, `<meta name="twitter:title" content="${safeSeoTitle}"`);
-    html = html.replace(/<meta\s+name="twitter:description"\s+content="[^"]*"/i, `<meta name="twitter:description" content="${safeSeoDesc}"`);
+    html = html.replace(/<meta\s+name="twitter:url"\s+content="[^"]*"/i, `<meta name="twitter:url" content="${localizedUrl}"`);
+    html = html.replace(/<meta\s+name="twitter:title"\s+content="[^"]*"/i, `<meta name="twitter:title" content="${seo.title}"`);
+    html = html.replace(/<meta\s+name="twitter:description"\s+content="[^"]*"/i, `<meta name="twitter:description" content="${seo.description}"`);
 
     const sessionPayload = user ? { accounts, user } : null;
-    const serializedSession = JSON.stringify(sessionPayload)
-      .replace(/</g, '\\u003c')
-      .replace(/>/g, '\\u003e')
-      .replace(/\u2028/g, '\\u2028')
-      .replace(/\u2029/g, '\\u2029');
-    const sessionScript = `<script>window.__INITIAL_SESSION__ = ${serializedSession};</script>\n</head>`;
+    const sessionScript = `<script>window.__INITIAL_SESSION__ = ${JSON.stringify(sessionPayload).replace(/</g, '\\u003c')};</script>\n</head>`;
     html = html.replace('</head>', sessionScript);
 
     if (isAuth) {
@@ -504,13 +306,12 @@ app.get('*', async (req: Request, res: Response) => {
 
       const safeName = escapeHtml(user.username || '');
       const safeEmail = escapeHtml(user.email || '');
-      html = html.replace('<span class="component-account-item__name" data-ref="active-account-name"></span>', `<span class="component-account-item__name" data-ref="active-account-name">${safeName}</span>`);
-      html = html.replace('<span class="component-account-item__email" data-ref="active-account-email"></span>', `<span class="component-account-item__email" data-ref="active-account-email">${safeEmail}</span>`);
+      html = html.replace('<span class="account-item__name" data-ref="active-account-name"></span>', `<span class="account-item__name" data-ref="active-account-name">${safeName}</span>`);
+      html = html.replace('<span class="account-item__email" data-ref="active-account-email"></span>', `<span class="account-item__email" data-ref="active-account-email">${safeEmail}</span>`);
     } else {
       html = html.replace('class="component-rail__item" data-ref="rail-item-settings"', 'class="component-rail__item is-hidden" data-ref="rail-item-settings"');
     }
 
-    res.setHeader('Cache-Control', 'no-store, private');
     res.type('html').send(html);
   } catch (err) {
     logger.system.error('Error serving index.html:', err);
@@ -522,78 +323,30 @@ app.use(errorHandlerMiddleware);
 
 const server = http.createServer(app);
 
-async function waitForDependencies(): Promise<void> {
-  getRedisClient();
-  const maxAttempts = 15;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const [dbHealth, redisOk] = await Promise.all([
-      checkDatabaseHealth(),
-      checkRedisHealth(1500),
-    ]);
-    if (dbHealth.ok && redisOk) {
-      return;
-    }
-    if (attempt < maxAttempts) {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-  }
-}
-
 server.listen(PORT, HOST, async () => {
   logger.system.info(`[BoardStack] Server listening on http://${HOST}:${PORT}`);
-  await waitForDependencies();
-  await Promise.allSettled([testDatabaseConnection(), testRedisConnection()]);
-  await initS3Bucket();
-  await runDatabaseHousekeeping();
+  void testDatabaseConnection();
+  void testRedisConnection();
+  void initS3Bucket();
+  void runDatabaseHousekeeping();
 });
 
-const gracefulShutdown = async (signal: string, exitCode = 0): Promise<void> => {
-  if (isShuttingDown) {
-    return;
-  }
-  isShuttingDown = true;
-  logger.system.info(`[BoardStack] Signal ${signal} received. Starting graceful shutdown...`);
-  clearInterval(housekeepingInterval);
-
-  const forceExitTimer = setTimeout(() => {
-    logger.system.error('[BoardStack] Graceful shutdown timed out. Forcing exit.');
-    process.exit(1);
-  }, 10000);
-  forceExitTimer.unref();
-
-  try {
-    await new Promise<void>((resolve) => {
-      server.close(() => {
-        logger.system.info('[BoardStack] HTTP server closed.');
-        resolve();
-      });
-      if (typeof (server as any).closeIdleConnections === 'function') {
-        (server as any).closeIdleConnections();
-      }
-    });
-  } catch (err) {
-    logger.system.error('[BoardStack] Error closing HTTP server:', err);
-  }
-
-  await Promise.allSettled([closeDatabasePools(), closeRedisConnection()]);
-  clearTimeout(forceExitTimer);
-  logger.system.info('[BoardStack] Database pools and Redis closed. Exiting.');
-  process.exit(exitCode);
+const gracefulShutdown = (signal: string) => {
+  logger.system.info(`[BoardStack] Signal ${signal} received. Closing HTTP server...`);
+  server.close(() => {
+    logger.system.info('[BoardStack] HTTP server closed gracefully.');
+    process.exit(0);
+  });
 };
 
-process.on('SIGTERM', () => {
-  void gracefulShutdown('SIGTERM', 0);
-});
-process.on('SIGINT', () => {
-  void gracefulShutdown('SIGINT', 0);
-});
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
 process.on('uncaughtException', (err: Error) => {
   logger.error(`[Process] Uncaught Exception: ${err.message}`, {
     name: err.name,
     stack: err.stack,
   });
-  void gracefulShutdown('uncaughtException', 1);
 });
 
 process.on('unhandledRejection', (reason: any) => {

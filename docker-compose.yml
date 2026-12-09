@@ -8,8 +8,7 @@ services:
     env_file:
       - .env
     environment:
-      MYSQL_DATABASE: ${CENTRAL_DB_NAME}
-      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
+      MYSQL_DATABASE: ${APP_TEMPLATE_DB_NAME}
       APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
@@ -21,25 +20,23 @@ services:
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./database/grants.sh:/docker-entrypoint-initdb.d/02-grants.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 --protocol=TCP -u\"$$MYSQL_USER\" -D \"$$APP_TEMPLATE_DB_NAME\" -e \"SELECT 1 FROM purchases LIMIT 1\" >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" && mysql -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" -e \"USE $${APP_TEMPLATE_DB_NAME};\""]
       interval: 5s
       timeout: 5s
-      retries: 40
-      start_period: 120s
+      retries: 20
+      start_period: 60s
 
   redis:
     image: redis:7-alpine
     container_name: boardstack-redis
     restart: unless-stopped
-    env_file:
-      - .env
-    command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    command: redis-server --appendonly yes
     ports:
       - "6379:6379"
     volumes:
       - boardstack_redis_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -61,10 +58,10 @@ services:
     volumes:
       - boardstack_minio_data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/ready"]
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 5
       start_period: 5s
 
   board-app-template:
@@ -75,7 +72,7 @@ services:
     container_name: boardstack-app-template
     restart: unless-stopped
     ports:
-      - "${APP_TEMPLATE_PORT:-3000}:${APP_TEMPLATE_PORT:-3000}"
+      - "3000:3000"
     depends_on:
       mysql:
         condition: service_healthy
@@ -84,57 +81,20 @@ services:
       minio:
         condition: service_healthy
     volumes:
-      - ./logs/template:/app/logs
+      - ./logs:/app/logs
     env_file:
       - .env
     environment:
-      APP_CODE: board_app_template
       PORT: ${APP_TEMPLATE_PORT}
       APP_URL: ${APP_TEMPLATE_URL}
-      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
-      APP_DB_NAME: ${APP_TEMPLATE_DB_NAME}
+      DB_NAME: ${APP_TEMPLATE_DB_NAME}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_TEMPLATE}
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
       interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
-
-  board-app-admin:
-    image: boardstack-app-admin:latest
-    build:
-      context: ./apps/boardAppAdmin
-      dockerfile: Dockerfile
-    container_name: boardstack-app-admin
-    restart: unless-stopped
-    ports:
-      - "${ADMIN_PORT:-3001}:${ADMIN_PORT:-3001}"
-    depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
-    volumes:
-      - ./logs/admin:/app/logs
-    env_file:
-      - .env
-    environment:
-      APP_CODE: board_app_admin
-      PORT: ${ADMIN_PORT}
-      APP_URL: ${ADMIN_APP_URL}
-      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
-      APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
-      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_ADMIN}
-      GOOGLE_CALLBACK_URL: ${ADMIN_GOOGLE_CALLBACK_URL}
-    healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3001) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
 
 volumes:
   boardstack_mysql_data:

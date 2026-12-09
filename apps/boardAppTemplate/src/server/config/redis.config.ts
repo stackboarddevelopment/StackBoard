@@ -67,47 +67,7 @@ async function testRedisConnection(): Promise<boolean> {
   }
 }
 
-async function checkRedisHealth(timeoutMs = 1500): Promise<boolean> {
-  if (!isRedisReady()) {
-    return false;
-  }
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  try {
-    const client = getRedisClient();
-    const timeoutTask = new Promise<string>((resolve) => {
-      timer = setTimeout(() => resolve(''), timeoutMs);
-      timer.unref();
-    });
-    const pingResponse = await Promise.race([client.ping(), timeoutTask]);
-    return pingResponse === 'PONG';
-  } catch {
-    return false;
-  } finally {
-    if (timer) {
-      clearTimeout(timer);
-    }
-  }
-}
-
-async function closeRedisConnection(): Promise<void> {
-  if (!redisInstance) {
-    return;
-  }
-  const client = redisInstance;
-  redisInstance = null;
-  isConnected = false;
-  try {
-    await client.quit();
-  } catch {
-    try {
-      client.disconnect();
-    } catch {}
-  }
-}
-
 export {
-  checkRedisHealth,
-  closeRedisConnection,
   getRedisClient,
   isRedisReady,
   testRedisConnection

@@ -29,7 +29,7 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
   const hasCustomAvatar = Boolean(currentUser?.avatar_url && currentUser.avatar_url.trim() !== '');
   let emailChangeTicket: string | null = null;
   const cachedPrefs = getCachedPreferences();
-  let currentLang = i18n.getLanguage() || cachedPrefs?.language || 'es';
+  let currentLang = cachedPrefs?.language || i18n.getLanguage();
 
   container.innerHTML = `
     <div class="component-header" data-ref="settings-header">
@@ -70,7 +70,7 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
               <span class="component-item__value" data-ref="display-username">${username}</span>
             </div>
             <div class="component-edit-row is-hidden" data-ref="username-edit-row">
-              <input class="component-field__input--simple" data-ref="input-username" type="text" maxlength="30" value="${username}" placeholder="${i18n.t('settings.account.username_placeholder')}" />
+              <input class="field__input--simple" data-ref="input-username" type="text" maxlength="30" value="${username}" placeholder="${i18n.t('settings.account.username_placeholder')}" />
               <div class="component-item__actions">
                 <button type="button" class="component-button component-button--h34" data-ref="btn-cancel-username">${i18n.t('common.cancel')}</button>
                 <button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-save-username">${i18n.t('common.save')}</button>
@@ -93,7 +93,7 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
               <span class="component-item__value" data-ref="display-email">${email}</span>
             </div>
             <div class="component-edit-row is-hidden" data-ref="email-edit-row">
-              <input class="component-field__input--simple" data-ref="input-email" type="email" maxlength="254" value="${email}" placeholder="${i18n.t('settings.account.email_placeholder')}" />
+              <input class="field__input--simple" data-ref="input-email" type="email" maxlength="254" value="${email}" placeholder="${i18n.t('settings.account.email_placeholder')}" />
               <div class="component-item__actions">
                 <button type="button" class="component-button component-button--h34" data-ref="btn-cancel-email">${i18n.t('common.cancel')}</button>
                 <button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-save-email">${i18n.t('common.save')}</button>
@@ -115,22 +115,22 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
             <p class="component-item__desc" data-ref="item-language-desc">${i18n.t('settings.account.language_desc')}</p>
           </div>
         </div>
-        <div class="component-dropdown" data-ref="dropdown-wrapper-language">
-          <button type="button" class="component-dropdown__trigger" data-ref="btn-trigger-language" aria-label="${i18n.t('settings.account.language')}">
-            <div class="component-dropdown__trigger-left">
-              <svg class="component-icon component-dropdown__trigger-icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
-              <span class="component-dropdown__trigger-text" data-ref="language-selected-text">${escapeHtml(getLanguageName(currentLang))}</span>
+        <div class="component-dropdown dropdown-wrapper" data-ref="dropdown-wrapper-language">
+          <button type="button" class="component-dropdown__trigger dropdown-trigger" data-ref="btn-trigger-language" aria-label="${i18n.t('settings.account.language')}">
+            <div class="component-dropdown__trigger-left dropdown-trigger__left">
+              <svg class="component-icon component-dropdown__trigger-icon dropdown-trigger__icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
+              <span class="component-dropdown__trigger-text dropdown-trigger__text" data-ref="language-selected-text">${escapeHtml(getLanguageName(currentLang))}</span>
             </div>
-            <svg class="component-icon component-dropdown__trigger-chevron" aria-hidden="true"><use href="/icons.svg#expand_more"></use></svg>
+            <svg class="component-icon component-dropdown__trigger-chevron dropdown-trigger__chevron" aria-hidden="true"><use href="/icons.svg#expand_more"></use></svg>
           </button>
-          <div class="component-menu-backdrop" data-ref="dropdown-backdrop-language">
-            <div class="component-menu component-menu--dropdown component-menu--w-full component-menu--h-auto" data-ref="dropdown-menu-language">
-              <div class="component-menu__search" data-ref="search-wrapper-language">
-                <svg class="component-icon component-menu__search-icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
-                <input class="component-menu__search-input" data-ref="input-search-language" placeholder="${i18n.t('settings.account.search_language')}" type="text" maxlength="50" autocomplete="off" />
+          <div class="component-menu-backdrop dropdown-backdrop" data-ref="dropdown-backdrop-language">
+            <div class="component-menu component-menu--dropdown component-menu--w-full component-menu--h-auto menu-panel menu-panel--dropdown menu-panel--w-full menu-panel--h-auto" data-ref="dropdown-menu-language">
+              <div class="component-menu__search menu-panel__search" data-ref="search-wrapper-language">
+                <svg class="component-icon component-menu__search-icon menu-panel__search-icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+                <input class="component-menu__search-input menu-panel__search-input" data-ref="input-search-language" placeholder="${i18n.t('settings.account.search_language')}" type="text" maxlength="50" autocomplete="off" />
               </div>
-              <div class="component-menu__list component-menu__list--scrollable" data-ref="list-languages"></div>
-              <div class="component-menu__empty is-hidden" data-ref="empty-languages">${i18n.t('settings.account.empty_language')}</div>
+              <div class="component-menu__list component-menu__list--scrollable menu-panel__list menu-panel__list--scrollable" data-ref="list-languages"></div>
+              <div class="component-menu__empty menu-panel__empty is-hidden" data-ref="empty-languages">${i18n.t('settings.account.empty_language')}</div>
             </div>
           </div>
         </div>
@@ -448,9 +448,9 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
     langList.innerHTML = filtered.map((l) => {
       const isActive = l.code.toLowerCase() === currentLang.toLowerCase();
       return `
-        <button type="button" class="component-menu__item component-menu__item${isActive ? ' is-active' : ''}" data-ref="option-lang-${l.code}" data-lang="${l.code}">
-          <svg class="component-icon component-menu__item-icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
-          <span class="component-menu__item-text">${l.name}</span>
+        <button type="button" class="component-menu__item menu-item${isActive ? ' is-active' : ''}" data-ref="option-lang-${l.code}" data-lang="${l.code}">
+          <svg class="component-icon component-menu__item-icon menu-item__icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
+          <span class="component-menu__item-text menu-item__text">${l.name}</span>
         </button>
       `;
     }).join('');
@@ -461,12 +461,10 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
     try {
       const res = await getApi('/api/settings/preferences');
       if (res.ok && res.preferences?.language) {
+        currentLang = res.preferences.language;
         setCachedPreferences(res.preferences);
-        if (!isSavingLang) {
-          currentLang = i18n.getLanguage() || res.preferences.language;
-          if (langSelectedText) langSelectedText.textContent = getLanguageName(currentLang);
-          renderLanguages();
-        }
+        if (langSelectedText) langSelectedText.textContent = getLanguageName(currentLang);
+        renderLanguages();
       }
     } catch {}
   };
@@ -488,28 +486,25 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
     onSelect: async (code) => {
       if (!code || code.toLowerCase() === currentLang.toLowerCase() || isSavingLang) return;
       const prevLang = currentLang;
-      const prevPrefs = getCachedPreferences();
       isSavingLang = true;
       currentLang = code;
-      const basePrefs = prevPrefs || {
-        extended_alerts: false,
-        high_contrast: false,
-        language: code,
-        reduce_motion: false,
-        theme: 'light' as const,
-      };
-      setCachedPreferences({ ...basePrefs, language: code });
       i18n.setLanguage(code);
       if (langSelectedText) langSelectedText.textContent = getLanguageName(code);
       renderLanguages();
       try {
         const res = await postApi('/api/settings/preferences', { language: code });
         if (res.ok) {
+          const basePrefs = getCachedPreferences() || {
+            extended_alerts: false,
+            high_contrast: false,
+            language: code,
+            reduce_motion: false,
+            theme: 'light' as const,
+          };
           setCachedPreferences(res.preferences || { ...basePrefs, language: code });
           toast.success(i18n.t('settings.account.language_changed', { lang: getLanguageName(code) }));
         } else {
           currentLang = prevLang;
-          setCachedPreferences(prevPrefs ? { ...prevPrefs, language: prevLang } : null);
           i18n.setLanguage(prevLang);
           if (langSelectedText) langSelectedText.textContent = getLanguageName(prevLang);
           renderLanguages();
@@ -517,7 +512,6 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
         }
       } catch {
         currentLang = prevLang;
-        setCachedPreferences(prevPrefs ? { ...prevPrefs, language: prevLang } : null);
         i18n.setLanguage(prevLang);
         if (langSelectedText) langSelectedText.textContent = getLanguageName(prevLang);
         renderLanguages();

@@ -54,11 +54,6 @@ html.is-auth-view [data-ref="main-wrapper"] {
   display: none !important;
 }
 
-html.is-auth-view .component-layout {
-  padding: 0;
-  overflow-y: auto;
-}
-
 html.has-user-session [data-ref="rail-item-login"],
 html.has-user-session [data-ref="rail-item-settings"] {
   display: none !important;
@@ -356,12 +351,12 @@ html.no-user-session [data-ref="rail-item-login"] {
     display: none !important;
   }
 
-  .component-menu-backdrop--drawer,
+  .drawer-backdrop,
   .component-menu-backdrop--drawer {
     display: contents !important;
   }
 
-  .component-drawer .component-modal-card__drag-zone,
+  .component-drawer .modal-card__drag-zone,
   .component-drawer .component-menu__drag-zone {
     display: none !important;
   }
@@ -505,7 +500,7 @@ html.no-user-session [data-ref="rail-item-login"] {
   text-transform: uppercase;
 }
 
-.component-drawer__section-title {
+.drawer-section__title {
   color: var(--text-primary);
   font-size: 13px;
   font-weight: 600;
@@ -581,7 +576,7 @@ html.no-user-session [data-ref="rail-item-login"] {
   .component-group:has(.is-open),
   .component-item:has(.is-open),
   .component-dropdown.is-open,
-  .component-dropdown.is-open {
+  .dropdown-wrapper.is-open {
     position: relative !important;
     z-index: 2050 !important;
   }
@@ -712,10 +707,10 @@ html.no-user-session [data-ref="rail-item-login"] {
   }
 
   .component-nav:has(.component-menu-backdrop.is-open),
-  .component-nav:has(.component-menu-backdrop--drawer.is-open),
+  .component-nav:has(.drawer-backdrop.is-open),
   .component-nav:has(.component-drawer.is-open),
   .component-nav:has(.component-menu--drawer.is-open),
-  .component-nav:has(.component-menu-backdrop.is-open) {
+  .component-nav:has(.dropdown-backdrop.is-open) {
     z-index: 2050 !important;
   }
 
@@ -743,7 +738,7 @@ html.no-user-session [data-ref="rail-item-login"] {
 }
 
 /* --------------------------------------------------------------------------
-   5. CONTENEDORES MODULARES (.component-wrapper, .component-backdrop, .component-body, .component-container)
+   5. CONTENEDORES MODULARES (.component-wrapper, .component-body, .component-container)
    -------------------------------------------------------------------------- */
 .component-wrapper {
   display: flex;
@@ -763,34 +758,6 @@ html.no-user-session [data-ref="rail-item-login"] {
 
 .component-wrapper--full {
   height: 100%;
-}
-
-.component-backdrop {
-  bottom: 0;
-  display: block;
-  height: 100%;
-  left: 0;
-  min-height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-  position: absolute;
-  right: 0;
-  top: 0;
-  transform: translateZ(0);
-  transition: opacity 0.3s ease;
-  width: 100%;
-  will-change: transform;
-  z-index: 0;
-}
-
-.component-backdrop--dots {
-  background-image: url('/images/patterns/dots-light.svg');
-  background-repeat: repeat;
-  background-size: 24px 24px;
-}
-
-[data-theme="dark"] .component-backdrop--dots {
-  background-image: url('/images/patterns/dots-dark.svg');
 }
 
 .component-body,
@@ -816,16 +783,6 @@ html.no-user-session [data-ref="rail-item-login"] {
   position: relative;
   width: 100%;
   z-index: 1;
-}
-
-.component-body--scrollable > .component-container {
-  min-height: 100%;
-}
-
-.component-body--scrollable > .component-container:has(> .component-container--flush-fill),
-.component-body--scrollable > .component-container:has(> .component-container > .component-block--flush) {
-  height: 100%;
-  min-height: 100%;
 }
 
 /* --------------------------------------------------------------------------
@@ -1074,82 +1031,7 @@ html.no-user-session [data-ref="rail-item-login"] {
 }
 
 .component-badge--sm {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  border: 1px solid var(--border-color, #e5e7eb);
-  background-color: transparent;
-  color: var(--text-primary, #111827);
-  font-family: var(--sl-font-sans);
   font-size: 12px;
-  font-weight: 500;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-decoration: none;
-  box-sizing: border-box;
-  max-width: 100%;
-}
-
-[data-theme="dark"] .component-badge--sm {
-  border-color: var(--border-color, #27272a);
-  background-color: transparent;
-  color: var(--text-primary, #f4f4f5);
-}
-
-.component-badge--sm .component-icon {
-  width: 13px;
-  height: 13px;
-  font-size: 13px;
-  flex-shrink: 0;
-}
-
-a.component-badge--sm:hover {
-  border-color: var(--border-color-hover, #cbd5e1);
-}
-
-[data-theme="dark"] a.component-badge--sm:hover {
-  border-color: var(--border-color-hover, #52525b);
-}
-
-.component-badge--truncate {
-  display: inline-block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: middle;
-}
-
-.component-table__badge-group {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 100%;
-}
-
-.component-table__badge-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.component-infinite-sentinel {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 16px 0;
-  min-height: 48px;
-}
-
-.component-infinite-sentinel.is-hidden {
-  display: none;
 }
 
 .component-badge--pill {
@@ -1465,7 +1347,7 @@ a.component-badge--sm:hover {
   box-sizing: border-box;
 }
 
-.component-edit-row .component-field__input--simple {
+.component-edit-row .field__input--simple {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
@@ -1512,9 +1394,9 @@ a.component-badge--sm:hover {
 }
 
 /* --------------------------------------------------------------------------
-   10. CAMPOS DE FORMULARIO E INPUTS (.component-field)
+   10. CAMPOS DE FORMULARIO E INPUTS (.field)
    -------------------------------------------------------------------------- */
-.component-field {
+.field {
   position: relative;
   width: 100%;
   display: flex;
@@ -1522,7 +1404,7 @@ a.component-badge--sm:hover {
   margin: 0;
 }
 
-.component-field__input {
+.field__input {
   width: 100%;
   height: 55px;
   border: 1px solid var(--border-color);
@@ -1538,17 +1420,17 @@ a.component-badge--sm:hover {
   margin: 0;
 }
 
-.component-field__input:focus {
+.field__input:focus {
   border-color: var(--border-color-focus);
   box-shadow: 0 0 0 1px var(--border-color-focus);
   background-color: var(--bg-input-focus);
 }
 
-.component-field__input--has-action {
+.field__input--has-action {
   padding-right: 48px;
 }
 
-.component-field__label {
+.field__label {
   position: absolute;
   left: 16px;
   top: 50%;
@@ -1561,15 +1443,15 @@ a.component-badge--sm:hover {
   transform-origin: left top;
 }
 
-.component-field__input:focus ~ .component-field__label,
-.component-field__input:not(:placeholder-shown) ~ .component-field__label {
+.field__input:focus ~ .field__label,
+.field__input:not(:placeholder-shown) ~ .field__label {
   top: 15px;
   transform: translateY(-50%) scale(0.78);
   color: var(--text-primary);
   font-weight: 500;
 }
 
-.component-field__action {
+.field__action {
   position: absolute;
   right: 8px;
   top: 50%;
@@ -1588,18 +1470,18 @@ a.component-badge--sm:hover {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.component-field__action:hover {
+.field__action:hover {
   background-color: var(--bg-hover);
   color: var(--text-primary);
 }
 
-.component-field__action .component-icon {
+.field__action .component-icon {
   font-size: 20px;
   width: 20px;
   height: 20px;
 }
 
-.component-field__input--simple {
+.field__input--simple {
   height: 34px;
   padding: 0 12px;
   font-size: 13px;
@@ -1615,11 +1497,11 @@ a.component-badge--sm:hover {
   width: 100%;
 }
 
-.component-field__input--simple:focus {
+.field__input--simple:focus {
   border-color: var(--border-color-focus, #111827);
 }
 
-.component-field__input--code {
+.field__input--code {
   font-family: var(--sl-font-mono, monospace);
   font-size: 18px;
   font-weight: 600;
@@ -1849,7 +1731,7 @@ a.component-badge--sm:hover {
   justify-content: space-between;
   width: 100%;
   height: 56px;
-  padding: 8px 8px;
+  padding: 8px 12px;
   flex-shrink: 0;
   box-sizing: border-box;
   border-bottom: 1px solid var(--border-color, #e5e7eb);
@@ -1858,7 +1740,6 @@ a.component-badge--sm:hover {
 .component-title-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   height: 40px;
   padding: 0 16px;
   background-color: var(--bg-surface, #ffffff);
@@ -1882,18 +1763,6 @@ a.component-badge--sm:hover {
   align-items: center;
   gap: 8px;
   margin-left: auto;
-}
-
-.component-block__actions .component-group--actions {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-  max-width: none;
-}
-
-.component-block__actions .component-group--actions.is-hidden {
-  display: none;
 }
 
 .component-floating-search {
@@ -2007,20 +1876,14 @@ a.component-badge--sm:hover {
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  flex: 0 0 auto;
-  height: auto !important;
+  flex: 1 1 auto;
+  height: 100% !important;
   min-height: 0 !important;
   width: 100%;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   overflow: visible;
-}
-
-.component-block__scrollable .component-table-wrapper:has(> .component-empty-state),
-.component-block__scrollable .component-table-wrapper:has(> .component-loading-state) {
-  flex: 1 1 auto;
-  min-height: 100% !important;
 }
 
 .component-block__scrollable .component-table {
@@ -2262,7 +2125,7 @@ a.component-badge--sm:hover {
   color: #f4f4f5;
 }
 
-.component-navigation-progress {
+.navigation-progress {
   position: absolute;
   top: 0;
   left: 0;
@@ -2277,7 +2140,7 @@ a.component-badge--sm:hover {
   transition: opacity 0.22s ease-out;
 }
 
-.component-navigation-progress__bar {
+.navigation-progress__bar {
   position: relative;
   height: 100%;
   width: 100%;
@@ -2287,17 +2150,17 @@ a.component-badge--sm:hover {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 }
 
-.component-navigation-progress--loading .component-navigation-progress__bar {
+.navigation-progress--loading .navigation-progress__bar {
   animation: navigation-progress-trickle 10s cubic-bezier(0.1, 0.5, 0.1, 1) forwards;
 }
 
-.component-navigation-progress--finishing .component-navigation-progress__bar {
+.navigation-progress--finishing .navigation-progress__bar {
   animation: none;
   transform: scaleX(1);
   transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.component-navigation-progress--complete {
+.navigation-progress--complete {
   opacity: 0;
 }
 
@@ -2435,7 +2298,7 @@ a.component-badge--sm:hover {
 /* --------------------------------------------------------------------------
    15b. SISTEMA DE TOOLTIPS CON POPPER Y ARROW DINÁMICA
    -------------------------------------------------------------------------- */
-.component-tooltip {
+.tooltip {
   position: absolute;
   z-index: 10000;
   background-color: #111827;
@@ -2455,17 +2318,17 @@ a.component-badge--sm:hover {
   white-space: nowrap;
 }
 
-.component-tooltip.is-visible {
+.tooltip.is-visible {
   opacity: 1;
   visibility: visible;
 }
 
-.component-tooltip__content {
+.tooltip__content {
   position: relative;
   z-index: 2;
 }
 
-.component-tooltip__arrow {
+.tooltip__arrow {
   background: inherit;
   height: 6px;
   position: absolute;
@@ -2473,7 +2336,7 @@ a.component-badge--sm:hover {
   width: 6px;
 }
 
-.component-tooltip__arrow::before {
+.tooltip__arrow::before {
   background-color: #111827;
   content: '';
   height: 6px;
@@ -2483,35 +2346,35 @@ a.component-badge--sm:hover {
   width: 6px;
 }
 
-.component-tooltip[data-popper-placement^='top'] > .component-tooltip__arrow {
+.tooltip[data-popper-placement^='top'] > .tooltip__arrow {
   bottom: -3px;
 }
 
-.component-tooltip[data-popper-placement^='bottom'] > .component-tooltip__arrow {
+.tooltip[data-popper-placement^='bottom'] > .tooltip__arrow {
   top: -3px;
 }
 
-.component-tooltip[data-popper-placement^='left'] > .component-tooltip__arrow {
+.tooltip[data-popper-placement^='left'] > .tooltip__arrow {
   right: -3px;
 }
 
-.component-tooltip[data-popper-placement^='right'] > .component-tooltip__arrow {
+.tooltip[data-popper-placement^='right'] > .tooltip__arrow {
   left: -3px;
 }
 
-[data-theme="dark"] .component-tooltip {
+[data-theme="dark"] .tooltip {
   background-color: #ffffff;
   color: #09090b;
   border: none;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
-[data-theme="dark"] .component-tooltip__arrow::before {
+[data-theme="dark"] .tooltip__arrow::before {
   background-color: #ffffff;
 }
 
 @media (max-width: 768px) {
-  .component-tooltip {
+  .tooltip {
     display: none !important;
   }
 }
@@ -2523,62 +2386,49 @@ a.component-badge--sm:hover {
   align-items: center;
   box-sizing: border-box;
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
-  gap: 10px;
   justify-content: center;
-  min-height: 0;
-  padding: 32px 24px;
+  padding: 48px 24px;
   text-align: center;
   width: 100%;
 }
 
 .component-empty-state--table {
-  background: transparent;
-  border: none;
   border-radius: 0;
-  flex: 1 1 auto;
-  height: 100%;
-  min-height: 0;
-  padding: 32px 24px;
+  border: none;
+  background: transparent;
   width: 100%;
+  height: 100%;
+  padding: 48px 24px;
+  min-height: 320px;
 }
 
 .component-empty-state-graphic {
-  align-items: center;
-  color: var(--text-secondary, #6b7280);
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 16px auto;
   display: flex;
-  flex-shrink: 0;
-  height: 64px;
+  align-items: center;
   justify-content: center;
-  margin: 0 auto;
   position: relative;
   user-select: none;
-  width: 64px;
-}
-
-[data-theme="dark"] .component-empty-state-graphic {
-  color: var(--text-secondary, #a1a1aa);
+  flex-shrink: 0;
 }
 
 .component-empty-state-svg {
-  display: block;
+  width: 100%;
   height: 100%;
   overflow: visible;
-  width: 100%;
+  display: block;
 }
 
 .component-empty-state-title {
   color: var(--text-primary, #111827);
   font-size: 1rem;
   font-weight: 700;
+  margin: 0 0 8px 0;
   line-height: 1.35;
-  margin: 0;
   text-wrap: balance;
-}
-
-[data-theme="dark"] .component-empty-state-title {
-  color: var(--text-primary, #f4f4f5);
 }
 
 .component-empty-state-desc {
@@ -2586,26 +2436,8 @@ a.component-badge--sm:hover {
   font-size: 0.8125rem;
   line-height: 1.55;
   margin: 0;
-  max-width: 480px;
   text-wrap: balance;
-}
-
-[data-theme="dark"] .component-empty-state-desc {
-  color: var(--text-secondary, #a1a1aa);
-}
-
-.component-loading-state {
-  align-items: center;
-  box-sizing: border-box;
-  color: var(--text-secondary, #6b7280);
-  display: flex;
-  flex: 1 1 auto;
-  font-size: 0.875rem;
-  justify-content: center;
-  min-height: 0;
-  padding: 32px 24px;
-  text-align: center;
-  width: 100%;
+  max-width: 580px;
 }
 
 /* --------------------------------------------------------------------------
@@ -2657,12 +2489,6 @@ a.component-badge--sm:hover {
   gap: 24px;
   width: 100%;
   max-width: 400px;
-}
-
-.component-card--auth > div:not(.is-hidden) {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
 }
 
 .component-card__header {
@@ -3354,14 +3180,16 @@ a.component-badge--sm:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 126px;
-  width: 100%;
-  padding: 16px;
+  padding: 28px 16px;
   color: var(--text-secondary, #6b7280);
   font-size: 13px;
-  line-height: 1.4;
-  text-align: center;
-  box-sizing: border-box;
+  gap: 8px;
+}
+
+.component-elements-loading .component-icon {
+  width: 18px;
+  height: 18px;
+  animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
@@ -3371,19 +3199,16 @@ a.component-badge--sm:hover {
 
 .component-badge--secure {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
-  line-height: 1.45;
   color: var(--text-secondary, #6b7280);
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .component-badge--secure .component-icon {
-  width: 15px;
-  height: 15px;
-  margin-top: 2px;
-  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
   color: #10b981;
 }
 

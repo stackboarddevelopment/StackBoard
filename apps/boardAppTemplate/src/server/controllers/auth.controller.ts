@@ -9,10 +9,9 @@ import {
 } from '../services/auth.service.js';
 import { config } from '../config/env.config.js';
 import {
+  consume2FALoginTicket,
   create2FALoginTicket,
-  is2FALoginTicketConsumed,
   verify2FALoginTicket,
-  verifyAndConsume2FALoginTicket,
   verifyTotpCode,
 } from '../services/two-factor.service.js';
 import {
@@ -30,32 +29,23 @@ import {
   findUserById,
   findUserDuplicates,
   getEnrichedUserById,
-  getUserAppProfile,
   getUserPreferences,
   updateUserLastLogin,
   updateUserPassword,
   verifyAndConsumeBackupCode,
 } from '../services/user.service.js';
-import {
-  ensureUserAppEnrollment,
-  getAllPermissions,
-  getAllRoles,
-  getConfiguredAppCode,
-  getUserPermissions,
-  getUserRoles,
-} from '../services/role.service.js';
 import { getClientIp } from '../utils/ip.util.js';
-import { getCurrentUser, getLinkedAccounts, getValidatedCurrentUser, resetAuthStatusCache } from '../middlewares/auth.middleware.js';
+import { getCurrentUser, getLinkedAccounts, getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
 import { getRedisClient } from '../config/redis.config.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
+import { resolveRequestLanguage } from '../utils/mail-i18n.util.js';
 import { sanitizeUser } from '../utils/user.util.js';
-import { sendError, sendSuccess } from '../utils/response.util.js';
 import { sendPasswordResetEmail, sendVerificationCodeEmail } from '../services/mail.service.js';
 import { verifyTurnstileToken } from '../services/turnstile.service.js';
 
 function getUserCacheKey(userId: number): string {
-  return `user:cache:${getConfiguredAppCode()}:${userId}`;
+  return `user:cache:${userId}`;
 }
 
 async function cacheUserSessionData(user: ReturnType<typeof sanitizeUser>): Promise<void> {
@@ -70,8 +60,6 @@ async function cacheUserSessionData(user: ReturnType<typeof sanitizeUser>): Prom
         google_connected: user.google_connected,
         google_email: user.google_email,
         has_password: user.has_password,
-        permissions: user.permissions,
-        roles: user.roles,
         storage_limit_bytes: user.storage_limit_bytes,
         storage_used_bytes: user.storage_used_bytes,
         subscription_status: user.subscription_status,
@@ -174,10 +162,12 @@ async function sendRegistrationCode(req: Request, res: Response): Promise<void> 
     }
 
     const passwordHash = await hashPassword(password);
+    const emailLang = resolveRequestLanguage(req);
 
     const { code: activeCode, reused } = await savePendingRegistration(
       trimmedEmail,
       {
+        language: emailLang,
         passwordHash,
         username: trimmedUsername,
       },
@@ -186,7 +176,7 @@ async function sendRegistrationCode(req: Request, res: Response): Promise<void> 
 
     if (!reused) {
       try {
-        await sendVerificationCodeEmail(trimmedEmail, trimmedUsername, activeCode);
+        await sendVerificationCodeEmail(trimmedEmail, trimmedUsername, activeCode, emailLang, 10);
         logger.auth.info(`[Register] Verification email sent to ${trimmedEmail} (IP: ${clientIp})`);
       } catch (mailError) {
         logger.auth.error('[Register] Failed to send email via SMTP:', mailError);
@@ -237,9 +227,12 @@ async function resendRegistrationCode(req: Request, res: Response): Promise<void
       return;
     }
 
+    const emailLang = resolveRequestLanguage(req, pending.language);
+
     const { code: activeCode, reused } = await savePendingRegistration(
       trimmedEmail,
       {
+        language: emailLang,
         passwordHash: pending.passwordHash,
         username: pending.username,
       },
@@ -248,7 +241,7 @@ async function resendRegistrationCode(req: Request, res: Response): Promise<void
 
     if (!reused) {
       try {
-        await sendVerificationCodeEmail(trimmedEmail, pending.username, activeCode);
+        await sendVerificationCodeEmail(trimmedEmail, pending.username, activeCode, emailLang, 10);
         logger.auth.info(`[ResendCode] Verification email resent to ${trimmedEmail} (IP: ${clientIp})`);
       } catch (mailError) {
         logger.auth.error('[ResendCode] Failed to resend email via SMTP:', mailError);
@@ -293,27 +286,15 @@ async function verifyRegistrationCode(req: Request, res: Response): Promise<void
 
     const newUser = await createUser({
       email: pending.email,
-      enrolledVia: 'self_register',
+      language: resolveRequestLanguage(req, pending.language),
       passwordHash: pending.passwordHash,
       registrationIp: clientIp,
       username: pending.username,
     });
 
-    const [roles, permissions] = await Promise.all([
-      getUserRoles(newUser.id),
-      getUserPermissions(newUser.id),
-    ]);
-
-    const userWithRoles = {
-      ...newUser,
-      permissions,
-      roles,
-    };
-
     logger.auth.info(`[UserCreated] User registered successfully: ID ${newUser.id} (${newUser.email}) from IP ${clientIp}`);
 
-    const sanitized = sanitizeUser(userWithRoles);
-    await resetAuthStatusCache(sanitized.id);
+    const sanitized = sanitizeUser(newUser);
     const session = await addAccountToSession(res, req, sanitized);
     await cacheUserSessionData(sanitized);
 
@@ -335,9 +316,8 @@ async function login(req: Request, res: Response): Promise<void> {
     const { email, password, tempToken, twoFactorCode } = req.body || {};
 
     if (tempToken && twoFactorCode) {
-      const ticketStr = String(tempToken);
-      const userId = verify2FALoginTicket(ticketStr);
-      if (!userId || await is2FALoginTicketConsumed(ticketStr)) {
+      const userId = verify2FALoginTicket(String(tempToken));
+      if (!userId) {
         logger.auth.warn(`[Login2FA] Invalid or expired 2FA login ticket from IP ${clientIp}`);
         res.status(401).json({ error: 'Two-factor session expired. Please log in again.' });
         return;
@@ -376,35 +356,12 @@ async function login(req: Request, res: Response): Promise<void> {
         return;
       }
 
-      const consumedUserId = await verifyAndConsume2FALoginTicket(ticketStr);
-      if (!consumedUserId || consumedUserId !== userRow.id) {
-        logger.auth.warn(`[Login2FA] 2FA ticket replay attempt for user ID ${userRow.id} from IP ${clientIp}`);
-        res.status(401).json({ error: 'Two-factor session expired. Please log in again.' });
-        return;
-      }
-
-      const enrollment = await ensureUserAppEnrollment(userRow.id, getConfiguredAppCode(), 'auto_sso');
-      if (!enrollment.allowed) {
-        res.status(403).json({ error: 'Access to this application is suspended or restricted.' });
-        return;
-      }
-
-      const [profile, roles, permissions] = await Promise.all([
-        getUserAppProfile(userRow.id),
-        getUserRoles(userRow.id, enrollment.appId),
-        getUserPermissions(userRow.id, enrollment.appId),
-      ]);
+      await consume2FALoginTicket(String(tempToken));
 
       void updateUserLastLogin(userRow.id, clientIp);
       logger.auth.info(`[Login2FA] Successful 2FA login for user ID ${userRow.id} (${userRow.email}) from IP ${clientIp}`);
 
-      const user = sanitizeUser({
-        ...userRow,
-        ...profile,
-        permissions,
-        roles,
-      });
-      await resetAuthStatusCache(user.id);
+      const user = sanitizeUser(userRow);
       const session = await addAccountToSession(res, req, user);
       await cacheUserSessionData(user);
 
@@ -461,28 +418,10 @@ async function login(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const enrollment = await ensureUserAppEnrollment(userRow.id, getConfiguredAppCode(), 'auto_sso');
-    if (!enrollment.allowed) {
-      res.status(403).json({ error: 'Access to this application is suspended or restricted.' });
-      return;
-    }
-
-    const [profile, roles, permissions] = await Promise.all([
-      getUserAppProfile(userRow.id),
-      getUserRoles(userRow.id, enrollment.appId),
-      getUserPermissions(userRow.id, enrollment.appId),
-    ]);
-
     void updateUserLastLogin(userRow.id, clientIp);
     logger.auth.info(`[Login] Successful login for user ID ${userRow.id} (${trimmedEmail}) from IP ${clientIp}`);
 
-    const user = sanitizeUser({
-      ...userRow,
-      ...profile,
-      permissions,
-      roles,
-    });
-    await resetAuthStatusCache(user.id);
+    const user = sanitizeUser(userRow);
     const session = await addAccountToSession(res, req, user);
     await cacheUserSessionData(user);
 
@@ -514,10 +453,12 @@ async function forgotPassword(req: Request, res: Response): Promise<void> {
     if (user) {
       const { reused, token } = await createPasswordResetToken(trimmedEmail, 600);
       if (!reused) {
-        const resetUrl = `${config.appUrl}/reset-password?email=${encodeURIComponent(trimmedEmail)}&token=${encodeURIComponent(token)}`;
+        const prefs = await getUserPreferences(user.id);
+        const emailLang = resolveRequestLanguage(req, prefs.language);
+        const resetUrl = `${config.appUrl.replace(/\/+$/, '')}/${emailLang}/reset-password?email=${encodeURIComponent(trimmedEmail)}&token=${encodeURIComponent(token)}`;
 
         try {
-          await sendPasswordResetEmail(trimmedEmail, resetUrl);
+          await sendPasswordResetEmail(trimmedEmail, resetUrl, emailLang, 10);
           logger.auth.info(`[ForgotPassword] Password reset email sent to ${trimmedEmail} (IP: ${clientIp})`);
         } catch (mailError) {
           logger.auth.error('[ForgotPassword] Failed to send password reset email via SMTP:', mailError);
@@ -617,14 +558,10 @@ async function me(req: Request, res: Response): Promise<void> {
         user.ai_tokens_balance = cachedData.ai_tokens_balance !== undefined ? Number(cachedData.ai_tokens_balance) : 100;
         user.two_factor_enabled = Boolean(cachedData.two_factor_enabled);
         user.username = cachedData.username;
-        user.roles = cachedData.roles || [];
-        user.permissions = cachedData.permissions || [];
         preferences = await getUserPreferences(user.id);
       } else {
-        const [dbUser, roles, permissions, prefs] = await Promise.all([
+        const [dbUser, prefs] = await Promise.all([
           getEnrichedUserById(user.id),
-          getUserRoles(user.id),
-          getUserPermissions(user.id),
           getUserPreferences(user.id),
         ]);
 
@@ -640,8 +577,6 @@ async function me(req: Request, res: Response): Promise<void> {
           user.ai_tokens_balance = dbUser.ai_tokens_balance !== undefined ? Number(dbUser.ai_tokens_balance) : 100;
           user.two_factor_enabled = Boolean(dbUser.two_factor_enabled);
           user.username = dbUser.username;
-          user.roles = roles;
-          user.permissions = permissions;
           preferences = prefs;
 
           await cacheUserSessionData(sanitizeUser(user));
@@ -653,8 +588,6 @@ async function me(req: Request, res: Response): Promise<void> {
             google_connected: user.google_connected,
             google_email: user.google_email,
             has_password: user.has_password,
-            permissions: user.permissions,
-            roles: user.roles,
             storage_limit_bytes: user.storage_limit_bytes,
             storage_used_bytes: user.storage_used_bytes,
             subscription_tier: user.subscription_tier,
@@ -688,12 +621,6 @@ async function switchAccount(req: Request, res: Response): Promise<void> {
 
     if (!targetUserId || isNaN(targetUserId)) {
       res.status(400).json({ error: 'Invalid user identifier.' });
-      return;
-    }
-
-    const targetRow = await findUserById(targetUserId);
-    if (!targetRow || targetRow.status !== 'active') {
-      res.status(403).json({ error: 'This account has been suspended or disabled.' });
       return;
     }
 
@@ -781,30 +708,8 @@ async function logoutAll(req: Request, res: Response): Promise<void> {
   }
 }
 
-async function getRolesHandler(_req: Request, res: Response): Promise<void> {
-  try {
-    const roles = await getAllRoles();
-    sendSuccess(res, { roles });
-  } catch (error) {
-    logger.auth.error('[GetRoles] Error fetching roles:', error);
-    sendError(res, 'Failed to retrieve roles.', 500);
-  }
-}
-
-async function getPermissionsHandler(_req: Request, res: Response): Promise<void> {
-  try {
-    const permissions = await getAllPermissions();
-    sendSuccess(res, { permissions });
-  } catch (error) {
-    logger.auth.error('[GetPermissions] Error fetching permissions:', error);
-    sendError(res, 'Failed to retrieve permissions.', 500);
-  }
-}
-
 export {
   forgotPassword,
-  getPermissionsHandler,
-  getRolesHandler,
   login,
   logout,
   logoutAll,

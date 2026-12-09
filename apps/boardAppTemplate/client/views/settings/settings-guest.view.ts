@@ -1,8 +1,8 @@
 import { AVAILABLE_LANGUAGES, getLanguageName } from '../../utils/languages.util.js';
 import { i18n } from '../../i18n/i18n.service.js';
-import { registerViewCleanup, setupDropdown } from '../../utils/dom.util.js';
 import { renderIcons } from '../../services/icon.service.js';
 import { setToastPreferences, toast } from '../../services/toast.service.js';
+import { registerViewCleanup, setupDropdown } from '../../utils/dom.util.js';
 import { themeService } from '../../services/theme.service.js';
 
 interface GuestPreferences {
@@ -29,7 +29,7 @@ function getLocalGuestPrefs(): GuestPreferences {
     high_contrast: false,
     language: 'es',
     reduce_motion: false,
-    theme: 'light',
+    theme: 'system',
   };
 
   try {
@@ -55,6 +55,7 @@ async function createSettingsGuestView(_navigate: (path: string) => void): Promi
 
   const themeNames = getThemeNames();
   let prefs = getLocalGuestPrefs();
+  prefs.theme = themeService.getTheme();
   setToastPreferences({ extended_alerts: prefs.extended_alerts });
   if (prefs.high_contrast) {
     document.documentElement.setAttribute('data-contrast', 'high');
@@ -81,22 +82,22 @@ async function createSettingsGuestView(_navigate: (path: string) => void): Promi
             <p class="component-item__desc" data-ref="item-language-desc">${i18n.t('settings.account.language_desc')}</p>
           </div>
         </div>
-        <div class="component-dropdown" data-ref="dropdown-wrapper-language">
-          <button type="button" class="component-dropdown__trigger" data-ref="btn-trigger-language" aria-label="${i18n.t('settings.account.language')}">
-            <div class="component-dropdown__trigger-left">
-              <svg class="component-icon component-dropdown__trigger-icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
-              <span class="component-dropdown__trigger-text" data-ref="language-selected-text">${getLanguageName(prefs.language)}</span>
+        <div class="component-dropdown dropdown-wrapper" data-ref="dropdown-wrapper-language">
+          <button type="button" class="component-dropdown__trigger dropdown-trigger" data-ref="btn-trigger-language" aria-label="${i18n.t('settings.account.language')}">
+            <div class="component-dropdown__trigger-left dropdown-trigger__left">
+              <svg class="component-icon component-dropdown__trigger-icon dropdown-trigger__icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
+              <span class="component-dropdown__trigger-text dropdown-trigger__text" data-ref="language-selected-text">${getLanguageName(prefs.language)}</span>
             </div>
-            <svg class="component-icon component-dropdown__trigger-chevron" aria-hidden="true"><use href="/icons.svg#expand_more"></use></svg>
+            <svg class="component-icon component-dropdown__trigger-chevron dropdown-trigger__chevron" aria-hidden="true"><use href="/icons.svg#expand_more"></use></svg>
           </button>
-          <div class="component-menu-backdrop" data-ref="dropdown-backdrop-language">
-            <div class="component-menu component-menu--dropdown component-menu--w-full component-menu--h-auto" data-ref="dropdown-menu-language">
-              <div class="component-menu__search" data-ref="search-wrapper-language">
-                <svg class="component-icon component-menu__search-icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
-                <input class="component-menu__search-input" data-ref="input-search-language" placeholder="${i18n.t('settings.account.search_language')}" type="text" maxlength="50" autocomplete="off" />
+          <div class="component-menu-backdrop dropdown-backdrop" data-ref="dropdown-backdrop-language">
+            <div class="component-menu component-menu--dropdown component-menu--w-full component-menu--h-auto menu-panel menu-panel--dropdown menu-panel--w-full menu-panel--h-auto" data-ref="dropdown-menu-language">
+              <div class="component-menu__search menu-panel__search" data-ref="search-wrapper-language">
+                <svg class="component-icon component-menu__search-icon menu-panel__search-icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+                <input class="component-menu__search-input menu-panel__search-input" data-ref="input-search-language" placeholder="${i18n.t('settings.account.search_language')}" type="text" maxlength="50" autocomplete="off" />
               </div>
-              <div class="component-menu__list component-menu__list--scrollable" data-ref="list-languages"></div>
-              <div class="component-menu__empty is-hidden" data-ref="empty-languages">${i18n.t('settings.account.empty_language')}</div>
+              <div class="component-menu__list component-menu__list--scrollable menu-panel__list menu-panel__list--scrollable" data-ref="list-languages"></div>
+              <div class="component-menu__empty menu-panel__empty is-hidden" data-ref="empty-languages">${i18n.t('settings.account.empty_language')}</div>
             </div>
           </div>
         </div>
@@ -111,28 +112,28 @@ async function createSettingsGuestView(_navigate: (path: string) => void): Promi
             <p class="component-item__desc" data-ref="item-theme-desc">${i18n.t('settings.accessibility.theme_desc')}</p>
           </div>
         </div>
-        <div class="component-dropdown" data-ref="dropdown-wrapper-theme">
-          <button type="button" class="component-dropdown__trigger" data-ref="btn-trigger-theme" aria-label="${i18n.t('settings.accessibility.theme')}">
-            <div class="component-dropdown__trigger-left">
-              <svg class="component-icon component-dropdown__trigger-icon" aria-hidden="true"><use href="/icons.svg#palette"></use></svg>
-              <span class="component-dropdown__trigger-text" data-ref="theme-selected-text">${themeNames[prefs.theme] || themeNames.light}</span>
+        <div class="component-dropdown dropdown-wrapper" data-ref="dropdown-wrapper-theme">
+          <button type="button" class="component-dropdown__trigger dropdown-trigger" data-ref="btn-trigger-theme" aria-label="${i18n.t('settings.accessibility.theme')}">
+            <div class="component-dropdown__trigger-left dropdown-trigger__left">
+              <svg class="component-icon component-dropdown__trigger-icon dropdown-trigger__icon" aria-hidden="true"><use href="/icons.svg#palette"></use></svg>
+              <span class="component-dropdown__trigger-text dropdown-trigger__text" data-ref="theme-selected-text">${themeNames[prefs.theme] || themeNames.system}</span>
             </div>
-            <svg class="component-icon component-dropdown__trigger-chevron" aria-hidden="true"><use href="/icons.svg#expand_more"></use></svg>
+            <svg class="component-icon component-dropdown__trigger-chevron dropdown-trigger__chevron" aria-hidden="true"><use href="/icons.svg#expand_more"></use></svg>
           </button>
-          <div class="component-menu-backdrop" data-ref="dropdown-backdrop-theme">
-            <div class="component-menu component-menu--dropdown component-menu--w-full component-menu--h-auto" data-ref="dropdown-menu-theme">
-              <div class="component-menu__list" data-ref="list-themes">
-                <button type="button" class="component-menu__item component-menu__item${prefs.theme === 'light' ? ' is-active' : ''}" data-ref="option-theme-light" data-value="light">
-                  <svg class="component-icon component-menu__item-icon" aria-hidden="true"><use href="/icons.svg#light_mode"></use></svg>
-                  <span class="component-menu__item-text">${i18n.t('settings.accessibility.theme_light')}</span>
+          <div class="component-menu-backdrop dropdown-backdrop" data-ref="dropdown-backdrop-theme">
+            <div class="component-menu component-menu--dropdown component-menu--w-full component-menu--h-auto menu-panel menu-panel--dropdown menu-panel--w-full menu-panel--h-auto" data-ref="dropdown-menu-theme">
+              <div class="component-menu__list menu-panel__list" data-ref="list-themes">
+                <button type="button" class="component-menu__item menu-item${prefs.theme === 'light' ? ' is-active' : ''}" data-ref="option-theme-light" data-value="light">
+                  <svg class="component-icon component-menu__item-icon menu-item__icon" aria-hidden="true"><use href="/icons.svg#light_mode"></use></svg>
+                  <span class="component-menu__item-text menu-item__text">${i18n.t('settings.accessibility.theme_light')}</span>
                 </button>
-                <button type="button" class="component-menu__item component-menu__item${prefs.theme === 'dark' ? ' is-active' : ''}" data-ref="option-theme-dark" data-value="dark">
-                  <svg class="component-icon component-menu__item-icon" aria-hidden="true"><use href="/icons.svg#dark_mode"></use></svg>
-                  <span class="component-menu__item-text">${i18n.t('settings.accessibility.theme_dark')}</span>
+                <button type="button" class="component-menu__item menu-item${prefs.theme === 'dark' ? ' is-active' : ''}" data-ref="option-theme-dark" data-value="dark">
+                  <svg class="component-icon component-menu__item-icon menu-item__icon" aria-hidden="true"><use href="/icons.svg#dark_mode"></use></svg>
+                  <span class="component-menu__item-text menu-item__text">${i18n.t('settings.accessibility.theme_dark')}</span>
                 </button>
-                <button type="button" class="component-menu__item component-menu__item${prefs.theme === 'system' ? ' is-active' : ''}" data-ref="option-theme-system" data-value="system">
-                  <svg class="component-icon component-menu__item-icon" aria-hidden="true"><use href="/icons.svg#desktop_windows"></use></svg>
-                  <span class="component-menu__item-text">${i18n.t('settings.accessibility.theme_system')}</span>
+                <button type="button" class="component-menu__item menu-item${prefs.theme === 'system' ? ' is-active' : ''}" data-ref="option-theme-system" data-value="system">
+                  <svg class="component-icon component-menu__item-icon menu-item__icon" aria-hidden="true"><use href="/icons.svg#desktop_windows"></use></svg>
+                  <span class="component-menu__item-text menu-item__text">${i18n.t('settings.accessibility.theme_system')}</span>
                 </button>
               </div>
             </div>
@@ -222,9 +223,9 @@ async function createSettingsGuestView(_navigate: (path: string) => void): Promi
     langList.innerHTML = filtered.map((l) => {
       const isActive = l.code.toLowerCase() === prefs.language.toLowerCase();
       return `
-        <button type="button" class="component-menu__item component-menu__item${isActive ? ' is-active' : ''}" data-ref="option-lang-${l.code}" data-lang="${l.code}">
-          <svg class="component-icon component-menu__item-icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
-          <span class="component-menu__item-text">${l.name}</span>
+        <button type="button" class="component-menu__item menu-item${isActive ? ' is-active' : ''}" data-ref="option-lang-${l.code}" data-lang="${l.code}">
+          <svg class="component-icon component-menu__item-icon menu-item__icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
+          <span class="component-menu__item-text menu-item__text">${l.name}</span>
         </button>
       `;
     }).join('');
@@ -256,6 +257,14 @@ async function createSettingsGuestView(_navigate: (path: string) => void): Promi
   const themeWrapper = container.querySelector<HTMLElement>('[data-ref="dropdown-wrapper-theme"]');
   const themeSelectedText = container.querySelector<HTMLElement>('[data-ref="theme-selected-text"]');
 
+  const updateThemeSelectionUI = (themeVal: 'dark' | 'light' | 'system') => {
+    const names = getThemeNames();
+    if (themeSelectedText) themeSelectedText.textContent = names[themeVal] || names.system;
+    themeWrapper?.querySelectorAll('.component-menu__item, .menu-item').forEach((item) => {
+      item.classList.toggle('is-active', item.getAttribute('data-value') === themeVal);
+    });
+  };
+
   const themeDropdown = setupDropdown(themeWrapper, {
     onSelect: (val) => {
       const themeVal = (val as 'dark' | 'light' | 'system') || 'system';
@@ -263,13 +272,14 @@ async function createSettingsGuestView(_navigate: (path: string) => void): Promi
       prefs.theme = themeVal;
       themeService.setTheme(themeVal);
       saveLocalGuestPrefs(prefs);
-      const names = getThemeNames();
-      if (themeSelectedText) themeSelectedText.textContent = names[themeVal] || names.light;
-      themeWrapper?.querySelectorAll('.component-menu__item').forEach((item) => {
-        item.classList.toggle('is-active', item.getAttribute('data-value') === themeVal);
-      });
+      updateThemeSelectionUI(themeVal);
       toast.success(i18n.t('settings.guest.theme_saved'));
     },
+  });
+
+  const unsubscribeTheme = themeService.onThemeChange((theme) => {
+    prefs.theme = theme;
+    updateThemeSelectionUI(theme);
   });
 
   const switchContrast = container.querySelector<HTMLInputElement>('[data-ref="switch-high-contrast"]');
@@ -306,6 +316,7 @@ async function createSettingsGuestView(_navigate: (path: string) => void): Promi
   });
 
   registerViewCleanup(container, () => {
+    unsubscribeTheme();
     langDropdown.destroy();
     themeDropdown.destroy();
   });

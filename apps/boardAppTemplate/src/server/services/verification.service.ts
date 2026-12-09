@@ -5,6 +5,7 @@ import { pool } from '../config/database.config.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 
 interface PendingRegistrationPayload {
+  language?: string;
   passwordHash: string;
   username: string;
 }
@@ -93,10 +94,11 @@ async function issueReusableVerificationCode(params: {
 
 async function savePendingRegistration(
   email: string,
-  data: { code?: string; passwordHash: string; username: string },
+  data: { code?: string; language?: string; passwordHash: string; username: string },
   ttlSeconds = 600
 ): Promise<{ code: string; reused: boolean }> {
   const payloadStr = JSON.stringify({
+    language: data.language || 'es',
     passwordHash: data.passwordHash,
     username: data.username.trim(),
   });
@@ -113,7 +115,7 @@ async function savePendingRegistration(
 
 async function getPendingRegistration(
   email: string
-): Promise<{ code: string; passwordHash: string; username: string } | null> {
+): Promise<{ code: string; language?: string; passwordHash: string; username: string } | null> {
   const cleanEmail = email.toLowerCase().trim();
   const [rows] = await pool.execute<VerificationCodeRow[]>(
     'SELECT * FROM verification_codes WHERE email = ? AND type = "register" AND expires_at > CURRENT_TIMESTAMP LIMIT 1',
@@ -126,6 +128,7 @@ async function getPendingRegistration(
 
   return {
     code: row.code,
+    language: payload.language,
     passwordHash: payload.passwordHash,
     username: payload.username,
   };
@@ -136,7 +139,7 @@ async function verifyAndConsumeRegistrationCode(
   inputCode: string,
   maxAttempts = 5
 ): Promise<{
-  data?: { email: string; passwordHash: string; username: string };
+  data?: { email: string; language?: string; passwordHash: string; username: string };
   error?: string;
   success: boolean;
 }> {
@@ -191,6 +194,7 @@ async function verifyAndConsumeRegistrationCode(
     return {
       data: {
         email: cleanEmail,
+        language: payload.language,
         passwordHash: payload.passwordHash,
         username: payload.username,
       },
@@ -338,7 +342,6 @@ function createEmailChangeTicket(userId: number, currentEmail: string): string {
   const payload = {
     email: currentEmail.toLowerCase().trim(),
     exp: Date.now() + 600000,
-    nonce: crypto.randomBytes(8).toString('hex'),
     type: 'email_change',
     userId,
   };
@@ -364,23 +367,6 @@ function verifyEmailChangeTicket(ticket: string, userId: number): { email: strin
   } catch {
     return { email: '', valid: false };
   }
-}
-
-async function verifyAndConsumeEmailChangeTicket(ticket: string, userId: number): Promise<{ email: string; valid: boolean }> {
-  const verified = verifyEmailChangeTicket(ticket, userId);
-  if (!verified.valid) {
-    return verified;
-  }
-  try {
-    const parts = ticket.split('.');
-    const hash = crypto.createHash('sha256').update(parts[1]).digest('hex');
-    const redis = getRedisClient();
-    const result = await redis.set(`ticket:used:${hash}`, '1', 'EX', 600, 'NX');
-    if (result !== 'OK') {
-      return { email: '', valid: false };
-    }
-  } catch {}
-  return verified;
 }
 
 function createSecurityActionTicket(userId: number, ttlMs = 600000): string {
@@ -467,7 +453,6 @@ export {
   getPendingRegistration,
   savePendingRegistration,
   verifyAndConsumeEmailChangeCode,
-  verifyAndConsumeEmailChangeTicket,
   verifyAndConsumePasswordResetToken,
   verifyAndConsumeRegistrationCode,
   verifyAndConsumeSecurityActionTicket,

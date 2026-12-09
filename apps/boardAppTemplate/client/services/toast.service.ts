@@ -14,13 +14,13 @@ function showToast(message: string, type: ToastType = 'success', customDuration:
   let container = document.querySelector('[data-ref="toast-container"]');
   if (!container) {
     container = document.createElement('div');
-    container.className = 'component-toast-container';
+    container.className = 'toast-container';
     container.setAttribute('data-ref', 'toast-container');
     document.body.appendChild(container);
   }
 
   const toastEl = document.createElement('div');
-  toastEl.className = `component-toast-item component-toast-item--${type}`;
+  toastEl.className = `toast-item toast-item--${type}`;
   toastEl.setAttribute('data-ref', 'toast-item');
 
   let iconName = 'check_circle';
@@ -33,10 +33,10 @@ function showToast(message: string, type: ToastType = 'success', customDuration:
   }
 
   toastEl.innerHTML = `
-    <div class="component-toast-item__icon" data-ref="toast-icon">
+    <div class="toast-item__icon" data-ref="toast-icon">
       <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#${iconName}"></use></svg>
     </div>
-    <div class="component-toast-item__text" data-ref="toast-text"></div>
+    <div class="toast-item__text" data-ref="toast-text"></div>
   `;
 
   const textEl = toastEl.querySelector<HTMLElement>('[data-ref="toast-text"]');

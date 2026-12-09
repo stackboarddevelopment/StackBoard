@@ -116,8 +116,6 @@ async function addAccountToSession(
     has_password: Boolean(user.has_password),
     id: user.id,
     last_accessed: now,
-    permissions: Array.isArray(user.permissions) ? user.permissions : [],
-    roles: Array.isArray(user.roles) ? user.roles : [],
     storage_limit_bytes: user.storage_limit_bytes || 5368709120,
     storage_used_bytes: user.storage_used_bytes || 0,
     subscription_tier: user.subscription_tier || 'free',
