@@ -125,7 +125,6 @@ async function initS3Bucket(): Promise<boolean> {
             Principal: '*',
             Resource: [
               `arn:aws:s3:::${bucketName}/avatars/*`,
-              `arn:aws:s3:::${bucketName}/canvases/*`,
             ],
             Sid: 'PublicReadGetObject',
           },

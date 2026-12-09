@@ -18,16 +18,10 @@ interface AdminAppConfig {
     appTemplateName: string;
     centralName: string;
     host: string;
-    spriteBoardName: string;
     name: string;
     password?: string;
     port: number;
     user: string;
-  };
-  gemini: {
-    apiKey: string;
-    model: string;
-    timeoutMs: number;
   };
   googleOAuth: {
     callbackUrl: string;
@@ -91,16 +85,10 @@ const config: AdminAppConfig = {
     appTemplateName: process.env.APP_TEMPLATE_DB_NAME || process.env.APP_DB_NAME || '',
     centralName: process.env.CENTRAL_DB_NAME || process.env.DB_NAME || '',
     host: process.env.DB_HOST || '',
-    spriteBoardName: process.env.SPRITEBOARD_DB_NAME || '',
     name: process.env.CENTRAL_DB_NAME || process.env.DB_NAME || '',
     password: process.env.DB_PASSWORD || undefined,
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || '',
-  },
-  gemini: {
-    apiKey: process.env.GEMINI_API_KEY || '',
-    model: process.env.GEMINI_MODERATION_MODEL || '',
-    timeoutMs: Number(process.env.MODERATION_TIMEOUT_MS) || 20000,
   },
   googleOAuth: {
     callbackUrl: process.env.GOOGLE_CALLBACK_URL || '',

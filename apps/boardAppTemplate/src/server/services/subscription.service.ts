@@ -7,9 +7,19 @@ import { logger } from '../utils/logger.js';
 import type { RowDataPacket } from 'mysql2';
 import Stripe from 'stripe';
 
-const stripe = new Stripe(config.stripe.secretKey || '', {
-  apiVersion: '2025-02-24.acacia' as any,
-});
+let stripeClient: Stripe | null = null;
+
+function getStripeClient(): Stripe {
+  if (!config.stripe.secretKey) {
+    throw new Error('Stripe secret key is not configured.');
+  }
+  if (!stripeClient) {
+    stripeClient = new Stripe(config.stripe.secretKey, {
+      apiVersion: '2025-02-24.acacia' as any,
+    });
+  }
+  return stripeClient;
+}
 
 interface SubscriptionInfo {
   billing_period?: string;
@@ -87,14 +97,14 @@ async function getOrCreateStripeCustomer(userId: number, email: string): Promise
   const existingId = rows[0]?.stripe_customer_id;
   if (existingId) {
     try {
-      const customer = await stripe.customers.retrieve(existingId);
+      const customer = await getStripeClient().customers.retrieve(existingId);
       if (!customer.deleted) {
         return customer.id;
       }
     } catch {}
   }
 
-  const customer = await stripe.customers.create({
+  const customer = await getStripeClient().customers.create({
     email: email.toLowerCase().trim(),
     metadata: {
       userId: String(userId),
@@ -136,7 +146,7 @@ async function createSubscriptionPaymentIntent(
   const amount = getPriceAmount(params.billingType, params.billingPeriod);
   const amountInCents = Math.round(amount * 100);
 
-  const paymentIntent = await stripe.paymentIntents.create({
+  const paymentIntent = await getStripeClient().paymentIntents.create({
     amount: amountInCents,
     automatic_payment_methods: { enabled: true },
     currency: 'usd',
@@ -191,14 +201,13 @@ async function confirmSubscriptionPayment(
   paymentIntentId: string,
   verifiedIntent?: Stripe.PaymentIntent
 ): Promise<{ ok: boolean; periodEnd: Date; status: string; tier: string }> {
-  const intent = verifiedIntent || await stripe.paymentIntents.retrieve(paymentIntentId);
+  const intent = verifiedIntent || await getStripeClient().paymentIntents.retrieve(paymentIntentId);
 
   if (!intent.metadata?.userId || intent.metadata.userId !== String(userId)) {
     throw new Error('Payment intent does not belong to this user.');
   }
 
   if (
-    intent.metadata?.type === 'canvas_placement' ||
     (intent.metadata?.type && intent.metadata.type !== 'subscription') ||
     intent.metadata?.planId !== 'pro'
   ) {
@@ -417,7 +426,7 @@ async function updateSubscriptionRenewal(
 
   if (profile?.stripe_subscription_id) {
     try {
-      await stripe.subscriptions.update(profile.stripe_subscription_id, {
+      await getStripeClient().subscriptions.update(profile.stripe_subscription_id, {
         cancel_at_period_end: cancelAtPeriodEnd,
       });
     } catch (err) {
@@ -543,7 +552,7 @@ async function getPurchaseInvoice(userId: number, purchaseId: number | string): 
 
     if (!foundInCache) {
       try {
-        const intent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+        const intent = await getStripeClient().paymentIntents.retrieve(paymentIntentId, {
           expand: ['latest_charge'],
         });
         if (intent.latest_charge && typeof intent.latest_charge !== 'string') {

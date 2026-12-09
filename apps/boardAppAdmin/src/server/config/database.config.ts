@@ -125,9 +125,6 @@ async function testDatabaseConnection(): Promise<boolean> {
     pingPool(centralPool, config.db.centralName, 'CentralDB'),
     pingPool(appTemplatePool, config.db.appTemplateName, 'AppTemplateDB'),
   ];
-  if (config.db.spriteBoardName) {
-    checks.push(pingPool(getAppDatabasePool(config.db.spriteBoardName), config.db.spriteBoardName, 'SpriteBoardDB'));
-  }
   const results = await Promise.all(checks);
   return results.every(Boolean);
 }
@@ -160,17 +157,15 @@ async function silentPingPool(targetPool: Pool, timeoutMs = 2000): Promise<boole
   }
 }
 
-async function checkDatabaseHealth(): Promise<{ appTemplateDb: boolean; centralDb: boolean; spriteBoardDb: boolean; ok: boolean }> {
-  const [centralDb, appTemplateDb, spriteBoardDb] = await Promise.all([
+async function checkDatabaseHealth(): Promise<{ appTemplateDb: boolean; centralDb: boolean; ok: boolean }> {
+  const [centralDb, appTemplateDb] = await Promise.all([
     silentPingPool(centralPool),
     config.db.appTemplateName ? silentPingPool(appTemplatePool) : Promise.resolve(true),
-    config.db.spriteBoardName ? silentPingPool(getAppDatabasePool(config.db.spriteBoardName)) : Promise.resolve(true),
   ]);
   return {
     appTemplateDb,
     centralDb,
-    spriteBoardDb,
-    ok: centralDb && appTemplateDb && spriteBoardDb,
+    ok: centralDb && appTemplateDb,
   };
 }
 

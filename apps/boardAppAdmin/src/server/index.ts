@@ -281,18 +281,6 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     description: 'Monitor active subscriptions, purchases, and billing for the application.',
     title: 'Subscriptions & Billing - BoardAppAdmin',
   },
-  '/canvases': {
-    description: 'Manage pixel canvases, dimensions, pricing, and status in SpriteBoard.',
-    title: 'Canvases - BoardAppAdmin',
-  },
-  '/designs': {
-    description: 'Monitor, hide, or remove logos and designs published on SpriteBoard canvases.',
-    title: 'Designs - BoardAppAdmin',
-  },
-  '/designs/reports': {
-    description: 'Review and moderate reports submitted for designs published on SpriteBoard.',
-    title: 'Publication Reports - BoardAppAdmin',
-  },
   '/forgot-password': {
     description: 'Recover access to your BoardStack administrative account.',
     title: 'Reset Password - BoardAppAdmin',
@@ -391,8 +379,7 @@ app.get('*', async (req: Request, res: Response) => {
 
   try {
     let html = indexData.content;
-    const isDesignReportsRoute = /^\/designs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/reports$/i.test(normRoute);
-    const seo = isDesignReportsRoute ? ROUTE_SEO['/designs/reports'] : (ROUTE_SEO[normRoute] || ROUTE_SEO['/']);
+    const seo = ROUTE_SEO[normRoute] || ROUTE_SEO['/'];
     const appBaseUrl = config.appUrl.replace(/\/+$/, '');
     const canonicalUrl = `${appBaseUrl}${normRoute === '/' ? '' : normRoute}`;
 

@@ -19,7 +19,6 @@ services:
       MYSQL_DATABASE: ${CENTRAL_DB_NAME}
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
       APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
-      SPRITEBOARD_DB_NAME: ${SPRITEBOARD_DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -28,7 +27,7 @@ services:
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./database/grants.sh:/docker-entrypoint-initdb.d/02-grants.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 --protocol=TCP -u\"$$MYSQL_USER\" -D \"$$SPRITEBOARD_DB_NAME\" -e \"SELECT 1 FROM canvases LIMIT 1\" >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 --protocol=TCP -u\"$$MYSQL_USER\" -D \"$$APP_TEMPLATE_DB_NAME\" -e \"SELECT 1 FROM purchases LIMIT 1\" >/dev/null 2>&1"]
       interval: 5s
       timeout: 5s
       retries: 40
@@ -55,12 +54,12 @@ services:
       retries: 5
       start_period: 5s
 
-  spriteboard:
-    image: boardstack-spriteboard:latest
+  board-app-template:
+    image: boardstack-app-template:latest
     build:
-      context: ./apps/spriteBoard
+      context: ./apps/boardAppTemplate
       dockerfile: Dockerfile
-    container_name: boardstack-spriteboard
+    container_name: boardstack-app-template
     restart: unless-stopped
     mem_limit: 768m
     ulimits:
@@ -68,62 +67,65 @@ services:
         soft: 65536
         hard: 65536
     ports:
-      - "127.0.0.1:${SPRITEBOARD_PORT:-3002}:${SPRITEBOARD_PORT:-3002}"
+      - "127.0.0.1:${APP_TEMPLATE_PORT:-3000}:${APP_TEMPLATE_PORT:-3000}"
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
     volumes:
-      - ./logs/spriteboard:/app/logs
+      - ./logs/template:/app/logs
     env_file:
       - .env
     environment:
-      APP_CODE: spriteboard
-      PORT: ${SPRITEBOARD_PORT}
-      APP_URL: ${SPRITEBOARD_URL}
+      APP_CODE: board_app_template
+      PORT: ${APP_TEMPLATE_PORT}
+      APP_URL: ${APP_TEMPLATE_URL}
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
-      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
-      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
-      GOOGLE_CALLBACK_URL: ${SPRITEBOARD_GOOGLE_CALLBACK_URL}
-      PLACE_WS_URL: ${PLACE_WS_URL}
+      APP_DB_NAME: ${APP_TEMPLATE_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_TEMPLATE}
       NODE_OPTIONS: "--max-old-space-size=512"
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3002) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 15s
 
-  board-place-ws:
-    image: boardstack-place-ws:latest
+  board-app-admin:
+    image: boardstack-app-admin:latest
     build:
-      context: ./services/boardPlaceWs
+      context: ./apps/boardAppAdmin
       dockerfile: Dockerfile
-    container_name: boardstack-place-ws
+    container_name: boardstack-app-admin
     restart: unless-stopped
-    mem_limit: 384m
+    mem_limit: 768m
     ulimits:
       nofile:
         soft: 65536
         hard: 65536
     ports:
-      - "127.0.0.1:${PLACE_WS_PORT:-3003}:${PLACE_WS_PORT:-3003}"
+      - "127.0.0.1:${ADMIN_PORT:-3001}:${ADMIN_PORT:-3001}"
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
+    volumes:
+      - ./logs/admin:/app/logs
     env_file:
       - .env
     environment:
-      HOST: 0.0.0.0
-      PLACE_WS_PORT: ${PLACE_WS_PORT}
-      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
-      ALLOWED_WS_ORIGINS: ${ALLOWED_WS_ORIGINS}
-      PLACE_WS_MAX_CONNECTIONS: ${PLACE_WS_MAX_CONNECTIONS:-5000}
+      APP_CODE: board_app_admin
+      PORT: ${ADMIN_PORT}
+      APP_URL: ${ADMIN_APP_URL}
+      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
+      APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_ADMIN}
+      GOOGLE_CALLBACK_URL: ${ADMIN_GOOGLE_CALLBACK_URL}
+      NODE_OPTIONS: "--max-old-space-size=512"
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:$${PLACE_WS_PORT:-3003}/ready || exit 1"]
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3001) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
       interval: 15s
       timeout: 5s
       retries: 5

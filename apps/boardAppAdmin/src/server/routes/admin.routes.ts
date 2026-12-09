@@ -14,16 +14,6 @@ import {
 } from '../controllers/admin.controller.js';
 import { asyncHandler } from '../middlewares/async.middleware.js';
 import {
-  createAdminCanvasHandler,
-  deleteAdminCanvasSecretImageHandler,
-  listAdminCanvasesHandler,
-  toggleAdminCanvasClosedHandler,
-  toggleAdminCanvasStatusHandler,
-  translateAdminCanvasHandler,
-  updateAdminCanvasHandler,
-  uploadAdminCanvasSecretImageHandler,
-} from '../controllers/admin-canvases.controller.js';
-import {
   createBackupHandler,
   deleteBackupHandler,
   downloadBackupHandler,
@@ -34,16 +24,8 @@ import {
   verifyBackupHandler,
 } from '../controllers/admin-backups.controller.js';
 import { createRateLimiter } from '../middlewares/rate-limit.middleware.js';
-import {
-  deleteAdminDesignHandler,
-  getAdminDesignPreviewHandler,
-  listAdminDesignReportsHandler,
-  listAdminDesignsHandler,
-  toggleAdminDesignVisibilityHandler,
-  updateAdminDesignReportStatusHandler,
-} from '../controllers/admin-designs.controller.js';
-import express, { Router } from 'express';
 import { requireAdminAuth, requireScopedPermission } from '../middlewares/auth.middleware.js';
+import { Router } from 'express';
 
 const router = Router();
 
@@ -83,33 +65,6 @@ router.patch('/admin/apps/pages/:pageId', adminActionLimiter, requireScopedPermi
 
 router.get('/admin/billing', requireScopedPermission('billing:view'), asyncHandler(getBillingHandler));
 router.get('/admin/audit', requireScopedPermission('audit:read'), asyncHandler(getAuditLogsHandler));
-
-router.get('/admin/canvases', requireScopedPermission('admin:overview:view'), asyncHandler(listAdminCanvasesHandler));
-router.post('/admin/canvases', adminActionLimiter, requireScopedPermission('operations:manage'), asyncHandler(createAdminCanvasHandler));
-router.post('/admin/canvases/translate', adminActionLimiter, requireScopedPermission('operations:manage'), asyncHandler(translateAdminCanvasHandler));
-router.patch('/admin/canvases/:uuid', adminActionLimiter, requireScopedPermission('operations:manage'), asyncHandler(updateAdminCanvasHandler));
-router.patch('/admin/canvases/:uuid/closed', adminActionLimiter, requireScopedPermission('operations:manage'), asyncHandler(toggleAdminCanvasClosedHandler));
-router.patch('/admin/canvases/:uuid/status', adminActionLimiter, requireScopedPermission('operations:manage'), asyncHandler(toggleAdminCanvasStatusHandler));
-router.post(
-  '/admin/canvases/:uuid/secret-image',
-  adminActionLimiter,
-  requireScopedPermission('operations:manage'),
-  express.raw({ limit: '20mb', type: 'image/png' }),
-  asyncHandler(uploadAdminCanvasSecretImageHandler)
-);
-router.delete(
-  '/admin/canvases/:uuid/secret-image',
-  adminActionLimiter,
-  requireScopedPermission('operations:manage'),
-  asyncHandler(deleteAdminCanvasSecretImageHandler)
-);
-
-router.get('/admin/designs', requireScopedPermission('admin:overview:view'), asyncHandler(listAdminDesignsHandler));
-router.get('/admin/designs/:uuid/preview', requireScopedPermission('admin:overview:view'), asyncHandler(getAdminDesignPreviewHandler));
-router.get('/admin/designs/:uuid/reports', requireScopedPermission('admin:overview:view'), asyncHandler(listAdminDesignReportsHandler));
-router.patch('/admin/designs/:uuid/reports/:reportUuid', adminActionLimiter, requireScopedPermission('operations:manage'), asyncHandler(updateAdminDesignReportStatusHandler));
-router.patch('/admin/designs/:uuid/visibility', adminActionLimiter, requireScopedPermission('operations:manage'), asyncHandler(toggleAdminDesignVisibilityHandler));
-router.delete('/admin/designs/:uuid', adminActionLimiter, requireScopedPermission('operations:manage'), asyncHandler(deleteAdminDesignHandler));
 
 router.get('/admin/backups/targets', requireScopedPermission('backups:view', 'global'), asyncHandler(getBackupTargetsHandler));
 router.get('/admin/backups/schedule', requireScopedPermission('backups:view', 'global'), asyncHandler(getBackupScheduleHandler));

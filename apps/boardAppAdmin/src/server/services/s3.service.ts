@@ -126,7 +126,6 @@ async function initS3Bucket(): Promise<boolean> {
             Principal: '*',
             Resource: [
               `arn:aws:s3:::${bucketName}/avatars/*`,
-              `arn:aws:s3:::${bucketName}/canvases/*`,
             ],
             Sid: 'PublicReadGetObject',
           },
@@ -168,11 +167,7 @@ async function uploadToS3(params: UploadS3Params): Promise<UploadS3Result> {
   );
 
   const url = getS3PublicUrl(key);
-  if (key.startsWith('secret-canvases/')) {
-    logger.app.info(`File uploaded to AWS S3: ${key}`);
-  } else {
-    logger.app.info(`File uploaded to AWS S3: ${key} -> ${url}`);
-  }
+  logger.app.info(`File uploaded to AWS S3: ${key} -> ${url}`);
 
   return {
     bucket,

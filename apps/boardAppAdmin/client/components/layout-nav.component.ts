@@ -3,9 +3,6 @@ import type { AdminPageItem, AdminScopeContext } from '../types/auth.types.js';
 import { createAuditView } from '../views/audit.view.js';
 import { createBackupsView } from '../views/backups.view.js';
 import { createBillingView } from '../views/billing.view.js';
-import { createCanvasesView } from '../views/canvases.view.js';
-import { createDesignReportsView } from '../views/design-reports.view.js';
-import { createDesignsView } from '../views/designs.view.js';
 import { createForgotPasswordView, createLoginView, createResetPasswordView } from '../views/auth.view.js';
 import { createOverviewView } from '../views/overview.view.js';
 import { createRolesView } from '../views/roles.view.js';
@@ -29,20 +26,15 @@ import { themeService } from '../services/theme.service.js';
 import type { UserPreferences } from '../types/auth.types.js';
 
 interface RouteConfig {
-  designUuid?: string;
   path: string;
   titleKey: string;
 }
-
-const DESIGN_REPORTS_ROUTE_REGEX = /^\/designs\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/reports$/i;
 
 const ROUTES: Record<string, RouteConfig> = {
   '/': { path: '/', titleKey: 'seo.home_title' },
   '/audit': { path: '/audit', titleKey: 'seo.audit_title' },
   '/backups': { path: '/backups', titleKey: 'seo.backups_title' },
   '/billing': { path: '/billing', titleKey: 'seo.billing_title' },
-  '/canvases': { path: '/canvases', titleKey: 'seo.canvases_title' },
-  '/designs': { path: '/designs', titleKey: 'seo.designs_title' },
   '/forgot-password': { path: '/forgot-password', titleKey: 'seo.forgot_password_title' },
   '/login': { path: '/login', titleKey: 'seo.login_title' },
   '/reset-password': { path: '/reset-password', titleKey: 'seo.reset_password_title' },
@@ -171,14 +163,6 @@ class LayoutNavController {
   private resolveRoute(rawPath: string): RouteConfig {
     const { cleanPath } = i18n.stripLanguage(rawPath);
     const clean = (cleanPath || '/').replace(/\/+$/, '') || '/';
-    const designReportsMatch = clean.match(DESIGN_REPORTS_ROUTE_REGEX);
-    if (designReportsMatch) {
-      return {
-        designUuid: designReportsMatch[1],
-        path: clean,
-        titleKey: 'seo.design_reports_title',
-      };
-    }
     return ROUTES[clean] || ROUTES['/'];
   }
 
@@ -298,10 +282,7 @@ class LayoutNavController {
       } else {
         this.railCenterSectionEl.innerHTML = pages
           .map((page) => {
-            const isActive = this.currentDrawerMode === 'admin' && (
-              this.currentPath === page.route_path ||
-              (page.route_path === '/designs' && DESIGN_REPORTS_ROUTE_REGEX.test(this.currentPath))
-            );
+            const isActive = this.currentDrawerMode === 'admin' && this.currentPath === page.route_path;
             const label = escapeHtml(t(page.label_key));
             return `
               <div class="component-rail__item${isActive ? ' is-active' : ''}" data-ref="rail-item-${escapeHtml(page.module_key)}" data-route="${escapeHtml(page.route_path)}">
@@ -384,8 +365,7 @@ class LayoutNavController {
         let html = `<div class="component-drawer__group" data-ref="drawer-admin-group">`;
         html += `<div class="component-drawer__title">${sectionTitle}</div>`;
         for (const page of pages) {
-          const isActive = this.currentPath === page.route_path ||
-            (page.route_path === '/designs' && DESIGN_REPORTS_ROUTE_REGEX.test(this.currentPath));
+          const isActive = this.currentPath === page.route_path;
           html += this.renderDrawerNavButton({
             href: page.route_path,
             icon: page.icon,
@@ -508,9 +488,8 @@ class LayoutNavController {
       if (activeScope.pages.length === 0) {
         cleanPath = '/';
       } else {
-        const effectivePath = DESIGN_REPORTS_ROUTE_REGEX.test(cleanPath) ? '/designs' : cleanPath;
         const allowedPaths = activeScope.pages.map((p) => p.route_path);
-        if (!allowedPaths.includes(effectivePath)) {
+        if (!allowedPaths.includes(cleanPath)) {
           cleanPath = allowedPaths[0] || '/';
         }
       }
@@ -610,13 +589,10 @@ class LayoutNavController {
           this.viewContainerEl.innerHTML = '';
           let nextView: HTMLElement | null = null;
           const activePages = adminContextService.getActiveScope()?.pages || [];
-          const effectiveRoutePath = targetRoute.designUuid ? '/designs' : targetRoute.path;
-          const hasMatchingPage = isSettings || activePages.some((p) => p.route_path === effectiveRoutePath);
+          const hasMatchingPage = isSettings || activePages.some((p) => p.route_path === targetRoute.path);
 
           if (hasMatchingPage) {
-            if (targetRoute.designUuid) {
-              nextView = await createDesignReportsView(targetRoute.designUuid, (p) => this.navigate(p));
-            } else if (targetRoute.path === '/settings/account') {
+            if (targetRoute.path === '/settings/account') {
               nextView = await createSettingsAccountView((p) => this.navigate(p));
             } else if (targetRoute.path === '/settings/security') {
               nextView = await createSettingsSecurityView((p) => this.navigate(p));
@@ -630,10 +606,6 @@ class LayoutNavController {
               nextView = await createRolesView();
             } else if (targetRoute.path === '/billing') {
               nextView = await createBillingView();
-            } else if (targetRoute.path === '/canvases') {
-              nextView = await createCanvasesView();
-            } else if (targetRoute.path === '/designs') {
-              nextView = await createDesignsView((p) => this.navigate(p));
             } else if (targetRoute.path === '/audit') {
               nextView = await createAuditView();
             } else if (targetRoute.path === '/backups') {

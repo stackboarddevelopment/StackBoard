@@ -52,9 +52,7 @@ async function invalidateAdminUserCaches(userId: number): Promise<void> {
       `user:auth_status:${userId}`,
       `user:cache:${userId}`,
       `user:cache:board_app_template:${userId}`,
-      `user:cache:spriteboard:${userId}`,
       `user:cache:board_app_admin:${userId}`,
-      `user:sub:spriteboard:${userId}`,
       `user:sub:board_app_template:${userId}`
     );
     await redis.publish(
