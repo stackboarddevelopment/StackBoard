@@ -2,6 +2,7 @@ import { createCheckoutView } from '../views/checkout.view.js';
 import { createForgotPasswordView, createLoginView, createRegisterView, createResetPasswordView } from '../views/auth.view.js';
 import { createHelpView, HelpSection } from '../views/help.view.js';
 import { createHomeView } from '../views/home.view.js';
+import { createNotFoundView } from '../views/not-found.view.js';
 import { createPricingView } from '../views/pricing.view.js';
 import {
   createSettingsAccessibilityView,
@@ -21,32 +22,32 @@ import { setupUserMenu } from './layout-user-menu.component.js';
 import { themeService } from '../services/theme.service.js';
 
 interface RouteConfig {
+  isNotFound?: boolean;
   path: string;
-  railId: 'help' | 'home' | 'login' | 'settings';
-  title: string;
+  railId: 'help' | 'home' | 'login' | 'none' | 'settings';
+  titleKey: string;
 }
 
 const ROUTES: Record<string, RouteConfig> = {
-  '/': { path: '/', railId: 'home', title: 'Inicio' },
-  '/account': { path: '/account', railId: 'login', title: 'Cuenta' },
-  '/checkout': { path: '/checkout', railId: 'home', title: 'Checkout' },
-  '/forgot-password': { path: '/forgot-password', railId: 'login', title: 'Recuperar contraseña' },
-  '/help': { path: '/help', railId: 'help', title: 'Términos y condiciones' },
-  '/help/cookies': { path: '/help/cookies', railId: 'help', title: 'Política de cookies' },
-  '/help/privacy': { path: '/help/privacy', railId: 'help', title: 'Política de privacidad' },
-  '/help/security': { path: '/help/security', railId: 'help', title: 'Política de seguridad' },
-  '/help/terms': { path: '/help/terms', railId: 'help', title: 'Términos y condiciones' },
-  '/login': { path: '/login', railId: 'login', title: 'Iniciar sesión' },
-  '/pricing': { path: '/pricing', railId: 'home', title: 'Planes y Precios' },
-  '/register': { path: '/register', railId: 'login', title: 'Crear una cuenta' },
-  '/reset-password': { path: '/reset-password', railId: 'login', title: 'Restablecer contraseña' },
-  '/settings': { path: '/settings/account', railId: 'login', title: 'Tu cuenta' },
-  '/settings/accessibility': { path: '/settings/accessibility', railId: 'login', title: 'Accesibilidad' },
-  '/settings/account': { path: '/settings/account', railId: 'login', title: 'Tu cuenta' },
-  '/settings/billing': { path: '/settings/billing', railId: 'login', title: 'Facturación' },
-  '/settings/guest': { path: '/settings/guest', railId: 'settings', title: 'Configuración' },
-  '/settings/purchases': { path: '/settings/purchases', railId: 'login', title: 'Historial de compras' },
-  '/settings/security': { path: '/settings/security', railId: 'login', title: 'Seguridad' },
+  '/': { path: '/', railId: 'home', titleKey: 'seo.home_title' },
+  '/checkout': { path: '/checkout', railId: 'home', titleKey: 'checkout.title' },
+  '/forgot-password': { path: '/forgot-password', railId: 'login', titleKey: 'seo.forgot_password_title' },
+  '/help': { path: '/help', railId: 'help', titleKey: 'seo.terms_title' },
+  '/help/cookies': { path: '/help/cookies', railId: 'help', titleKey: 'seo.cookies_title' },
+  '/help/privacy': { path: '/help/privacy', railId: 'help', titleKey: 'seo.privacy_title' },
+  '/help/security': { path: '/help/security', railId: 'help', titleKey: 'seo.security_policy_title' },
+  '/help/terms': { path: '/help/terms', railId: 'help', titleKey: 'seo.terms_title' },
+  '/login': { path: '/login', railId: 'login', titleKey: 'seo.login_title' },
+  '/pricing': { path: '/pricing', railId: 'home', titleKey: 'seo.pricing_title' },
+  '/register': { path: '/register', railId: 'login', titleKey: 'seo.register_title' },
+  '/reset-password': { path: '/reset-password', railId: 'login', titleKey: 'seo.reset_password_title' },
+  '/settings': { path: '/settings/account', railId: 'login', titleKey: 'seo.account_title' },
+  '/settings/accessibility': { path: '/settings/accessibility', railId: 'login', titleKey: 'seo.accessibility_title' },
+  '/settings/account': { path: '/settings/account', railId: 'login', titleKey: 'seo.account_title' },
+  '/settings/billing': { path: '/settings/billing', railId: 'login', titleKey: 'seo.billing_title' },
+  '/settings/guest': { path: '/settings/guest', railId: 'settings', titleKey: 'seo.settings_title' },
+  '/settings/purchases': { path: '/settings/purchases', railId: 'login', titleKey: 'seo.purchases_title' },
+  '/settings/security': { path: '/settings/security', railId: 'login', titleKey: 'seo.security_title' },
 };
 
 class LayoutNavController {
@@ -61,6 +62,7 @@ class LayoutNavController {
   private drawerFooterEl: HTMLElement | null = null;
   private isDrawerClosing = false;
   private isDrawerOpen = false;
+  private isSyncingUrlLang = false;
   private loadingPath: string = '';
   private mainWrapper: HTMLElement | null = null;
   private navigationSeq = 0;
@@ -108,6 +110,9 @@ class LayoutNavController {
       const currentRoute = this.resolveRoute(this.currentPath);
       this.updateSeoMeta(currentRoute);
       i18n.translateDocument(this.appLayoutEl || document.body);
+      if (!this.isSyncingUrlLang && this.currentPath) {
+        void this.navigate(window.location.pathname + window.location.search, false, true);
+      }
     });
 
     i18n.translateDocument(this.appLayoutEl || document.body);
@@ -143,7 +148,15 @@ class LayoutNavController {
   private resolveRoute(rawPath: string): RouteConfig {
     const { cleanPath } = i18n.stripLanguage(rawPath);
     const clean = (cleanPath || '/').replace(/\/+$/, '') || '/';
-    return ROUTES[clean] || ROUTES['/'];
+    if (Object.prototype.hasOwnProperty.call(ROUTES, clean)) {
+      return ROUTES[clean];
+    }
+    return {
+      isNotFound: true,
+      path: clean,
+      railId: 'none',
+      titleKey: 'seo.not_found_title',
+    };
   }
 
   private isAuthRoute(path: string): boolean {
@@ -272,7 +285,12 @@ class LayoutNavController {
     const { lang: urlLang, cleanPath: strippedPath } = i18n.stripLanguage(rawPath);
 
     if (urlLang && urlLang !== i18n.getLanguage()) {
-      i18n.setLanguage(urlLang, false);
+      this.isSyncingUrlLang = true;
+      try {
+        i18n.setLanguage(urlLang, false);
+      } finally {
+        this.isSyncingUrlLang = false;
+      }
     }
 
     let cleanPath = (strippedPath || '/').replace(/\/+$/, '') || '/';
@@ -392,7 +410,9 @@ class LayoutNavController {
           runViewCleanups(this.viewContainerEl);
           this.viewContainerEl.innerHTML = '';
           let nextView: HTMLElement | null = null;
-          if (targetRoute.path === '/') {
+          if (targetRoute.isNotFound) {
+            nextView = await createNotFoundView((p) => this.navigate(p), targetRoute.path);
+          } else if (targetRoute.path === '/') {
             nextView = await createHomeView((p) => this.navigate(p));
           } else if (targetRoute.path.startsWith('/settings')) {
             if (targetRoute.path === '/settings/account') {
@@ -442,7 +462,7 @@ class LayoutNavController {
     }
   }
 
-  private updateRailActiveState(activeId: 'help' | 'home' | 'login' | 'settings'): void {
+  private updateRailActiveState(activeId: 'help' | 'home' | 'login' | 'none' | 'settings'): void {
     const railItems = document.querySelectorAll<HTMLElement>('.component-rail__item');
     railItems.forEach((item) => {
       const id = item.getAttribute('data-rail-id');
@@ -690,13 +710,14 @@ class LayoutNavController {
   }
 
   private updateSeoMeta(targetRoute: RouteConfig): void {
-    const localizedTitle = this.getLocalizedTitle(targetRoute.path);
+    const activeLang = i18n.getLanguage();
+    const localizedTitle = t(targetRoute.titleKey);
     document.title = `${localizedTitle} - ${t('seo.title_suffix')}`;
-    document.documentElement.lang = i18n.getLanguage();
+    document.documentElement.lang = activeLang;
 
     if (typeof window === 'undefined') return;
 
-    const localizedPath = i18n.localizePath(targetRoute.path, i18n.getLanguage());
+    const localizedPath = i18n.localizePath(targetRoute.path, activeLang);
     const canonicalUrl = `${window.location.origin}${localizedPath}`;
 
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -716,6 +737,17 @@ class LayoutNavController {
     }
     altEs.href = `${window.location.origin}${i18n.localizePath(targetRoute.path, 'es')}`;
 
+    if (activeLang !== 'es') {
+      let altLang = document.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${activeLang}"]`);
+      if (!altLang) {
+        altLang = document.createElement('link');
+        altLang.rel = 'alternate';
+        altLang.hreflang = activeLang;
+        document.head.appendChild(altLang);
+      }
+      altLang.href = canonicalUrl;
+    }
+
     let altDefault = document.querySelector<HTMLLinkElement>('link[rel="alternate"][hreflang="x-default"]');
     if (!altDefault) {
       altDefault = document.createElement('link');
@@ -725,7 +757,12 @@ class LayoutNavController {
     }
     altDefault.href = `${window.location.origin}${i18n.localizePath(targetRoute.path, 'es')}`;
 
-    const desc = this.getLocalizedDescription(targetRoute.path);
+    let metaRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (metaRobots) {
+      metaRobots.content = targetRoute.isNotFound ? 'noindex, nofollow' : 'index, follow';
+    }
+
+    const desc = this.getLocalizedDescription(targetRoute);
     let metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (metaDesc) {
       metaDesc.content = desc;
@@ -744,32 +781,11 @@ class LayoutNavController {
     }
   }
 
-  private getLocalizedTitle(path: string): string {
-    switch (path) {
-      case '/': return t('seo.home_title');
-      case '/settings/account': return t('seo.account_title');
-      case '/settings/security': return t('seo.security_title');
-      case '/settings/accessibility': return t('seo.accessibility_title');
-      case '/settings/billing': return t('seo.billing_title');
-      case '/settings/purchases': return t('seo.purchases_title');
-      case '/settings/guest': return t('seo.settings_title');
-      case '/pricing': return t('seo.pricing_title');
-      case '/checkout': return t('checkout.title');
-      case '/login': return t('seo.login_title');
-      case '/register': return t('seo.register_title');
-      case '/forgot-password': return t('seo.forgot_password_title');
-      case '/reset-password': return t('seo.reset_password_title');
-      case '/help':
-      case '/help/terms': return t('seo.terms_title');
-      case '/help/privacy': return t('seo.privacy_title');
-      case '/help/cookies': return t('seo.cookies_title');
-      case '/help/security': return t('seo.security_policy_title');
-      default: return 'BoardStack';
+  private getLocalizedDescription(targetRoute: RouteConfig): string {
+    if (targetRoute.isNotFound) {
+      return t('seo.not_found_description');
     }
-  }
-
-  private getLocalizedDescription(path: string): string {
-    switch (path) {
+    switch (targetRoute.path) {
       case '/': return t('seo.home_description');
       case '/pricing': return t('seo.pricing_description');
       case '/login': return t('seo.login_description');

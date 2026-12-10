@@ -1,9 +1,9 @@
+import { appPool, centralPool } from '../config/database.config.js';
 import { calculatePeriodEnd, getPriceAmount } from '../config/subscription-plans.config.js';
 import { config } from '../config/env.config.js';
+import { ensureUserAppProfile, invalidateUserCache } from './user.service.js';
 import { getRedisClient } from '../config/redis.config.js';
-import { invalidateUserCache } from './user.service.js';
 import { logger } from '../utils/logger.js';
-import { pool } from '../config/database.config.js';
 import type { RowDataPacket } from 'mysql2';
 import Stripe from 'stripe';
 
@@ -64,8 +64,8 @@ interface PaymentIntentResult {
 }
 
 async function getUserSubscriptionInfo(userId: number): Promise<SubscriptionInfo> {
-  const [rows] = await pool.query<RowDataPacket[]>(
-    'SELECT subscription_tier, subscription_status, subscription_period_end FROM users WHERE id = ? LIMIT 1',
+  const [rows] = await appPool.query<RowDataPacket[]>(
+    'SELECT subscription_tier, subscription_status, subscription_period_end FROM user_app_profiles WHERE user_id = ? LIMIT 1',
     [userId]
   );
 
@@ -90,8 +90,8 @@ async function getUserSubscriptionInfo(userId: number): Promise<SubscriptionInfo
 
 async function getOrCreateStripeCustomer(userId: number, email: string): Promise<string> {
   const stripe = getStripeClient();
-  const [rows] = await pool.query<RowDataPacket[]>(
-    'SELECT stripe_customer_id FROM users WHERE id = ? LIMIT 1',
+  const [rows] = await appPool.query<RowDataPacket[]>(
+    'SELECT stripe_customer_id FROM user_app_profiles WHERE user_id = ? LIMIT 1',
     [userId]
   );
 
@@ -112,8 +112,11 @@ async function getOrCreateStripeCustomer(userId: number, email: string): Promise
     },
   });
 
-  await pool.query(
-    'UPDATE users SET stripe_customer_id = ? WHERE id = ?',
+  if (rows.length === 0) {
+    await ensureUserAppProfile(userId);
+  }
+  await appPool.query(
+    'UPDATE user_app_profiles SET stripe_customer_id = ? WHERE user_id = ?',
     [customer.id, userId]
   );
 
@@ -126,12 +129,19 @@ async function createSubscriptionPaymentIntent(
   params: CreatePaymentIntentParams
 ): Promise<PaymentIntentResult> {
   const stripe = getStripeClient();
-  const [userRows] = await pool.query<RowDataPacket[]>(
+  const [userRows] = await centralPool.query<RowDataPacket[]>(
     'SELECT id, email FROM users WHERE id = ?',
     [userId]
   );
   if (!userRows || userRows.length === 0) {
     throw new Error('User not found.');
+  }
+
+  const validPeriods = params.billingType === 'recurring'
+    ? ['monthly', 'yearly']
+    : ['1_month', '6_months', '12_months'];
+  if (!validPeriods.includes(params.billingPeriod)) {
+    throw new Error('Invalid billing period for selected billing type.');
   }
 
   const customerId = await getOrCreateStripeCustomer(userId, email);
@@ -148,6 +158,7 @@ async function createSubscriptionPaymentIntent(
       billingPeriod: params.billingPeriod,
       billingType: params.billingType,
       planId: params.planId,
+      type: 'subscription',
       userId: String(userId),
     },
   });
@@ -159,7 +170,7 @@ async function createSubscriptionPaymentIntent(
   const now = new Date();
   const periodEnd = calculatePeriodEnd(now, params.billingType, params.billingPeriod);
 
-  await pool.query(
+  await appPool.query(
     `INSERT INTO subscriptions (user_id, plan_id, billing_type, billing_period, amount, currency, status, stripe_customer_id, stripe_payment_intent_id, current_period_start, current_period_end)
      VALUES (?, ?, ?, ?, ?, 'USD', 'pending', ?, ?, ?, ?)`,
     [
@@ -194,22 +205,51 @@ async function confirmSubscriptionPayment(
   const stripe = getStripeClient();
   const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
 
-  if (intent.metadata?.userId && intent.metadata.userId !== String(userId)) {
+  if (!intent.metadata?.userId || intent.metadata.userId !== String(userId)) {
     throw new Error('Payment intent does not belong to this user.');
   }
 
-  if (intent.status !== 'succeeded' && intent.status !== 'processing') {
+  if (
+    (intent.metadata?.type && intent.metadata.type !== 'subscription') ||
+    intent.metadata?.planId !== 'pro'
+  ) {
+    throw new Error('Payment intent metadata mismatch.');
+  }
+
+  if (intent.status !== 'succeeded') {
     throw new Error(`Payment has not yet succeeded (Current status: ${intent.status}).`);
   }
 
-  const billingType = (intent.metadata.billingType as 'one_time' | 'recurring') || 'recurring';
-  const billingPeriod = (intent.metadata.billingPeriod as any) || 'monthly';
-  const planId = (intent.metadata.planId as 'pro') || 'pro';
+  const billingType = intent.metadata.billingType;
+  const billingPeriod = intent.metadata.billingPeriod;
+  if (billingType !== 'one_time' && billingType !== 'recurring') {
+    throw new Error('Invalid payment billing type.');
+  }
+  const validPeriods = billingType === 'recurring'
+    ? ['monthly', 'yearly']
+    : ['1_month', '6_months', '12_months'];
+  if (!billingPeriod || !validPeriods.includes(billingPeriod)) {
+    throw new Error('Invalid payment billing period.');
+  }
+
+  if ((intent.currency || '').toLowerCase() !== 'usd') {
+    throw new Error('Payment currency mismatch.');
+  }
+
+  const expectedAmountCents = Math.round(getPriceAmount(billingType, billingPeriod as any) * 100);
+  if (intent.amount !== expectedAmountCents) {
+    throw new Error('Payment amount mismatch.');
+  }
+  if (typeof intent.amount_received === 'number' && intent.amount_received < expectedAmountCents) {
+    throw new Error('Insufficient payment amount received.');
+  }
+
+  const planId = 'pro' as const;
 
   const now = new Date();
-  const periodEnd = calculatePeriodEnd(now, billingType, billingPeriod);
+  const periodEnd = calculatePeriodEnd(now, billingType, billingPeriod as any);
 
-  const [existingPurchases] = await pool.query<RowDataPacket[]>(
+  const [existingPurchases] = await appPool.query<RowDataPacket[]>(
     'SELECT id, created_at FROM purchases WHERE stripe_payment_intent_id = ? LIMIT 1',
     [paymentIntentId]
   );
@@ -224,14 +264,16 @@ async function confirmSubscriptionPayment(
     };
   }
 
-  const conn = await pool.getConnection();
+  await ensureUserAppProfile(userId);
+
+  const conn = await appPool.getConnection();
   try {
     await conn.beginTransaction();
 
     await conn.query(
-      `UPDATE users
+      `UPDATE user_app_profiles
        SET subscription_tier = ?, subscription_status = 'active', subscription_period_end = ?
-       WHERE id = ?`,
+       WHERE user_id = ?`,
       [planId, periodEnd, userId]
     );
 
@@ -269,13 +311,13 @@ async function confirmSubscriptionPayment(
 
 async function getBillingDetails(userId: number): Promise<any> {
   const [[profileRows], [subRows]] = await Promise.all([
-    pool.query<RowDataPacket[]>(
+    appPool.query<RowDataPacket[]>(
       `SELECT subscription_tier, subscription_status, subscription_period_end,
               stripe_customer_id, stripe_subscription_id, cancel_at_period_end
-       FROM users WHERE id = ? LIMIT 1`,
+       FROM user_app_profiles WHERE user_id = ? LIMIT 1`,
       [userId]
     ),
-    pool.query<RowDataPacket[]>(
+    appPool.query<RowDataPacket[]>(
       `SELECT amount, billing_period, billing_type, cancel_at_period_end,
               currency, current_period_end
        FROM subscriptions WHERE user_id = ? ORDER BY id DESC LIMIT 1`,
@@ -331,18 +373,21 @@ async function updateSubscriptionRenewal(
   userId: number,
   cancelAtPeriodEnd: boolean
 ): Promise<{ cancel_at_period_end: boolean; current_period_end: string | null; success: boolean }> {
-  const [profileRows] = await pool.query<RowDataPacket[]>(
-    'SELECT stripe_subscription_id, subscription_period_end FROM users WHERE id = ? LIMIT 1',
+  const [profileRows] = await appPool.query<RowDataPacket[]>(
+    'SELECT stripe_subscription_id, subscription_period_end FROM user_app_profiles WHERE user_id = ? LIMIT 1',
     [userId]
   );
+  if (profileRows.length === 0) {
+    await ensureUserAppProfile(userId);
+  }
   const profile = profileRows[0];
 
-  const conn = await pool.getConnection();
+  const conn = await appPool.getConnection();
   try {
     await conn.beginTransaction();
 
     await conn.query(
-      'UPDATE users SET cancel_at_period_end = ? WHERE id = ?',
+      'UPDATE user_app_profiles SET cancel_at_period_end = ? WHERE user_id = ?',
       [cancelAtPeriodEnd ? 1 : 0, userId]
     );
 
@@ -379,7 +424,7 @@ async function updateSubscriptionRenewal(
 }
 
 async function getUserPurchases(userId: number): Promise<any[]> {
-  const [purchaseRows] = await pool.query<RowDataPacket[]>(
+  const [purchaseRows] = await appPool.query<RowDataPacket[]>(
     `SELECT id, plan_id, billing_type, billing_period, amount_total,
             currency, status, stripe_payment_intent_id, stripe_session_id,
             stripe_subscription_id, created_at
@@ -391,7 +436,7 @@ async function getUserPurchases(userId: number): Promise<any[]> {
     return purchaseRows;
   }
 
-  const [subRows] = await pool.query<RowDataPacket[]>(
+  const [subRows] = await appPool.query<RowDataPacket[]>(
     `SELECT id, plan_id, billing_type, billing_period, amount AS amount_total,
             currency, status, stripe_payment_intent_id, stripe_subscription_id,
             created_at
@@ -403,7 +448,7 @@ async function getUserPurchases(userId: number): Promise<any[]> {
 }
 
 async function getPurchaseInvoice(userId: number, purchaseId: number | string): Promise<InvoiceData | null> {
-  const [purchaseRows] = await pool.query<RowDataPacket[]>(
+  const [purchaseRows] = await appPool.query<RowDataPacket[]>(
     'SELECT * FROM purchases WHERE id = ? AND user_id = ? LIMIT 1',
     [purchaseId, userId]
   );
@@ -411,7 +456,7 @@ async function getPurchaseInvoice(userId: number, purchaseId: number | string): 
   let record = purchaseRows[0] || null;
 
   if (!record) {
-    const [subRows] = await pool.query<RowDataPacket[]>(
+    const [subRows] = await appPool.query<RowDataPacket[]>(
       `SELECT id, plan_id, billing_type, billing_period, amount AS amount_total,
               currency, status, stripe_payment_intent_id, stripe_subscription_id,
               created_at
@@ -425,7 +470,7 @@ async function getPurchaseInvoice(userId: number, purchaseId: number | string): 
     return null;
   }
 
-  const [userRows] = await pool.query<RowDataPacket[]>(
+  const [userRows] = await centralPool.query<RowDataPacket[]>(
     'SELECT username, email FROM users WHERE id = ? LIMIT 1',
     [userId]
   );

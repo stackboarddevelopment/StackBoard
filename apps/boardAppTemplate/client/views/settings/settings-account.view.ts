@@ -29,7 +29,7 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
   const hasCustomAvatar = Boolean(currentUser?.avatar_url && currentUser.avatar_url.trim() !== '');
   let emailChangeTicket: string | null = null;
   const cachedPrefs = getCachedPreferences();
-  let currentLang = cachedPrefs?.language || i18n.getLanguage();
+  let currentLang = i18n.getLanguage() || cachedPrefs?.language || 'es';
 
   container.innerHTML = `
     <div class="component-header" data-ref="settings-header">
@@ -461,8 +461,8 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
     try {
       const res = await getApi('/api/settings/preferences');
       if (res.ok && res.preferences?.language) {
-        currentLang = res.preferences.language;
         setCachedPreferences(res.preferences);
+        currentLang = i18n.getLanguage() || res.preferences.language;
         if (langSelectedText) langSelectedText.textContent = getLanguageName(currentLang);
         renderLanguages();
       }
@@ -486,25 +486,27 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
     onSelect: async (code) => {
       if (!code || code.toLowerCase() === currentLang.toLowerCase() || isSavingLang) return;
       const prevLang = currentLang;
+      const basePrefs = getCachedPreferences() || {
+        extended_alerts: false,
+        high_contrast: false,
+        language: code,
+        reduce_motion: false,
+        theme: 'light' as const,
+      };
       isSavingLang = true;
       currentLang = code;
+      setCachedPreferences({ ...basePrefs, language: code });
       i18n.setLanguage(code);
       if (langSelectedText) langSelectedText.textContent = getLanguageName(code);
       renderLanguages();
       try {
         const res = await postApi('/api/settings/preferences', { language: code });
         if (res.ok) {
-          const basePrefs = getCachedPreferences() || {
-            extended_alerts: false,
-            high_contrast: false,
-            language: code,
-            reduce_motion: false,
-            theme: 'light' as const,
-          };
           setCachedPreferences(res.preferences || { ...basePrefs, language: code });
           toast.success(i18n.t('settings.account.language_changed', { lang: getLanguageName(code) }));
         } else {
           currentLang = prevLang;
+          setCachedPreferences({ ...basePrefs, language: prevLang });
           i18n.setLanguage(prevLang);
           if (langSelectedText) langSelectedText.textContent = getLanguageName(prevLang);
           renderLanguages();
@@ -512,6 +514,7 @@ async function createSettingsAccountView(navigate: (path: string) => void): Prom
         }
       } catch {
         currentLang = prevLang;
+        setCachedPreferences({ ...basePrefs, language: prevLang });
         i18n.setLanguage(prevLang);
         if (langSelectedText) langSelectedText.textContent = getLanguageName(prevLang);
         renderLanguages();

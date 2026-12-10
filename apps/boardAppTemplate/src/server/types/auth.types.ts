@@ -7,6 +7,8 @@ interface UserPayload {
   google_email?: string | null;
   has_password?: boolean;
   id: number;
+  permissions?: string[];
+  roles?: string[];
   storage_limit_bytes?: number;
   storage_used_bytes?: number;
   subscription_status?: string;
@@ -24,6 +26,8 @@ interface SessionAccount {
   has_password?: boolean;
   id: number;
   last_accessed: number;
+  permissions?: string[];
+  roles?: string[];
   storage_limit_bytes?: number;
   storage_used_bytes?: number;
   subscription_tier?: string;

@@ -2,7 +2,7 @@ import { config } from '../config/env.config.js';
 import { getClientIp } from '../utils/ip.util.js';
 import { logger } from '../utils/logger.js';
 import type { NextFunction, Request, Response } from 'express';
-import { verify2FALoginTicket } from '../services/two-factor.service.js';
+import { is2FALoginTicketConsumed, verify2FALoginTicket } from '../services/two-factor.service.js';
 import { verifyTurnstileToken } from '../services/turnstile.service.js';
 
 async function requireTurnstile(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -11,8 +11,9 @@ async function requireTurnstile(req: Request, res: Response, next: NextFunction)
   }
 
   if (req.body?.tempToken && req.body?.twoFactorCode) {
-    const validUserId = verify2FALoginTicket(String(req.body.tempToken));
-    if (validUserId) {
+    const ticketStr = String(req.body.tempToken);
+    const validUserId = verify2FALoginTicket(ticketStr);
+    if (validUserId && !(await is2FALoginTicketConsumed(ticketStr))) {
       return next();
     }
   }

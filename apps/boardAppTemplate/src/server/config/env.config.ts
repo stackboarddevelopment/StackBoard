@@ -1,4 +1,5 @@
 interface AppConfig {
+  appCode: string;
   appUrl: string;
   awsS3: {
     accessKeyId: string;
@@ -10,6 +11,8 @@ interface AppConfig {
     secretAccessKey: string;
   };
   db: {
+    appName: string;
+    centralName: string;
     host: string;
     name: string;
     password?: string;
@@ -43,6 +46,8 @@ interface AppConfig {
     secretKey: string;
     webhookSecret: string;
   };
+  totpEncryptionKey: string;
+  trustProxy: boolean | number;
   turnstile: {
     enabled: boolean;
     secretKey: string;
@@ -50,7 +55,20 @@ interface AppConfig {
   };
 }
 
+function parseTrustProxy(rawValue: string | undefined): boolean | number {
+  const normalized = (rawValue || '').trim().toLowerCase();
+  if (normalized === 'true') {
+    return 1;
+  }
+  const numeric = Number(normalized);
+  if (Number.isInteger(numeric) && numeric > 0) {
+    return numeric;
+  }
+  return false;
+}
+
 const config: AppConfig = {
+  appCode: process.env.APP_CODE || '',
   appUrl: process.env.APP_URL || '',
   awsS3: {
     accessKeyId: process.env.AWS_S3_ACCESS_KEY_ID || '',
@@ -62,8 +80,10 @@ const config: AppConfig = {
     secretAccessKey: process.env.AWS_S3_SECRET_ACCESS_KEY || '',
   },
   db: {
+    appName: process.env.APP_DB_NAME || process.env.APP_TEMPLATE_DB_NAME || '',
+    centralName: process.env.CENTRAL_DB_NAME || process.env.DB_NAME || '',
     host: process.env.DB_HOST || '',
-    name: process.env.DB_NAME || process.env.APP_TEMPLATE_DB_NAME || '',
+    name: process.env.CENTRAL_DB_NAME || process.env.DB_NAME || '',
     password: process.env.DB_PASSWORD || undefined,
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || '',
@@ -95,6 +115,8 @@ const config: AppConfig = {
     secretKey: process.env.STRIPE_SECRET_KEY || '',
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
   },
+  totpEncryptionKey: process.env.TOTP_ENCRYPTION_KEY || '',
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   turnstile: {
     enabled: process.env.CLOUDFLARE_TURNSTILE_ENABLED === 'true',
     secretKey: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || '',

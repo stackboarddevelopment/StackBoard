@@ -10,6 +10,8 @@ function sanitizeUser(user: any): UserPayload {
     google_email: user.google_email || null,
     has_password: Boolean(user.password_hash || user.has_password),
     id: user.id,
+    permissions: Array.isArray(user.permissions) ? user.permissions : [],
+    roles: Array.isArray(user.roles) ? user.roles : [],
     storage_limit_bytes: Number(user.storage_limit_bytes) || 5368709120,
     storage_used_bytes: Number(user.storage_used_bytes) || 0,
     subscription_status: user.subscription_status || 'inactive',

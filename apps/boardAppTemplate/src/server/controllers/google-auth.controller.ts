@@ -8,13 +8,21 @@ import {
   findUserByGoogleId,
   findUserById,
   generateUniqueUsername,
+  getUserAppProfile,
+  invalidateUserCache,
   linkGoogleAccount,
   updateUserLastLogin,
 } from '../services/user.service.js';
 import crypto from 'crypto';
+import {
+  ensureUserAppEnrollment,
+  getConfiguredAppCode,
+  getUserPermissions,
+  getUserRoles,
+} from '../services/role.service.js';
 import { escapeHtml } from '../utils/html.util.js';
 import { getClientIp } from '../utils/ip.util.js';
-import { getCurrentUser } from '../middlewares/auth.middleware.js';
+import { getValidatedCurrentUser, resetAuthStatusCache } from '../middlewares/auth.middleware.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
 import { resolveRequestLanguage } from '../utils/mail-i18n.util.js';
@@ -46,6 +54,8 @@ function sendGoogleVerifyPopupResponse(
     type: 'BOARDSTACK_GOOGLE_VERIFY',
   }).replace(/</g, '\\u003c');
 
+  const cspNonce = escapeHtml(String(res.locals.cspNonce || ''));
+
   res.type('html').send(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -61,7 +71,7 @@ function sendGoogleVerifyPopupResponse(
       <p class="component-subtitle" data-ref="google-verify-status">${escapeHtml(message)}</p>
     </div>
   </div>
-  <script>
+  <script nonce="${cspNonce}">
     (function () {
       var data = ${serializedPayload};
       try {
@@ -109,10 +119,18 @@ function parseVerifiedState(state: unknown): GoogleAuthStatePayload | null {
   }
 }
 
+function isSecureOAuthCookie(): boolean {
+  return config.nodeEnv === 'production' && Boolean(config.appUrl) && config.appUrl.startsWith('https://');
+}
+
+function getOAuthNonceCookieName(): string {
+  return isSecureOAuthCookie() ? '__Host-boardstack_oauth_nonce' : 'boardstack_oauth_nonce';
+}
+
 async function initiateGoogleAuth(req: Request, res: Response): Promise<void> {
   const isVerifyMode = req.query.mode === 'verify';
   try {
-    const activeUser = isVerifyMode ? getCurrentUser(req) : null;
+    const activeUser = isVerifyMode ? await getValidatedCurrentUser(req, res) : null;
     if (isVerifyMode && !activeUser) {
       sendGoogleVerifyPopupResponse(res, {
         code: 'SESSION_EXPIRED',
@@ -135,6 +153,14 @@ async function initiateGoogleAuth(req: Request, res: Response): Promise<void> {
     const serialized = Buffer.from(JSON.stringify(statePayload)).toString('base64url');
     const signature = crypto.createHmac('sha256', config.sessionSecret).update(serialized).digest('hex');
     const state = `${serialized}.${signature}`;
+
+    res.cookie(getOAuthNonceCookieName(), statePayload.nonce, {
+      httpOnly: true,
+      maxAge: 15 * 60 * 1000,
+      path: '/',
+      sameSite: 'lax',
+      secure: isSecureOAuthCookie(),
+    });
 
     const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     authUrl.searchParams.set('client_id', config.googleOAuth.clientId);
@@ -166,6 +192,15 @@ async function handleGoogleCallback(req: Request, res: Response): Promise<void> 
   let isVerifyMode = false;
   try {
     const { code, state } = req.query;
+    const nonceCookieName = getOAuthNonceCookieName();
+    const cookieNonce = typeof req.cookies?.[nonceCookieName] === 'string' ? req.cookies[nonceCookieName] : '';
+    res.clearCookie(nonceCookieName, {
+      httpOnly: true,
+      path: '/',
+      sameSite: 'lax',
+      secure: isSecureOAuthCookie(),
+    });
+
     const statePayload = parseVerifiedState(state);
     isVerifyMode = statePayload?.mode === 'verify';
 
@@ -183,7 +218,21 @@ async function handleGoogleCallback(req: Request, res: Response): Promise<void> 
       return;
     }
 
-    if (!statePayload) {
+    const hasValidNonce =
+      Boolean(statePayload?.nonce) &&
+      cookieNonce.length > 0 &&
+      cookieNonce.length === statePayload!.nonce.length &&
+      crypto.timingSafeEqual(Buffer.from(cookieNonce), Buffer.from(statePayload!.nonce));
+
+    if (!statePayload || !hasValidNonce) {
+      if (isVerifyMode) {
+        sendGoogleVerifyPopupResponse(res, {
+          code: 'INVALID_STATE',
+          error: 'Invalid or expired Google verification state.',
+          ok: false,
+        });
+        return;
+      }
       res.redirect('/login?error=invalid_state');
       return;
     }
@@ -355,6 +404,7 @@ async function handleGoogleCallback(req: Request, res: Response): Promise<void> 
       userRow = await createUser({
         avatarUrl: null,
         email: googleEmail,
+        enrolledVia: 'google_oauth',
         googleEmail,
         googleId,
         language: resolveRequestLanguage(req, statePayload.lang),
@@ -377,8 +427,29 @@ async function handleGoogleCallback(req: Request, res: Response): Promise<void> 
         return;
       }
 
-      const user = sanitizeUser(userRow);
+      const enrollment = await ensureUserAppEnrollment(userRow.id, getConfiguredAppCode(), 'google_oauth');
+      if (!enrollment.allowed) {
+        res.redirect('/login?error=account_suspended');
+        return;
+      }
+
+      const [userProfile, roles, permissions] = await Promise.all([
+        getUserAppProfile(userRow.id),
+        getUserRoles(userRow.id, enrollment.appId),
+        getUserPermissions(userRow.id, enrollment.appId),
+      ]);
+
+      const user = sanitizeUser({
+        ...userRow,
+        ...userProfile,
+        permissions,
+        roles,
+      });
       void updateUserLastLogin(user.id, clientIp);
+      await Promise.all([
+        invalidateUserCache(user.id),
+        resetAuthStatusCache(user.id),
+      ]);
       await addAccountToSession(res, req, user);
 
       const target = isValidRedirect(statePayload.redirect) ? statePayload.redirect : '/';

@@ -38,7 +38,7 @@ function formatInvoiceDate(isoDate?: string): string {
   if (!isoDate) return '—';
   try {
     const d = new Date(isoDate);
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleDateString(i18n.getLanguage(), {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -77,7 +77,7 @@ function openInvoicePrintWindow(invoice: InvoiceData): void {
   const dateFormatted = formatInvoiceDate(invoice.createdAt);
 
   const html = `<!DOCTYPE html>
-<html lang="es">
+<html lang="${escapeHtml(i18n.getLanguage())}">
 <head>
   <meta charset="UTF-8">
   <title>${escapeHtml(invoice.invoiceNumber)} - BoardStack</title>
@@ -529,7 +529,7 @@ async function createSettingsPurchasesView(navigate: (path: string) => void): Pr
       if (p.created_at) {
         try {
           const d = new Date(p.created_at);
-          dateFormatted = d.toLocaleDateString(undefined, {
+          dateFormatted = d.toLocaleDateString(i18n.getLanguage(), {
             day: 'numeric',
             hour: '2-digit',
             minute: '2-digit',

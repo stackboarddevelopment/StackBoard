@@ -23,6 +23,8 @@ const SENSITIVE_KEYS = [
   'secretKey',
   'clientSecret',
   'webhookSecret',
+  'totpEncryptionKey',
+  'encryptionKey',
   'apiKey',
   'authorization',
   'cookie',

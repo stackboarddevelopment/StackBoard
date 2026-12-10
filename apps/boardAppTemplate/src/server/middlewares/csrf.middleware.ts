@@ -21,6 +21,11 @@ function csrfProtectionMiddleware(req: Request, res: Response, next: NextFunctio
     return;
   }
 
+  if (Boolean(req.headers.cookie) && !origin && !referer && secFetchSite !== 'same-origin') {
+    res.status(403).json({ error: 'Missing origin header for authenticated request.', ok: false });
+    return;
+  }
+
   if (origin) {
     try {
       const originHost = new URL(origin).host;

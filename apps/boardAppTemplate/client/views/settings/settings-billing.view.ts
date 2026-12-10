@@ -59,7 +59,7 @@ async function createSettingsBillingView(navigate: (path: string, addToHistory?:
   if (billingInfo.current_period_end) {
     try {
       const d = new Date(billingInfo.current_period_end);
-      dateFormatted = d.toLocaleDateString(undefined, {
+      dateFormatted = d.toLocaleDateString(i18n.getLanguage(), {
         day: 'numeric',
         month: 'long',
         year: 'numeric',

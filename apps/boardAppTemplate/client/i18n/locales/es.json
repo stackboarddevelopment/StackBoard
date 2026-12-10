@@ -23,6 +23,7 @@
   "nav": {
     "accounts": "Cuentas",
     "add_account": "Agregar cuenta",
+    "aria_nav": "Navegación principal",
     "close_drawer": "Cerrar menú lateral",
     "help": "Ayuda",
     "home": "Inicio",
@@ -450,6 +451,13 @@
     "terms_body_2": "Nos reservamos el derecho de suspender cuentas que violen normas de seguridad, vulneren la integridad de la plataforma o intenten accesos no autorizados a servicios internos.",
     "terms_heading": "Términos y Condiciones de Servicio"
   },
+  "not_found": {
+    "back_home": "Volver al inicio",
+    "code": "404",
+    "description": "La página que buscas no existe o fue movida.",
+    "go_back": "Regresar",
+    "title": "Página no encontrada"
+  },
   "seo": {
     "accessibility_description": "Ajusta el tema visual, contraste y animaciones en BoardStack.",
     "accessibility_title": "Accesibilidad",
@@ -465,6 +473,8 @@
     "home_title": "Inicio",
     "login_description": "Inicia sesión en tu cuenta de BoardStack.",
     "login_title": "Iniciar sesión",
+    "not_found_description": "La página solicitada no se encontró en BoardStack.",
+    "not_found_title": "Página no encontrada",
     "pricing_description": "Descubre los planes de precios y herramientas de BoardStack.",
     "pricing_title": "Planes y Precios",
     "privacy_description": "Conoce cómo recopilamos y protegemos tus datos personales.",

@@ -4,7 +4,19 @@ import crypto from 'crypto';
 import type { MultiAccountSessionPayload, SessionAccount, UserPayload } from '../types/auth.types.js';
 import type { Request, Response } from 'express';
 
-const COOKIE_NAME = config.sessionCookieName || 'boardstack_app_template_session';
+function isProdHttpsCookie(): boolean {
+  return config.nodeEnv === 'production' && Boolean(config.appUrl) && config.appUrl.startsWith('https://');
+}
+
+function getSessionCookieName(): string {
+  const base = config.sessionCookieName || 'boardstack_app_template_session';
+  if (isProdHttpsCookie() && !base.startsWith('__Host-')) {
+    return `__Host-${base}`;
+  }
+  return base;
+}
+
+const COOKIE_NAME = getSessionCookieName();
 const MAX_CONCURRENT_ACCOUNTS = 3;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -86,7 +98,7 @@ function setMultiAccountCookie(res: Response, session: MultiAccountSessionPayloa
     maxAge: SESSION_TTL_MS,
     path: '/',
     sameSite: 'lax',
-    secure: config.nodeEnv === 'production' && !config.appUrl.startsWith('http://localhost') && !config.appUrl.startsWith('http://127.0.0.1'),
+    secure: isProdHttpsCookie(),
   });
 }
 
@@ -96,7 +108,7 @@ function clearSessionCookie(res: Response): void {
     httpOnly: true,
     path: '/',
     sameSite: 'lax',
-    secure: config.nodeEnv === 'production' && !config.appUrl.startsWith('http://localhost') && !config.appUrl.startsWith('http://127.0.0.1'),
+    secure: isProdHttpsCookie(),
   });
 }
 

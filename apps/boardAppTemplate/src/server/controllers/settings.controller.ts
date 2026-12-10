@@ -5,6 +5,7 @@ import {
   getOtpAuthUrl,
   getPending2FASetup,
   savePending2FASetup,
+  verifyAndConsumeTotpCode,
   verifyTotpCode,
 } from '../services/two-factor.service.js';
 import {
@@ -12,8 +13,8 @@ import {
   createEmailChangeTicket,
   createSecurityActionTicket,
   verifyAndConsumeEmailChangeCode,
+  verifyAndConsumeEmailChangeTicket,
   verifyAndConsumeSecurityActionTicket,
-  verifyEmailChangeTicket,
   verifySecurityActionTicket,
 } from '../services/verification.service.js';
 import { deleteFromS3, sanitizeAndUploadToS3 } from '../services/s3.service.js';
@@ -208,7 +209,7 @@ async function handleUpdateEmail(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const isTicketValid = verifyEmailChangeTicket(ticket, user.id);
+    const isTicketValid = await verifyAndConsumeEmailChangeTicket(ticket, user.id);
     if (!isTicketValid || !isTicketValid.valid) {
       res.status(403).json({ error: 'Security ticket is expired or invalid. Please verify again.', ok: false });
       return;
@@ -604,7 +605,7 @@ async function handleEnable2FA(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const isValid = verifyTotpCode(code.trim(), pending.secret, 4);
+    const isValid = verifyTotpCode(code.trim(), pending.secret, 1);
     if (!isValid) {
       res.status(400).json({ error: 'Invalid or expired code.', ok: false });
       return;
@@ -653,7 +654,7 @@ async function handleDisable2FA(req: Request, res: Response): Promise<void> {
     if (!isAuthorized && code && typeof code === 'string') {
       const cleanCode = code.trim();
       if (/^\d{6}$/.test(cleanCode) && fullUser.two_factor_secret) {
-        if (verifyTotpCode(cleanCode, fullUser.two_factor_secret, 2)) {
+        if (await verifyAndConsumeTotpCode(user.id, cleanCode, fullUser.two_factor_secret, 1)) {
           isAuthorized = true;
         }
       }

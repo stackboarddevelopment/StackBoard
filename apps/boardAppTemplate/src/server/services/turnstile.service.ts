@@ -54,6 +54,25 @@ async function verifyTurnstileToken(
     const data = (await res.json()) as TurnstileVerificationResponse;
 
     if (data.success) {
+      let expectedHost = '';
+      if (config.appUrl) {
+        try {
+          expectedHost = new URL(config.appUrl).hostname.toLowerCase();
+        } catch {}
+      }
+      if (
+        expectedHost &&
+        expectedHost !== 'localhost' &&
+        expectedHost !== '127.0.0.1' &&
+        data.hostname &&
+        data.hostname.toLowerCase() !== expectedHost
+      ) {
+        logger.auth.warn(`[Turnstile] Hostname mismatch for IP ${remoteIp || 'unknown'}: expected ${expectedHost}, got ${data.hostname}`);
+        return {
+          error: 'Security verification hostname mismatch.',
+          success: false,
+        };
+      }
       logger.auth.info(`[Turnstile] Verification passed for IP ${remoteIp || 'unknown'} (hostname: ${data.hostname || 'n/a'})`);
       return { success: true };
     }

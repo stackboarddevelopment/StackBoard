@@ -3,12 +3,23 @@ import path from 'path';
 
 export default defineConfig({
   build: {
+    chunkSizeWarningLimit: 700,
     copyPublicDir: true,
     cssCodeSplit: true,
     cssMinify: true,
     emptyOutDir: true,
     minify: 'esbuild',
     outDir: 'dist/client',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/client/i18n/locales/') || id.includes('\\client\\i18n\\locales\\')) {
+            return 'i18n-locales';
+          }
+          return undefined;
+        },
+      },
+    },
     target: 'es2022',
   },
   publicDir: 'public',

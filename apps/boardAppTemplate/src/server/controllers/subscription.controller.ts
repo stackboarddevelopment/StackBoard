@@ -8,7 +8,7 @@ import {
   getUserSubscriptionInfo,
   updateSubscriptionRenewal,
 } from '../services/subscription.service.js';
-import { getCurrentUser } from '../middlewares/auth.middleware.js';
+import { getCurrentUser, getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
 import { logger } from '../utils/logger.js';
 import { PRO_PLAN } from '../config/subscription-plans.config.js';
 import type { Request, Response } from 'express';
@@ -24,7 +24,7 @@ async function getSubscriptionConfig(_req: Request, res: Response): Promise<void
 
 async function getSubscriptionStatus(req: Request, res: Response): Promise<void> {
   try {
-    const user = getCurrentUser(req);
+    const user = await getValidatedCurrentUser(req, res);
     if (!user) {
       sendSuccess(res, {
         is_active: false,
