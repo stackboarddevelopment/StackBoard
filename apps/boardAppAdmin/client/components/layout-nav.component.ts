@@ -1,5 +1,6 @@
 import { adminContextService } from '../services/admin-context.service.js';
 import type { AdminPageItem, AdminScopeContext } from '../types/auth.types.js';
+import { createAdminCanvasesView } from '../views/canvases.view.js';
 import { createForgotPasswordView, createLoginView, createResetPasswordView } from '../views/auth.view.js';
 import { createNotFoundView } from '../views/not-found.view.js';
 import { createSettingsAccessibilityView } from '../views/settings/settings-accessibility.view.js';
@@ -28,6 +29,7 @@ interface RouteConfig {
 
 const ROUTES: Record<string, RouteConfig> = {
   '/': { path: '/', titleKey: 'seo.home_title' },
+  '/canvases': { path: '/canvases', titleKey: 'seo.canvases_title' },
   '/forgot-password': { path: '/forgot-password', titleKey: 'seo.forgot_password_title' },
   '/login': { path: '/login', titleKey: 'seo.login_title' },
   '/reset-password': { path: '/reset-password', titleKey: 'seo.reset_password_title' },
@@ -611,6 +613,8 @@ class LayoutNavController {
               isAuthenticated: true,
               requestedPath: targetRoute.path,
             });
+          } else if (targetRoute.path === '/canvases') {
+            nextView = await createAdminCanvasesView();
           } else if (targetRoute.path === '/settings/account') {
             nextView = await createSettingsAccountView((p) => this.navigate(p));
           } else if (targetRoute.path === '/settings/security') {

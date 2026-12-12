@@ -4,6 +4,7 @@ WORKDIR /workspace
 COPY package.json package-lock.json ./
 COPY apps/boardAppTemplate/package.json ./apps/boardAppTemplate/package.json
 COPY apps/boardAppAdmin/package.json ./apps/boardAppAdmin/package.json
+COPY apps/spriteboard/package.json ./apps/spriteboard/package.json
 RUN npm ci --workspace=board-app-template --include-workspace-root=false --no-audit --no-fund
 
 COPY apps/boardAppTemplate/tsconfig*.json ./apps/boardAppTemplate/
@@ -25,6 +26,7 @@ ENV HOST=0.0.0.0
 COPY package.json package-lock.json ./
 COPY apps/boardAppTemplate/package.json ./apps/boardAppTemplate/package.json
 COPY apps/boardAppAdmin/package.json ./apps/boardAppAdmin/package.json
+COPY apps/spriteboard/package.json ./apps/spriteboard/package.json
 RUN npm ci --omit=dev --workspace=board-app-template --include-workspace-root=false --no-audit --no-fund && npm cache clean --force
 
 COPY --from=builder /workspace/apps/boardAppTemplate/dist ./apps/boardAppTemplate/dist

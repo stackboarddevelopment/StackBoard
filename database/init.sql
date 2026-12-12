@@ -196,7 +196,13 @@ CREATE TABLE IF NOT EXISTS admin_audit_logs (
 
 INSERT IGNORE INTO apps (code, slug, name, description, base_url, icon, db_name, is_admin_app, allow_self_registration, is_active) VALUES
   ('board_app_template', 'boardAppTemplate', 'Board App Template', 'Base BoardStack workspace application template.', 'http://localhost:3000', 'home', 'boardstack_app_template', FALSE, TRUE, TRUE),
-  ('board_app_admin', 'boardAppAdmin', 'Board App Admin', 'Centralized administration console for BoardStack applications.', 'http://localhost:3001', 'shield', NULL, TRUE, FALSE, TRUE);
+  ('board_app_admin', 'boardAppAdmin', 'Board App Admin', 'Centralized administration console for BoardStack applications.', 'http://localhost:3001', 'shield', NULL, TRUE, FALSE, TRUE),
+  ('spriteboard', 'spriteboard', 'Spriteboard', 'Spriteboard workspace application.', 'http://localhost:3002', 'home', 'boardstack_spriteboard', FALSE, TRUE, TRUE);
+
+INSERT IGNORE INTO app_admin_pages (app_id, module_key, label_key, icon, route_path, required_permission, sort_order, is_enabled)
+SELECT id, 'canvases', 'admin.pages.canvases', 'grid_view', '/canvases', 'admin:overview:view', 10, TRUE
+FROM apps
+WHERE code = 'spriteboard';
 
 INSERT IGNORE INTO roles (code, name, description, category, default_scope, can_access_admin, is_default, is_system) VALUES
   ('SUPER_ADMIN', 'Super Admin', 'Acceso excepcional a toda la plataforma.', 'platform', 'global', TRUE, FALSE, TRUE),
@@ -533,3 +539,99 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_user (user_id),
   INDEX idx_purchases_user_date (user_id, created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE DATABASE IF NOT EXISTS boardstack_spriteboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE boardstack_spriteboard;
+
+CREATE TABLE IF NOT EXISTS user_app_profiles (
+  user_id INT PRIMARY KEY,
+  subscription_tier VARCHAR(20) NOT NULL DEFAULT 'free',
+  subscription_status VARCHAR(50) NOT NULL DEFAULT 'inactive',
+  subscription_period_end DATETIME NULL,
+  stripe_customer_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  storage_used_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  storage_limit_bytes BIGINT UNSIGNED NOT NULL DEFAULT 5368709120,
+  ai_tokens_balance INT UNSIGNED NOT NULL DEFAULT 100,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_uap_tier_status (subscription_tier, subscription_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  plan_id VARCHAR(50) NOT NULL,
+  billing_type VARCHAR(50) NOT NULL,
+  billing_period VARCHAR(50) NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  currency VARCHAR(10) DEFAULT 'USD',
+  status VARCHAR(50) NOT NULL DEFAULT 'active',
+  stripe_customer_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  stripe_payment_intent_id VARCHAR(255) NULL,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  current_period_start DATETIME NOT NULL,
+  current_period_end DATETIME NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_sub_user_id (user_id),
+  INDEX idx_sub_status (status),
+  INDEX idx_sub_user_status (user_id, status),
+  INDEX idx_sub_payment_intent (stripe_payment_intent_id),
+  INDEX idx_sub_subscription_id (stripe_subscription_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS purchases (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  plan_id VARCHAR(50) NOT NULL,
+  billing_type VARCHAR(50) NOT NULL DEFAULT 'recurring',
+  billing_period VARCHAR(50) NOT NULL,
+  amount_total DECIMAL(10, 2) NOT NULL,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  status VARCHAR(50) NOT NULL DEFAULT 'completed',
+  stripe_session_id VARCHAR(255) NULL,
+  stripe_payment_intent_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  stripe_customer_id VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE INDEX idx_purchases_intent (stripe_payment_intent_id),
+  INDEX idx_purchases_user (user_id),
+  INDEX idx_purchases_user_date (user_id, created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvases (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  uuid VARCHAR(36) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  description VARCHAR(500) NULL,
+  width INT UNSIGNED NOT NULL,
+  height INT UNSIGNED NOT NULL,
+  pixel_batch_limit INT UNSIGNED NOT NULL DEFAULT 10,
+  palette JSON NOT NULL,
+  thumbnail_url VARCHAR(512) NULL,
+  start_date TIMESTAMP NULL,
+  end_date TIMESTAMP NULL,
+  status ENUM('draft', 'scheduled', 'active', 'paused', 'archived') NOT NULL DEFAULT 'active',
+  visibility_mode ENUM('HIDDEN', 'VISIBLE_ON_START', 'ALWAYS_VISIBLE') NOT NULL DEFAULT 'ALWAYS_VISIBLE',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_canvases_uuid (uuid),
+  INDEX idx_canvases_visibility (is_visible, is_active, status),
+  INDEX idx_canvases_visibility_mode (visibility_mode, start_date, end_date),
+  INDEX idx_canvases_schedule (start_date, end_date),
+  INDEX idx_canvases_created (created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO canvases (uuid, name, description, width, height, pixel_batch_limit, palette, thumbnail_url, start_date, end_date, status, visibility_mode, is_active, is_visible) VALUES
+  ('11111111-1111-4111-8111-111111111101', 'Classic Pixel Arena', 'Collaborative 512x512 community canvas with a balanced 16-color retro palette.', 512, 512, 16, JSON_ARRAY('#000000', '#1D2B53', '#7E2553', '#008751', '#AB5236', '#5F574F', '#C2C3C7', '#FFF1E8', '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#29ADFF', '#83769C', '#FF77A8', '#FFCCAA'), NULL, NULL, NULL, 'active', 'ALWAYS_VISIBLE', TRUE, TRUE),
+  ('11111111-1111-4111-8111-111111111102', 'Monochrome Lab', 'Minimalist grayscale pixel grid designed for crisp high-contrast compositions.', 256, 256, 12, JSON_ARRAY('#09090B', '#27272A', '#52525B', '#71717A', '#A1A1AA', '#D4D4D8', '#E4E4E7', '#FAFAFA'), NULL, NULL, NULL, 'active', 'ALWAYS_VISIBLE', TRUE, TRUE),
+  ('11111111-1111-4111-8111-111111111103', 'Neon Synth Grid', 'Vibrant synthwave palette across a 384x384 canvas built for night-mode pixel art.', 384, 384, 20, JSON_ARRAY('#0D0221', '#240046', '#5A189A', '#9D4EDD', '#FF006E', '#FB5607', '#FFBE0B', '#00F5D4', '#00BBF9', '#FFFFFF'), NULL, NULL, NULL, 'active', 'ALWAYS_VISIBLE', TRUE, TRUE),
+  ('11111111-1111-4111-8111-111111111104', 'Botanical Garden', 'Earthy greens and warm botanical tones for organic sprites and natural scenes.', 256, 256, 10, JSON_ARRAY('#1B4332', '#2D6A4F', '#40916C', '#52B788', '#74C69D', '#95D5B2', '#D8F3DC', '#8D5524', '#E0AC69', '#F1C27D'), NULL, NULL, NULL, 'active', 'ALWAYS_VISIBLE', TRUE, TRUE),
+  ('11111111-1111-4111-8111-111111111105', 'Wide Panorama 16:9', 'Widescreen 640x360 mural space crafted for collaborative landscapes and banners.', 640, 360, 25, JSON_ARRAY('#0F172A', '#1E293B', '#334155', '#64748B', '#CBD5E1', '#F8FAFC', '#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#6366F1', '#EC4899'), NULL, NULL, NULL, 'active', 'ALWAYS_VISIBLE', TRUE, TRUE),
+  ('11111111-1111-4111-8111-111111111106', 'Mega Mosaic 1000', 'Large-scale 1000x1000 shared mural with expanded pixel batch limits.', 1000, 1000, 25, JSON_ARRAY('#000000', '#FFFFFF', '#E50000', '#FF9900', '#FFE500', '#02BE01', '#00D3DD', '#0083C7', '#0000EA', '#CF6EE4', '#820080', '#A06A42'), NULL, NULL, NULL, 'active', 'ALWAYS_VISIBLE', TRUE, TRUE);

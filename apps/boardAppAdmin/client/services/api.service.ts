@@ -135,9 +135,11 @@ async function parseApiResponse<T = any>(res: globalThis.Response): Promise<T> {
   if (contentType.includes('application/json')) {
     try {
       const data = await res.json();
-      if (!res.ok && typeof data === 'object' && data !== null) {
-        if (data.ok === undefined && data.success === undefined) {
+      if (typeof data === 'object' && data !== null) {
+        if (!res.ok && data.ok === undefined && data.success === undefined) {
           data.ok = false;
+        } else if (res.ok && data.ok === undefined) {
+          data.ok = true;
         }
       }
       return data;
@@ -185,6 +187,17 @@ async function postFormApi<T = any>(url: string, formData: FormData): Promise<T>
   const res = await fetch(url, {
     body: formData,
     method: 'POST',
+  });
+  return parseApiResponse<T>(res);
+}
+
+async function putApi<T = any>(url: string, body?: any): Promise<T> {
+  const res = await fetch(url, {
+    body: body ? JSON.stringify(body) : undefined,
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    method: 'PUT',
   });
   return parseApiResponse<T>(res);
 }
@@ -314,6 +327,7 @@ export {
   patchApi,
   postApi,
   postFormApi,
+  putApi,
   setAuthState,
   setCachedPreferences,
   switchAccountApi

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+target/
+data/
 .env
 .env.local
 *.log

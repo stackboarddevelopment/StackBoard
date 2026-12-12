@@ -293,6 +293,10 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     description: 'Manage your administrative account profile details in BoardAppAdmin.',
     title: 'Your Account - BoardAppAdmin',
   },
+  '/canvases': {
+    description: 'Manage Spriteboard canvases, schedules, visibility rules, and S3 assets.',
+    title: 'Canvases - BoardAppAdmin',
+  },
   '/settings/security': {
     description: 'Manage your password and two-factor authentication (2FA) in BoardAppAdmin.',
     title: 'Security - BoardAppAdmin',
