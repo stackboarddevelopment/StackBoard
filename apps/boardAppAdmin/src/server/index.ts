@@ -26,6 +26,7 @@ import http from 'http';
 import { initS3Bucket } from './services/s3.service.js';
 import { logger } from './utils/logger.js';
 import path from 'path';
+import { processDueScheduledActions } from './services/spriteboard-canvas.service.js';
 import settingsRoutes from './routes/settings.routes.js';
 
 if (!config.sessionSecret || config.sessionSecret.length < 32) {
@@ -105,6 +106,27 @@ const housekeepingInterval = setInterval(() => {
   void runDatabaseHousekeeping();
 }, 3600000);
 housekeepingInterval.unref();
+
+let isProcessingScheduledActions = false;
+
+async function runScheduledCanvasActions(): Promise<void> {
+  if (isProcessingScheduledActions) {
+    return;
+  }
+  isProcessingScheduledActions = true;
+  try {
+    await processDueScheduledActions();
+  } catch (error) {
+    logger.system.error('[Scheduler] Error executing scheduled canvas actions:', error);
+  } finally {
+    isProcessingScheduledActions = false;
+  }
+}
+
+const scheduledActionsInterval = setInterval(() => {
+  void runScheduledCanvasActions();
+}, 15000);
+scheduledActionsInterval.unref();
 
 app.use('/api', authRoutes);
 app.use('/api', adminRoutes);
@@ -268,6 +290,22 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
   '/': {
     description: 'Centralized administration console for BoardStack.',
     title: 'BoardAppAdmin - Administration Console',
+  },
+  '/canvases': {
+    description: 'Manage Spriteboard collaborative pixel canvases, palettes, dimensions, and live rules.',
+    title: 'Canvases - BoardAppAdmin',
+  },
+  '/canvases/events': {
+    description: 'Review Spriteboard canvas audit events and administrative actions.',
+    title: 'Audit Events - BoardAppAdmin',
+  },
+  '/canvases/schedules': {
+    description: 'Schedule future Spriteboard canvas expansions and resets.',
+    title: 'Scheduled Actions - BoardAppAdmin',
+  },
+  '/canvases/snapshots': {
+    description: 'Browse and capture AWS S3 snapshots for Spriteboard canvases.',
+    title: 'S3 Snapshots - BoardAppAdmin',
   },
   '/forgot-password': {
     description: 'Recover access to your BoardStack administrative account.',

@@ -1,5 +1,6 @@
 import { adminContextService } from '../services/admin-context.service.js';
 import type { AdminPageItem, AdminScopeContext } from '../types/auth.types.js';
+import { createCanvasesEventsView, createCanvasesSchedulesView, createCanvasesSnapshotsView, createCanvasesView } from '../views/canvases.view.js';
 import { createForgotPasswordView, createLoginView, createResetPasswordView } from '../views/auth.view.js';
 import { createNotFoundView } from '../views/not-found.view.js';
 import { createSettingsAccessibilityView } from '../views/settings/settings-accessibility.view.js';
@@ -28,6 +29,10 @@ interface RouteConfig {
 
 const ROUTES: Record<string, RouteConfig> = {
   '/': { path: '/', titleKey: 'seo.home_title' },
+  '/canvases': { path: '/canvases', titleKey: 'admin.pages.canvases' },
+  '/canvases/events': { path: '/canvases/events', titleKey: 'admin.canvases.events_section' },
+  '/canvases/schedules': { path: '/canvases/schedules', titleKey: 'admin.canvases.schedules_section' },
+  '/canvases/snapshots': { path: '/canvases/snapshots', titleKey: 'admin.canvases.snapshots_section' },
   '/forgot-password': { path: '/forgot-password', titleKey: 'seo.forgot_password_title' },
   '/login': { path: '/login', titleKey: 'seo.login_title' },
   '/reset-password': { path: '/reset-password', titleKey: 'seo.reset_password_title' },
@@ -376,7 +381,7 @@ class LayoutNavController {
         let html = `<div class="component-drawer__group" data-ref="drawer-admin-group">`;
         html += `<div class="component-drawer__title">${sectionTitle}</div>`;
         for (const page of pages) {
-          const isActive = this.currentPath === page.route_path;
+          const isActive = this.currentPath === page.route_path || this.currentPath.startsWith(`${page.route_path}/`);
           html += this.renderDrawerNavButton({
             href: page.route_path,
             icon: page.icon,
@@ -501,7 +506,8 @@ class LayoutNavController {
         cleanPath = '/';
       } else {
         const allowedPaths = activeScope.pages.map((p) => p.route_path);
-        if (!allowedPaths.includes(cleanPath)) {
+        const isAllowed = allowedPaths.some((p) => cleanPath === p || cleanPath.startsWith(`${p}/`));
+        if (!isAllowed) {
           cleanPath = allowedPaths[0] || '/';
         }
       }
@@ -510,7 +516,12 @@ class LayoutNavController {
     const targetRoute = this.resolveRoute(cleanPath);
     const isStandalone = this.isAuthRoute(targetRoute.path) || (Boolean(targetRoute.isNotFound) && !currentUser);
     const localizedTarget = i18n.localizePath(targetRoute.path, i18n.getLanguage());
-    const fullTarget = rawSearch && (targetRoute.path === '/login' || targetRoute.path === '/reset-password')
+    const preserveQuery =
+      targetRoute.path === '/login' ||
+      targetRoute.path === '/reset-password' ||
+      targetRoute.path === '/canvases' ||
+      targetRoute.path.startsWith('/canvases/');
+    const fullTarget = rawSearch && preserveQuery
       ? `${localizedTarget}?${rawSearch}`
       : localizedTarget;
     const currentFullTarget = window.location.pathname + window.location.search;
@@ -617,6 +628,14 @@ class LayoutNavController {
             nextView = await createSettingsSecurityView((p) => this.navigate(p));
           } else if (targetRoute.path === '/settings/accessibility') {
             nextView = await createSettingsAccessibilityView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/canvases') {
+            nextView = await createCanvasesView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/canvases/events') {
+            nextView = await createCanvasesEventsView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/canvases/schedules') {
+            nextView = await createCanvasesSchedulesView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/canvases/snapshots') {
+            nextView = await createCanvasesSnapshotsView((p) => this.navigate(p));
           } else {
             const emptyView = document.createElement('div');
             emptyView.className = 'component-container';

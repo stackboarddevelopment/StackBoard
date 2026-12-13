@@ -40,6 +40,7 @@ interface AdminAppConfig {
     port: number;
     user: string;
   };
+  spriteboardWsInternalUrl: string;
   totpEncryptionKey: string;
   trustProxy: boolean | number;
   turnstile: {
@@ -103,6 +104,7 @@ const config: AdminAppConfig = {
     port: Number(process.env.SMTP_PORT) || 465,
     user: process.env.SMTP_USER || '',
   },
+  spriteboardWsInternalUrl: process.env.SPRITEBOARD_WS_INTERNAL_URL || '',
   totpEncryptionKey: process.env.TOTP_ENCRYPTION_KEY || '',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   turnstile: {

@@ -11,6 +11,7 @@ services:
       MYSQL_DATABASE: ${CENTRAL_DB_NAME}
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
       APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
+      SPRITEBOARD_DB_NAME: ${SPRITEBOARD_DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -128,8 +129,79 @@ services:
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_ADMIN}
       GOOGLE_CALLBACK_URL: ${ADMIN_GOOGLE_CALLBACK_URL}
+      SPRITEBOARD_WS_INTERNAL_URL: ${SPRITEBOARD_WS_INTERNAL_URL}
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3001) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  spriteboard:
+    image: boardstack-spriteboard:latest
+    build:
+      context: .
+      dockerfile: ./apps/spriteboard/Dockerfile
+    container_name: boardstack-spriteboard
+    restart: unless-stopped
+    ports:
+      - "${SPRITEBOARD_PORT:-3002}:${SPRITEBOARD_PORT:-3002}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./logs/spriteboard:/app/logs
+    env_file:
+      - .env
+    environment:
+      APP_CODE: spriteboard
+      PORT: ${SPRITEBOARD_PORT}
+      APP_URL: ${SPRITEBOARD_URL}
+      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
+      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
+      GOOGLE_CALLBACK_URL: ${SPRITEBOARD_GOOGLE_CALLBACK_URL}
+      SPRITEBOARD_WS_PUBLIC_URL: ${SPRITEBOARD_WS_PUBLIC_URL}
+      SPRITEBOARD_WS_INTERNAL_URL: ${SPRITEBOARD_WS_INTERNAL_URL}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3002) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  spriteboard-ws:
+    image: boardstack-spriteboard-ws:latest
+    build:
+      context: ./apps/spriteboard/ws-server
+      dockerfile: Dockerfile
+    container_name: boardstack-spriteboard-ws
+    restart: unless-stopped
+    ports:
+      - "${SPRITEBOARD_WS_PORT:-3003}:${SPRITEBOARD_WS_PORT:-3003}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: ${SPRITEBOARD_WS_PORT}
+      APP_URL: ${SPRITEBOARD_URL}
+      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
+      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
+      SPRITEBOARD_JSONL_FLUSH_SECONDS: ${SPRITEBOARD_JSONL_FLUSH_SECONDS}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${PORT:-3003}/health >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5

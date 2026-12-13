@@ -196,7 +196,13 @@ CREATE TABLE IF NOT EXISTS admin_audit_logs (
 
 INSERT IGNORE INTO apps (code, slug, name, description, base_url, icon, db_name, is_admin_app, allow_self_registration, is_active) VALUES
   ('board_app_template', 'boardAppTemplate', 'Board App Template', 'Base BoardStack workspace application template.', 'http://localhost:3000', 'home', 'boardstack_app_template', FALSE, TRUE, TRUE),
-  ('board_app_admin', 'boardAppAdmin', 'Board App Admin', 'Centralized administration console for BoardStack applications.', 'http://localhost:3001', 'shield', NULL, TRUE, FALSE, TRUE);
+  ('board_app_admin', 'boardAppAdmin', 'Board App Admin', 'Centralized administration console for BoardStack applications.', 'http://localhost:3001', 'shield', NULL, TRUE, FALSE, TRUE),
+  ('spriteboard', 'spriteboard', 'Spriteboard', 'Spriteboard workspace application.', 'http://localhost:3002', 'home', 'boardstack_spriteboard', FALSE, TRUE, TRUE);
+
+INSERT IGNORE INTO app_admin_pages (app_id, module_key, label_key, icon, route_path, required_permission, sort_order, is_enabled)
+SELECT id, 'canvases', 'admin.pages.canvases', 'grid_view', '/canvases', 'admin:overview:view', 10, TRUE
+FROM apps
+WHERE code = 'spriteboard';
 
 INSERT IGNORE INTO roles (code, name, description, category, default_scope, can_access_admin, is_default, is_system) VALUES
   ('SUPER_ADMIN', 'Super Admin', 'Acceso excepcional a toda la plataforma.', 'platform', 'global', TRUE, FALSE, TRUE),
@@ -533,3 +539,248 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_user (user_id),
   INDEX idx_purchases_user_date (user_id, created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE DATABASE IF NOT EXISTS boardstack_spriteboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE boardstack_spriteboard;
+
+CREATE TABLE IF NOT EXISTS user_app_profiles (
+  user_id INT PRIMARY KEY,
+  subscription_tier VARCHAR(20) NOT NULL DEFAULT 'free',
+  subscription_status VARCHAR(50) NOT NULL DEFAULT 'inactive',
+  subscription_period_end DATETIME NULL,
+  stripe_customer_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  storage_used_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  storage_limit_bytes BIGINT UNSIGNED NOT NULL DEFAULT 5368709120,
+  ai_tokens_balance INT UNSIGNED NOT NULL DEFAULT 100,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_uap_tier_status (subscription_tier, subscription_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  plan_id VARCHAR(50) NOT NULL,
+  billing_type VARCHAR(50) NOT NULL,
+  billing_period VARCHAR(50) NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  currency VARCHAR(10) DEFAULT 'USD',
+  status VARCHAR(50) NOT NULL DEFAULT 'active',
+  stripe_customer_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  stripe_payment_intent_id VARCHAR(255) NULL,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  current_period_start DATETIME NOT NULL,
+  current_period_end DATETIME NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_sub_user_id (user_id),
+  INDEX idx_sub_status (status),
+  INDEX idx_sub_user_status (user_id, status),
+  INDEX idx_sub_payment_intent (stripe_payment_intent_id),
+  INDEX idx_sub_subscription_id (stripe_subscription_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS purchases (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  plan_id VARCHAR(50) NOT NULL,
+  billing_type VARCHAR(50) NOT NULL DEFAULT 'recurring',
+  billing_period VARCHAR(50) NOT NULL,
+  amount_total DECIMAL(10, 2) NOT NULL,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  status VARCHAR(50) NOT NULL DEFAULT 'completed',
+  stripe_session_id VARCHAR(255) NULL,
+  stripe_payment_intent_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  stripe_customer_id VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE INDEX idx_purchases_intent (stripe_payment_intent_id),
+  INDEX idx_purchases_user (user_id),
+  INDEX idx_purchases_user_date (user_id, created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvases (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  uuid VARCHAR(36) NOT NULL UNIQUE,
+  slug VARCHAR(80) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  description VARCHAR(500) NULL,
+  width INT UNSIGNED NOT NULL,
+  height INT UNSIGNED NOT NULL,
+  initial_width INT UNSIGNED NOT NULL,
+  initial_height INT UNSIGNED NOT NULL,
+  background_color CHAR(7) NOT NULL DEFAULT '#FFFFFF',
+  pixel_batch_limit INT UNSIGNED NOT NULL DEFAULT 10,
+  pixel_recharge_seconds INT UNSIGNED NOT NULL DEFAULT 10,
+  status ENUM('draft', 'scheduled', 'active', 'ended', 'archived') NOT NULL DEFAULT 'draft',
+  active_slot TINYINT GENERATED ALWAYS AS (CASE WHEN status = 'active' THEN 1 ELSE NULL END) STORED,
+  is_read_only BOOLEAN NOT NULL DEFAULT FALSE,
+  generation INT UNSIGNED NOT NULL DEFAULT 1,
+  starts_at DATETIME NULL,
+  ends_at DATETIME NULL,
+  activated_at DATETIME NULL,
+  ended_at DATETIME NULL,
+  last_reset_at DATETIME NULL,
+  last_expanded_at DATETIME NULL,
+  thumbnail_s3_key VARCHAR(512) NULL,
+  created_by INT NULL,
+  updated_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_canvases_single_active (active_slot),
+  INDEX idx_canvases_status_dates (status, starts_at, ends_at),
+  INDEX idx_canvases_created (created_at DESC),
+  CONSTRAINT chk_canvases_dimensions CHECK (width > 0 AND height > 0 AND initial_width > 0 AND initial_height > 0),
+  CONSTRAINT chk_canvases_batch CHECK (pixel_batch_limit > 0),
+  CONSTRAINT chk_canvases_bg_hex CHECK (REGEXP_LIKE(background_color, '^#[0-9A-Fa-f]{6}$')),
+  CONSTRAINT chk_canvases_dates CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at > starts_at),
+  CONSTRAINT chk_canvases_generation CHECK (generation > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_palette_colors (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  canvas_id INT NOT NULL,
+  color_index TINYINT UNSIGNED NOT NULL,
+  hex_color CHAR(7) NOT NULL,
+  name VARCHAR(60) NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_cpc_canvas_index (canvas_id, color_index),
+  UNIQUE KEY uq_cpc_canvas_hex (canvas_id, hex_color),
+  INDEX idx_cpc_canvas_order (canvas_id, is_enabled, sort_order),
+  CONSTRAINT chk_cpc_hex CHECK (REGEXP_LIKE(hex_color, '^#[0-9A-Fa-f]{6}$')),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_pixels (
+  canvas_id INT NOT NULL,
+  x INT UNSIGNED NOT NULL,
+  y INT UNSIGNED NOT NULL,
+  color_index TINYINT UNSIGNED NOT NULL,
+  updated_by INT NULL,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (canvas_id, x, y),
+  INDEX idx_cp_canvas_updated (canvas_id, updated_at),
+  INDEX idx_cp_user (updated_by),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_pixel_history (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  canvas_id INT NOT NULL,
+  generation INT UNSIGNED NOT NULL DEFAULT 1,
+  x INT UNSIGNED NOT NULL,
+  y INT UNSIGNED NOT NULL,
+  color_index TINYINT UNSIGNED NOT NULL,
+  user_id INT NULL,
+  placed_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX idx_cph_canvas_gen_time (canvas_id, generation, placed_at),
+  INDEX idx_cph_canvas_coord (canvas_id, generation, x, y, placed_at DESC),
+  INDEX idx_cph_user_time (user_id, placed_at DESC),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_participants (
+  canvas_id INT NOT NULL,
+  user_id INT NOT NULL,
+  available_pixels INT UNSIGNED NOT NULL DEFAULT 0,
+  last_recharge_at TIMESTAMP(3) NULL,
+  pixels_placed_count BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
+  blocked_reason VARCHAR(255) NULL,
+  blocked_until DATETIME NULL,
+  first_placed_at TIMESTAMP NULL,
+  last_placed_at TIMESTAMP NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (canvas_id, user_id),
+  INDEX idx_cpart_leaderboard (canvas_id, pixels_placed_count DESC),
+  INDEX idx_cpart_blocked (canvas_id, is_blocked, blocked_until),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_snapshots (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  uuid CHAR(36) NOT NULL,
+  canvas_id INT NOT NULL,
+  generation INT UNSIGNED NOT NULL DEFAULT 1,
+  snapshot_type ENUM('manual', 'scheduled', 'pre_reset', 'pre_expand', 'final') NOT NULL DEFAULT 'manual',
+  width INT UNSIGNED NOT NULL,
+  height INT UNSIGNED NOT NULL,
+  image_s3_key VARCHAR(512) NULL,
+  binary_s3_key VARCHAR(512) NULL,
+  jsonl_s3_key VARCHAR(512) NULL,
+  painted_pixels_count BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  events_count BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_cs_uuid (uuid),
+  INDEX idx_cs_canvas_created (canvas_id, created_at DESC),
+  INDEX idx_cs_canvas_gen (canvas_id, generation, snapshot_type),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_events (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  canvas_id INT NOT NULL,
+  actor_user_id INT NULL,
+  event_type ENUM('created', 'activated', 'deactivated', 'read_only_enabled', 'read_only_disabled', 'expanded', 'reset', 'palette_updated', 'config_updated', 'ended', 'archived') NOT NULL,
+  previous_state JSON NULL,
+  next_state JSON NULL,
+  reason VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_ce_canvas_created (canvas_id, created_at DESC),
+  INDEX idx_ce_event_type (event_type, created_at DESC),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_scheduled_actions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  canvas_id INT NOT NULL,
+  action_type ENUM('expand', 'reset') NOT NULL,
+  scheduled_at DATETIME NOT NULL,
+  target_width INT UNSIGNED NULL,
+  target_height INT UNSIGNED NULL,
+  reason VARCHAR(255) NULL,
+  status ENUM('pending', 'executed', 'cancelled', 'failed') NOT NULL DEFAULT 'pending',
+  error_message VARCHAR(500) NULL,
+  created_by INT NULL,
+  executed_at DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_csa_pending_due (status, scheduled_at),
+  INDEX idx_csa_canvas_status (canvas_id, status, scheduled_at),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO canvases (uuid, slug, name, description, width, height, initial_width, initial_height, background_color, pixel_batch_limit, pixel_recharge_seconds, status, is_read_only, generation, activated_at) VALUES
+  ('11111111-1111-4111-8111-111111111101', 'main', 'Spriteboard Canvas', 'Default collaborative pixel canvas.', 256, 256, 256, 256, '#FFFFFF', 10, 10, 'active', FALSE, 1, CURRENT_TIMESTAMP);
+
+INSERT IGNORE INTO canvas_palette_colors (canvas_id, color_index, hex_color, name, sort_order, is_enabled)
+SELECT c.id, p.color_index, p.hex_color, p.name, p.sort_order, TRUE
+FROM canvases c
+JOIN (
+  SELECT 0 AS color_index, '#FFFFFF' AS hex_color, 'White' AS name, 0 AS sort_order UNION ALL
+  SELECT 1, '#E4E4E4', 'Light Gray', 1 UNION ALL
+  SELECT 2, '#888888', 'Gray', 2 UNION ALL
+  SELECT 3, '#222222', 'Black', 3 UNION ALL
+  SELECT 4, '#FFA7D1', 'Pink', 4 UNION ALL
+  SELECT 5, '#E50000', 'Red', 5 UNION ALL
+  SELECT 6, '#E59500', 'Orange', 6 UNION ALL
+  SELECT 7, '#A06A42', 'Brown', 7 UNION ALL
+  SELECT 8, '#E5D900', 'Yellow', 8 UNION ALL
+  SELECT 9, '#94E044', 'Lime', 9 UNION ALL
+  SELECT 10, '#02BE01', 'Green', 10 UNION ALL
+  SELECT 11, '#00D3DD', 'Cyan', 11 UNION ALL
+  SELECT 12, '#0083C7', 'Blue', 12 UNION ALL
+  SELECT 13, '#0000EA', 'Dark Blue', 13 UNION ALL
+  SELECT 14, '#CF6EE4', 'Lavender', 14 UNION ALL
+  SELECT 15, '#820080', 'Purple', 15
+) p
+WHERE c.slug = 'main';

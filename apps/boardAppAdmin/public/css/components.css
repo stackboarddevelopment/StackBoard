@@ -1869,6 +1869,9 @@ a.component-badge--sm:hover {
   flex-shrink: 0;
   box-sizing: border-box;
   border-bottom: 1px solid var(--border-color, #e5e7eb);
+  position: relative;
+  z-index: 25;
+  overflow: visible;
 }
 
 .component-title-badge {
@@ -5026,4 +5029,190 @@ a.component-badge--sm:hover {
 [data-theme="dark"] .component-detail-desc,
 [data-theme="dark"] .component-detail-uuid {
   color: var(--text-secondary, #a1a1aa);
+}
+
+/* ==========================================================================
+   COMPONENT: ADMIN RESOURCE WORKSPACE & FORM GRID
+   ========================================================================== */
+.component-block__title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.component-dropdown--compact {
+  width: auto;
+  min-width: 200px;
+  max-width: 260px;
+}
+
+.component-dropdown--compact .component-dropdown__trigger {
+  height: 36px;
+  min-height: 36px;
+  max-width: 260px;
+}
+
+.component-form-hint {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.component-modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.component-modal-section__title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.component-modal-section__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.component-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .component-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.component-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.component-form-field--full {
+  grid-column: 1 / -1;
+}
+
+.component-form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.component-form-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.component-form-input:focus {
+  border-color: var(--border-color-focus);
+}
+
+.component-palette-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.component-palette-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.component-palette-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-app);
+}
+
+.component-palette-picker {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.component-palette-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.component-table__mono {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.component-table__key-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 340px;
+}
+
+.component-table__key-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.component-badge--success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
+}
+
+.component-badge--warning {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
+}
+
+.component-badge--danger {
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+  border: 1px solid var(--color-error-border);
+}
+
+.component-badge--neutral {
+  background-color: var(--bg-active);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
 }
