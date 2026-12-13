@@ -4784,6 +4784,7 @@ a.component-badge--sm:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  image-rendering: pixelated;
   display: block;
 }
 
@@ -4912,4 +4913,117 @@ a.component-badge--sm:hover {
   background-color: rgba(156, 163, 175, 0.14);
   color: #9ca3af;
   border-color: rgba(156, 163, 175, 0.26);
+}
+
+/* ==========================================================================
+   COMPONENT: SINGLE MAIN RESOURCE DETAIL CARD
+   ========================================================================== */
+.component-detail-shell {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.component-detail-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 40px 20px;
+}
+
+.component-detail-card {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 24px;
+  padding: 20px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+  background-color: var(--bg-surface, #ffffff);
+  box-sizing: border-box;
+}
+
+.component-detail-media {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.component-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.component-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.component-detail-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.component-detail-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary, #111827);
+  margin: 0;
+}
+
+.component-detail-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary, #6b7280);
+  margin: 0;
+}
+
+.component-detail-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.component-detail-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.component-detail-uuid {
+  font-family: var(--sl-font-mono, monospace);
+  font-size: 12px;
+  color: var(--text-secondary, #6b7280);
+}
+
+@media (max-width: 860px) {
+  .component-detail-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+[data-theme="dark"] .component-detail-card {
+  border-color: var(--border-color, #27272a);
+  background-color: var(--bg-surface, #121215);
+}
+
+[data-theme="dark"] .component-detail-title {
+  color: var(--text-primary, #f4f4f5);
+}
+
+[data-theme="dark"] .component-detail-desc,
+[data-theme="dark"] .component-detail-uuid {
+  color: var(--text-secondary, #a1a1aa);
 }

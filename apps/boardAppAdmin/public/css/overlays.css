@@ -811,6 +811,11 @@ body.dropdown-open {
   max-width: calc(100vw - 32px);
 }
 
+.component-modal-container:has(.component-modal-card--lg) {
+  width: 640px;
+  max-width: calc(100vw - 32px);
+}
+
 .component-modal-close-btn {
   position: absolute;
   top: 0;
@@ -865,6 +870,15 @@ body.dropdown-open {
   box-shadow: none;
   transition: transform var(--sl-transition-medium, 0.25s ease), background-color var(--sl-transition-fast, 0.15s ease);
   box-sizing: border-box;
+}
+
+.component-modal-card--lg {
+  width: 640px;
+  max-height: calc(100vh - 48px);
+}
+
+.component-modal-card--lg .component-modal-card__body {
+  overflow-y: auto;
 }
 
 .component-modal-backdrop.is-open .component-modal-card,

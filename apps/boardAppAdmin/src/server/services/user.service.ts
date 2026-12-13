@@ -46,7 +46,6 @@ async function invalidateUserCache(userId: number): Promise<void> {
       `user:cache:${userId}`,
       `user:cache:board_app_template:${userId}`,
       `user:cache:board_app_admin:${userId}`,
-      `user:cache:spriteboard:${userId}`,
       `user:auth_status:${userId}`,
       `admin:access:${userId}`
     );
