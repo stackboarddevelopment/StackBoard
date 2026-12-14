@@ -23,27 +23,25 @@ function openStampPickerModal(options: StampPickerModalOptions): void {
       <div class="component-stack" data-ref="stamp-picker-form">
         <div class="component-field-group">
           <label class="component-field-label" for="field-stamp-file">${escapeHtml(i18n.t('stamp.pick_label'))}</label>
-          <div class="component-file-drop" data-ref="stamp-file-drop">
-            <div class="component-thumb">
-              <span class="component-icon">photo_library</span>
-            </div>
-            <div class="component-file-drop__meta">
-              <div class="component-field-hint" data-ref="stamp-pick-label">${escapeHtml(i18n.t('stamp.pick_hint', { max: STAMP_MAX_DIMENSION, min: STAMP_MIN_DIMENSION }))}</div>
-              <div>
-                <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="stamp-pick-btn">
-                  <span class="component-icon">upload</span>
-                  <span>${escapeHtml(i18n.t('stamp.pick_btn'))}</span>
-                </button>
-              </div>
-            </div>
-            <input
-              id="field-stamp-file"
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              style="display: none;"
-              data-ref="stamp-file-input"
-            />
-          </div>
+          <button
+            type="button"
+            class="component-dropdown__trigger component-dropdown__trigger--full"
+            data-ref="stamp-pick-btn"
+          >
+            <span class="component-dropdown__trigger-left">
+              <span class="component-icon component-dropdown__trigger-icon">photo_library</span>
+              <span class="component-dropdown__trigger-text" data-ref="stamp-pick-label">${escapeHtml(i18n.t('stamp.pick_btn'))}</span>
+            </span>
+            <span class="component-icon component-dropdown__trigger-icon">upload</span>
+          </button>
+          <div class="component-field-hint">${escapeHtml(i18n.t('stamp.pick_hint', { max: STAMP_MAX_DIMENSION, min: STAMP_MIN_DIMENSION }))}</div>
+          <input
+            id="field-stamp-file"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            style="display: none;"
+            data-ref="stamp-file-input"
+          />
         </div>
       </div>
     `,

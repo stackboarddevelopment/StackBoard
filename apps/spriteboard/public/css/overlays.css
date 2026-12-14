@@ -163,6 +163,11 @@
   border-color: var(--border-color-focus, #111827);
 }
 
+.component-dropdown__trigger--full {
+  width: 100%;
+  max-width: none;
+}
+
 .component-dropdown__trigger-left,
 .dropdown-trigger__left {
   display: flex;

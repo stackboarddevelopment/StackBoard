@@ -216,8 +216,7 @@ async function applyImageStamp(params: ApplyImageStampParams): Promise<ApplyImag
 
     const [canvasRows] = await conn.query<RowDataPacket[]>(
       `SELECT id, status, is_read_only, pixel_batch_limit,
-              (starts_at IS NOT NULL AND starts_at > CURRENT_TIMESTAMP) AS not_started,
-              (ends_at IS NOT NULL AND ends_at <= CURRENT_TIMESTAMP) AS is_expired
+              (starts_at IS NOT NULL AND starts_at > CURRENT_TIMESTAMP) AS not_started
        FROM canvases
        WHERE status = 'active'
        LIMIT 1`
@@ -234,9 +233,6 @@ async function applyImageStamp(params: ApplyImageStampParams): Promise<ApplyImag
     }
     if (Number(activeCanvas.not_started || 0) !== 0) {
       throw new StampError(403, 'CANVAS_NOT_STARTED', 'Canvas placement has not started yet.');
-    }
-    if (Number(activeCanvas.is_expired || 0) !== 0) {
-      throw new StampError(403, 'CANVAS_ENDED', 'Canvas placement period has ended.');
     }
 
     const [paletteRows] = await conn.query<RowDataPacket[]>(

@@ -22,6 +22,7 @@ import {
   type WsQuotaInfo,
   type WsServerMessage,
 } from '../services/canvas-ws.service.js';
+import { type ChatDrawerController, createChatDrawerController } from '../components/chat-drawer.component.js';
 import { currentUser, getApi, linkedAccounts, onAuthChange, setAuthState } from '../services/api.service.js';
 import { escapeHtml, registerViewCleanup } from '../utils/dom.util.js';
 import { getCoinsBalance } from '../services/coins.service.js';
@@ -29,7 +30,6 @@ import { i18n } from '../i18n/i18n.service.js';
 import { openAlliancesModal } from '../components/alliance-modal.component.js';
 import { openCanvasShopModal } from '../components/canvas-shop-modal.component.js';
 import { openConfirmModal } from '../components/modal.component.js';
-import { openOverlaysModal } from '../components/overlay-modal.component.js';
 import { openStampPickerModal } from '../components/stamp-modal.component.js';
 import { renderIcons } from '../services/icon.service.js';
 import { toast } from '../services/toast.service.js';
@@ -86,6 +86,24 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number
+): void {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
+
 function rectsOverlap(
   ax: number,
   ay: number,
@@ -119,21 +137,6 @@ function decodeBase64Bytes(base64: string): Uint8Array {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes;
-}
-
-function formatCountdownDuration(remainingMs: number): string {
-  const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const hh = String(hours).padStart(2, '0');
-  const mm = String(minutes).padStart(2, '0');
-  const ss = String(seconds).padStart(2, '0');
-  if (days > 0) {
-    return `${days}d ${hh}h ${mm}m ${ss}s`;
-  }
-  return `${hh}:${mm}:${ss}`;
 }
 
 function hexToRgbTuple(hex: string): [number, number, number] {
@@ -185,15 +188,6 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   nameText.setAttribute('data-ref', 'canvas-name-text');
   namePill.appendChild(nameText);
 
-  const countdownPill = document.createElement('div');
-  countdownPill.className = 'component-stage__pill component-stage__pill--sm';
-  countdownPill.setAttribute('data-ref', 'canvas-countdown-pill');
-  countdownPill.style.display = 'none';
-  countdownPill.appendChild(createSvgIcon('speed', 'component-stage__pill-icon'));
-  const countdownText = document.createElement('span');
-  countdownText.setAttribute('data-ref', 'canvas-countdown-text');
-  countdownPill.appendChild(countdownText);
-
   const multiSelectPill = document.createElement('div');
   multiSelectPill.className = 'component-stage__pill component-stage__pill--sm';
   multiSelectPill.setAttribute('data-ref', 'canvas-multiselect-pill');
@@ -209,16 +203,11 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   readOnlyPill.style.display = 'none';
   readOnlyPill.textContent = i18n.t('canvas.read_only_badge');
 
-  const guestNoticePill = document.createElement('div');
-  guestNoticePill.className = 'component-stage__pill component-stage__pill--sm';
-  guestNoticePill.setAttribute('data-ref', 'canvas-guest-pill');
-  guestNoticePill.style.display = 'none';
-  guestNoticePill.textContent = i18n.t('canvas.login_to_draw');
-
   const coinsPill = document.createElement('button');
   coinsPill.type = 'button';
   coinsPill.className = 'component-stage__pill component-stage__pill--sm component-stage__pill--interactive component-stage__pill--coins';
   coinsPill.setAttribute('data-ref', 'canvas-coins-pill');
+  coinsPill.setAttribute('data-tooltip-placement', 'bottom');
   coinsPill.style.display = 'none';
   coinsPill.appendChild(createSvgIcon('diamond', 'component-stage__pill-icon'));
   const coinsText = document.createElement('span');
@@ -240,7 +229,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   zoomOutBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
   zoomOutBtn.setAttribute('data-ref', 'btn-zoom-out');
   zoomOutBtn.setAttribute('aria-label', i18n.t('canvas.zoom_out'));
-  zoomOutBtn.title = i18n.t('canvas.zoom_out');
+  zoomOutBtn.setAttribute('data-tooltip', i18n.t('canvas.zoom_out'));
+  zoomOutBtn.setAttribute('data-tooltip-placement', 'bottom');
   zoomOutBtn.appendChild(createSvgIcon('remove', 'component-stage__pill-icon'));
 
   const zoomInBtn = document.createElement('button');
@@ -248,7 +238,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   zoomInBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
   zoomInBtn.setAttribute('data-ref', 'btn-zoom-in');
   zoomInBtn.setAttribute('aria-label', i18n.t('canvas.zoom_in'));
-  zoomInBtn.title = i18n.t('canvas.zoom_in');
+  zoomInBtn.setAttribute('data-tooltip', i18n.t('canvas.zoom_in'));
+  zoomInBtn.setAttribute('data-tooltip-placement', 'bottom');
   zoomInBtn.appendChild(createSvgIcon('add', 'component-stage__pill-icon'));
 
   const hudRightColEl = document.createElement('div');
@@ -262,13 +253,15 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   const hudRightRailEl = document.createElement('div');
   hudRightRailEl.className = 'component-stage__hud-rail';
   hudRightRailEl.setAttribute('data-ref', 'canvas-hud-rail');
+  hudRightRailEl.style.display = 'none';
 
   const alliancesBtn = document.createElement('button');
   alliancesBtn.type = 'button';
   alliancesBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
   alliancesBtn.setAttribute('data-ref', 'btn-open-alliances');
   alliancesBtn.setAttribute('aria-label', i18n.t('alliances.title'));
-  alliancesBtn.title = i18n.t('alliances.title');
+  alliancesBtn.setAttribute('data-tooltip', i18n.t('alliances.title'));
+  alliancesBtn.setAttribute('data-tooltip-placement', 'left');
   alliancesBtn.appendChild(createSvgIcon('groups', 'component-stage__pill-icon'));
 
   const goHqBtn = document.createElement('button');
@@ -276,7 +269,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   goHqBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
   goHqBtn.setAttribute('data-ref', 'btn-go-alliance-hq');
   goHqBtn.setAttribute('aria-label', i18n.t('alliances.go_hq_btn'));
-  goHqBtn.title = i18n.t('alliances.go_hq_btn');
+  goHqBtn.setAttribute('data-tooltip', i18n.t('alliances.go_hq_btn'));
+  goHqBtn.setAttribute('data-tooltip-placement', 'left');
   goHqBtn.style.display = 'none';
   goHqBtn.appendChild(createSvgIcon('center_focus_strong', 'component-stage__pill-icon'));
 
@@ -285,39 +279,46 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   defineHqBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
   defineHqBtn.setAttribute('data-ref', 'btn-define-alliance-hq');
   defineHqBtn.setAttribute('aria-label', i18n.t('alliances.define_hq_btn'));
-  defineHqBtn.title = i18n.t('alliances.define_hq_btn');
+  defineHqBtn.setAttribute('data-tooltip', i18n.t('alliances.define_hq_btn'));
+  defineHqBtn.setAttribute('data-tooltip-placement', 'left');
   defineHqBtn.style.display = 'none';
   defineHqBtn.appendChild(createSvgIcon('crop_square', 'component-stage__pill-icon'));
-
-  const overlaysBtn = document.createElement('button');
-  overlaysBtn.type = 'button';
-  overlaysBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
-  overlaysBtn.setAttribute('data-ref', 'btn-open-overlays');
-  overlaysBtn.setAttribute('aria-label', i18n.t('overlays.title'));
-  overlaysBtn.title = i18n.t('overlays.title');
-  overlaysBtn.style.display = 'none';
-  overlaysBtn.appendChild(createSvgIcon('layers', 'component-stage__pill-icon'));
 
   const shopBtn = document.createElement('button');
   shopBtn.type = 'button';
   shopBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
   shopBtn.setAttribute('data-ref', 'btn-open-canvas-shop');
   shopBtn.setAttribute('aria-label', i18n.t('shop.hud_btn'));
-  shopBtn.title = i18n.t('shop.hud_btn');
-  shopBtn.appendChild(createSvgIcon('star', 'component-stage__pill-icon'));
+  shopBtn.setAttribute('data-tooltip', i18n.t('shop.hud_btn'));
+  shopBtn.setAttribute('data-tooltip-placement', 'left');
+  shopBtn.appendChild(createSvgIcon('shopping_cart', 'component-stage__pill-icon'));
 
   const stampBtn = document.createElement('button');
   stampBtn.type = 'button';
   stampBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
   stampBtn.setAttribute('data-ref', 'btn-open-stamp');
   stampBtn.setAttribute('aria-label', i18n.t('stamp.hud_btn'));
-  stampBtn.title = i18n.t('stamp.hud_btn');
+  stampBtn.setAttribute('data-tooltip', i18n.t('stamp.hud_btn'));
+  stampBtn.setAttribute('data-tooltip-placement', 'left');
   stampBtn.appendChild(createSvgIcon('photo_library', 'component-stage__pill-icon'));
+
+  const chatBtn = document.createElement('button');
+  chatBtn.type = 'button';
+  chatBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  chatBtn.setAttribute('data-ref', 'btn-open-chat');
+  chatBtn.setAttribute('aria-label', i18n.t('chat.title'));
+  chatBtn.setAttribute('data-tooltip', i18n.t('chat.title'));
+  chatBtn.setAttribute('data-tooltip-placement', 'left');
+  chatBtn.appendChild(createSvgIcon('chat', 'component-stage__pill-icon'));
+  const chatUnreadDot = document.createElement('span');
+  chatUnreadDot.className = 'component-stage__pill-dot is-hidden';
+  chatUnreadDot.setAttribute('data-ref', 'canvas-chat-unread-dot');
+  chatBtn.appendChild(chatUnreadDot);
 
   hudRightRailEl.appendChild(alliancesBtn);
   hudRightRailEl.appendChild(shopBtn);
   hudRightRailEl.appendChild(stampBtn);
-  hudRightRailEl.appendChild(overlaysBtn);
+  hudRightRailEl.appendChild(chatBtn);
   hudRightRailEl.appendChild(goHqBtn);
   hudRightRailEl.appendChild(defineHqBtn);
 
@@ -336,10 +337,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   hqBannerEl.appendChild(hqBannerCancelBtn);
 
   hudLeftEl.appendChild(namePill);
-  hudLeftEl.appendChild(countdownPill);
   hudLeftEl.appendChild(multiSelectPill);
   hudRightEl.appendChild(readOnlyPill);
-  hudRightEl.appendChild(guestNoticePill);
   hudRightEl.appendChild(coinsPill);
   hudRightEl.appendChild(coordsPill);
   hudRightEl.appendChild(zoomOutBtn);
@@ -368,7 +367,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   colorTriggerBtn.className = 'component-stage__color-trigger';
   colorTriggerBtn.setAttribute('data-ref', 'btn-toggle-palette');
   colorTriggerBtn.setAttribute('aria-label', i18n.t('canvas.colors_btn'));
-  colorTriggerBtn.title = i18n.t('canvas.colors_btn');
+  colorTriggerBtn.setAttribute('data-tooltip', i18n.t('canvas.colors_btn'));
+  colorTriggerBtn.setAttribute('data-tooltip-placement', 'top');
 
   const colorDotEl = document.createElement('span');
   colorDotEl.className = 'component-stage__color-dot';
@@ -379,14 +379,16 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   actionBtn.type = 'button';
   actionBtn.className = 'component-stage__main-btn';
   actionBtn.setAttribute('data-ref', 'btn-canvas-action');
-  actionBtn.title = i18n.t('canvas.multi_select_hint');
+  actionBtn.setAttribute('data-tooltip', i18n.t('canvas.multi_select_hint'));
+  actionBtn.setAttribute('data-tooltip-placement', 'top');
 
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
   clearBtn.className = 'component-stage__clear-btn is-hidden';
   clearBtn.setAttribute('data-ref', 'btn-canvas-clear');
   clearBtn.setAttribute('aria-label', i18n.t('canvas.clear_selection'));
-  clearBtn.title = i18n.t('canvas.clear_selection');
+  clearBtn.setAttribute('data-tooltip', i18n.t('canvas.clear_selection'));
+  clearBtn.setAttribute('data-tooltip-placement', 'top');
   clearBtn.appendChild(createSvgIcon('close', 'component-stage__clear-icon'));
 
   const cooldownBtn = document.createElement('button');
@@ -394,6 +396,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   cooldownBtn.className = 'component-stage__cooldown';
   cooldownBtn.setAttribute('data-ref', 'btn-canvas-cooldown');
   cooldownBtn.setAttribute('aria-label', i18n.t('canvas.cooldown_ready'));
+  cooldownBtn.setAttribute('data-tooltip', i18n.t('canvas.cooldown_ready'));
+  cooldownBtn.setAttribute('data-tooltip-placement', 'top');
 
   const cooldownSvg = document.createElementNS(SVG_NS, 'svg');
   cooldownSvg.setAttribute('class', 'component-stage__cooldown-svg');
@@ -429,8 +433,23 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   dockEl.appendChild(clearBtn);
   dockEl.appendChild(cooldownBtn);
 
+  const guestDockEl = document.createElement('div');
+  guestDockEl.className = 'component-stage__dock is-hidden';
+  guestDockEl.setAttribute('data-ref', 'canvas-guest-dock');
+
+  const guestGoogleBtn = document.createElement('button');
+  guestGoogleBtn.type = 'button';
+  guestGoogleBtn.className = 'component-stage__main-btn component-stage__main-btn--google';
+  guestGoogleBtn.setAttribute('data-ref', 'btn-canvas-google-login');
+  guestGoogleBtn.appendChild(createSvgIcon('google_colored', 'component-stage__google-icon'));
+  const guestGoogleLabel = document.createElement('span');
+  guestGoogleLabel.textContent = i18n.t('auth.continue_google');
+  guestGoogleBtn.appendChild(guestGoogleLabel);
+  guestDockEl.appendChild(guestGoogleBtn);
+
   toolbarWrapEl.appendChild(paletteBarEl);
   toolbarWrapEl.appendChild(dockEl);
+  toolbarWrapEl.appendChild(guestDockEl);
   stage.appendChild(toolbarWrapEl);
 
   let board: WsCanvasMeta | null = null;
@@ -726,7 +745,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     }
     const formatted = Number(coinsBalance || 0).toLocaleString();
     coinsText.textContent = formatted;
-    coinsPill.title = i18n.t('store.coins_pill_tooltip', { count: formatted });
+    coinsPill.setAttribute('data-tooltip', i18n.t('store.coins_pill_tooltip', { count: formatted }));
     coinsPill.setAttribute('aria-label', i18n.t('store.coins_pill_tooltip', { count: formatted }));
     coinsPill.style.display = '';
   }
@@ -810,7 +829,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     if (quota.available >= quota.maxBatch) {
       progressCircle.style.strokeDashoffset = '0';
       renderBoltCooldownIcon();
-      cooldownBtn.title = i18n.t('canvas.cooldown_ready');
+      cooldownBtn.setAttribute('data-tooltip', i18n.t('canvas.cooldown_ready'));
       return;
     }
     const totalMs = Math.max(1000, quota.rechargeSeconds * 1000);
@@ -823,37 +842,12 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       cooldownLabelEl.setAttribute('data-state', String(remainingSeconds));
       cooldownLabelEl.textContent = `${remainingSeconds}s`;
     }
-    cooldownBtn.title = i18n.t('canvas.quota_recharging', { seconds: String(remainingSeconds) });
-  }
-
-  function updateCountdownHud(): void {
-    if (!board || !board.endsAt) {
-      countdownPill.style.display = 'none';
-      return;
-    }
-    const endMs = Date.parse(board.endsAt);
-    if (Number.isNaN(endMs)) {
-      countdownPill.style.display = 'none';
-      return;
-    }
-    countdownPill.style.display = '';
-    const remainingMs = endMs - Date.now();
-    if (remainingMs <= 0) {
-      countdownText.textContent = i18n.t('canvas.ended_badge');
-      return;
-    }
-    countdownText.textContent = i18n.t('canvas.ends_in', { time: formatCountdownDuration(remainingMs) });
+    cooldownBtn.setAttribute('data-tooltip', i18n.t('canvas.quota_recharging', { seconds: String(remainingSeconds) }));
   }
 
   function isBoardWritable(): boolean {
     if (!board || board.isReadOnly || board.status !== 'active') {
       return false;
-    }
-    if (board.endsAt) {
-      const endMs = Date.parse(board.endsAt);
-      if (!Number.isNaN(endMs) && endMs <= Date.now()) {
-        return false;
-      }
     }
     return true;
   }
@@ -872,11 +866,13 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       namePill.style.display = 'none';
     }
     readOnlyPill.style.display = writable ? 'none' : '';
-    guestNoticePill.style.display = currentUser ? 'none' : '';
 
-    const canShowToolbar = Boolean(currentUser);
-    toolbarWrapEl.classList.toggle('is-hidden', !canShowToolbar);
-    if (!canShowToolbar && isPaletteOpen) {
+    const isLoggedIn = Boolean(currentUser);
+    hudRightRailEl.style.display = isLoggedIn ? '' : 'none';
+    toolbarWrapEl.classList.remove('is-hidden');
+    dockEl.classList.toggle('is-hidden', !isLoggedIn);
+    guestDockEl.classList.toggle('is-hidden', isLoggedIn);
+    if (!isLoggedIn && isPaletteOpen) {
       setPaletteOpen(false);
     }
 
@@ -901,7 +897,6 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
 
     updateColorTriggerDot();
     updateCooldownRing();
-    updateCountdownHud();
     updateAllianceHud();
     syncMultiSelectVisuals();
   }
@@ -921,8 +916,6 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   }
 
   function updateAllianceHud(): void {
-    overlaysBtn.style.display = myAlliance ? '' : 'none';
-    overlaysBtn.classList.toggle('is-active', activeOverlayRoom !== null);
     goHqBtn.style.display = myAlliance && myAlliance.hqPlaced ? '' : 'none';
     defineHqBtn.style.display =
       myAlliance && myAlliance.myRole === 'leader' && !myAlliance.hqPlaced ? '' : 'none';
@@ -972,6 +965,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
         isPlacingHqFor = null;
       }
       updateAllianceHud();
+      chatDrawer?.refreshAlliance();
       scheduleRender();
     } catch {}
   }
@@ -1426,7 +1420,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
         btn.classList.add('is-selected');
       }
       btn.style.backgroundColor = entry.hexColor;
-      btn.title = `${entry.name} (${entry.hexColor})`;
+      btn.setAttribute('data-tooltip', `${entry.name} (${entry.hexColor})`);
+      btn.setAttribute('data-tooltip-placement', 'top');
       btn.setAttribute('aria-label', `${entry.name} (${entry.hexColor})`);
       btn.setAttribute('data-color-index', String(entry.colorIndex));
       btn.addEventListener('click', () => {
@@ -1763,23 +1758,28 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       }
       const isMine = myAlliance?.uuid === hq.allianceUuid;
       ctx.save();
-      ctx.fillStyle = isMine ? 'rgba(37, 99, 235, 0.06)' : 'rgba(100, 116, 139, 0.04)';
-      ctx.fillRect(rx, ry, rw, rh);
-      ctx.strokeStyle = isMine ? 'rgba(37, 99, 235, 0.85)' : 'rgba(71, 85, 105, 0.65)';
+      ctx.strokeStyle = isMine ? 'rgba(37, 99, 235, 0.92)' : 'rgba(71, 85, 105, 0.78)';
       ctx.lineWidth = isMine ? 2 : 1.5;
-      ctx.setLineDash([8, 6]);
-      ctx.strokeRect(rx, ry, rw, rh);
       ctx.setLineDash([]);
+      ctx.strokeRect(rx, ry, rw, rh);
       if (rw >= 90 && rh >= 32) {
         const labelText = hq.name;
         ctx.font = '600 12px Inter, system-ui, sans-serif';
         const textWidth = ctx.measureText(labelText).width;
-        const labelX = clamp(rx + 8, 8, Math.max(8, viewportWidth - textWidth - 20));
-        const labelY = clamp(ry + 8, 8, Math.max(8, viewportHeight - 32));
-        ctx.fillStyle = isMine ? 'rgba(37, 99, 235, 0.92)' : 'rgba(17, 17, 20, 0.84)';
-        ctx.fillRect(labelX, labelY, textWidth + 14, 22);
+        const padX = 11;
+        const badgeH = 24;
+        const badgeW = textWidth + padX * 2;
+        const labelX = clamp(rx + 10, 8, Math.max(8, viewportWidth - badgeW - 8));
+        const labelY = clamp(ry + 10, 8, Math.max(8, viewportHeight - badgeH - 8));
+        drawRoundedRectPath(ctx, labelX, labelY, badgeW, badgeH, badgeH / 2);
+        ctx.fillStyle = isMine ? 'rgba(37, 99, 235, 0.94)' : 'rgba(17, 17, 20, 0.84)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(labelText, labelX + 7, labelY + 15);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, labelX + padX, labelY + badgeH / 2 + 0.5);
       }
       ctx.restore();
     }
@@ -2073,6 +2073,28 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   }
 
   const wsClient = wsUrl ? new CanvasWsClient(wsUrl) : null;
+
+  const chatDrawer: ChatDrawerController | null = wsClient
+    ? createChatDrawerController({
+        onOpenAlliances: () => {
+          alliancesBtn.click();
+        },
+        onToggle: (open) => {
+          chatBtn.classList.toggle('is-active', open);
+        },
+        onUnreadChange: (hasUnread) => {
+          chatUnreadDot.classList.toggle('is-hidden', !hasUnread);
+        },
+        wsClient,
+      })
+    : null;
+
+  chatBtn.addEventListener('click', () => {
+    if (!currentUser) {
+      return;
+    }
+    chatDrawer?.toggle();
+  });
 
   const unsubscribeWsStatus = wsClient
     ? wsClient.onStatus((status) => {
@@ -2373,6 +2395,11 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     toast.info(i18n.t('canvas.quota_recharging', { seconds: String(remSeconds) }));
   });
 
+  guestGoogleBtn.addEventListener('click', () => {
+    guestGoogleBtn.disabled = true;
+    window.location.href = '/api/auth/google';
+  });
+
   function applyZoomAtPoint(anchorX: number, anchorY: number, factor: number): boolean {
     const nextZoom = clamp(zoom * factor, minZoom, maxZoom);
     if (nextZoom === zoom) {
@@ -2398,19 +2425,15 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
 
   alliancesBtn.addEventListener('click', () => {
     openAlliancesModal({
+      activeOverlayRoom,
+      getViewportCenter: () => ({
+        x: Math.round((viewportWidth / 2 - panX) / zoom),
+        y: Math.round((viewportHeight / 2 - panY) / zoom),
+      }),
+      navigate,
       onAllianceChanged: async () => {
         await refreshAllianceState();
         await refreshCoinsBalance();
-      },
-      onOpenOverlays: () => {
-        if (!wsClient || !myAlliance) return;
-        openOverlaysModal({
-          activeRoom: activeOverlayRoom,
-          defaultCenterX: Math.round((viewportWidth / 2 - panX) / zoom),
-          defaultCenterY: Math.round((viewportHeight / 2 - panY) / zoom),
-          navigate,
-          wsClient,
-        });
       },
       onStartSetHq: (alliance) => {
         void startHqPlacementMode(alliance);
@@ -2418,12 +2441,14 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       onTeleportHq: (alliance) => {
         teleportToHq(alliance);
       },
+      wsClient,
     });
   });
 
-  shopBtn.addEventListener('click', () => {
+  function openUnifiedShop(initialTab: 'coins' | 'upgrades' = 'upgrades'): void {
     openCanvasShopModal({
       currentMaxBatch: quota.maxBatch,
+      initialTab,
       navigate,
       onPurchased(result) {
         coinsBalance = result.coinsBalance;
@@ -2437,6 +2462,10 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
         syncStampPanel();
       },
     });
+  }
+
+  shopBtn.addEventListener('click', () => {
+    openUnifiedShop('upgrades');
   });
 
   stampBtn.addEventListener('click', () => {
@@ -2487,7 +2516,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
 
   stampBuyCoinsBtn.addEventListener('click', () => {
     exitStampMode();
-    navigate?.('/store');
+    openUnifiedShop('coins');
   });
 
   stampCancelBtn.addEventListener('click', () => {
@@ -2573,19 +2602,6 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
         syncStampPanel();
       }
     }
-  });
-
-  overlaysBtn.addEventListener('click', () => {
-    if (!wsClient || !myAlliance) {
-      return;
-    }
-    openOverlaysModal({
-      activeRoom: activeOverlayRoom,
-      defaultCenterX: Math.round((viewportWidth / 2 - panX) / zoom),
-      defaultCenterY: Math.round((viewportHeight / 2 - panY) / zoom),
-      navigate,
-      wsClient,
-    });
   });
 
   panelCenterBtn.addEventListener('click', () => {
@@ -2740,11 +2756,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   });
 
   coinsPill.addEventListener('click', () => {
-    if (navigate) {
-      navigate('/store');
-    } else {
-      window.location.href = i18n.localizePath('/store', i18n.getLanguage());
-    }
+    openUnifiedShop('coins');
   });
 
   defineHqBtn.addEventListener('click', () => {
@@ -3105,6 +3117,10 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
         isPlacingHqFor = null;
         updateAllianceHud();
         scheduleRender();
+      } else if (selectedPixels.size > 0 && !document.querySelector('.modal-backdrop')) {
+        selectedPixels.clear();
+        updateHudAndToolbar();
+        scheduleRender();
       }
     }
   };
@@ -3151,6 +3167,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     if (!currentUser) {
       clearActiveOverlay();
       exitStampMode();
+      chatDrawer?.close();
     }
     updateHudAndToolbar();
     void refreshAllianceState();
@@ -3176,6 +3193,15 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     wsClient.connect();
   }
 
+  const initialQuery = new URLSearchParams(window.location.search);
+  if (initialQuery.get('openShop') === 'coins') {
+    initialQuery.delete('openShop');
+    const cleanedSearch = initialQuery.toString();
+    const nextUrl = `${window.location.pathname}${cleanedSearch ? `?${cleanedSearch}` : ''}`;
+    window.history.replaceState({}, '', nextUrl);
+    openUnifiedShop('coins');
+  }
+
   registerViewCleanup(container, () => {
     if (rafId !== 0) {
       window.cancelAnimationFrame(rafId);
@@ -3194,6 +3220,9 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     unsubscribeAuth();
     unsubscribeWsStatus();
     unsubscribeWsMessages();
+    if (chatDrawer) {
+      chatDrawer.destroy();
+    }
     if (wsClient) {
       wsClient.destroy();
     }

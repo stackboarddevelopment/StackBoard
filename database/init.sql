@@ -629,7 +629,6 @@ CREATE TABLE IF NOT EXISTS canvases (
   active_slot TINYINT GENERATED ALWAYS AS (CASE WHEN status = 'active' THEN 1 ELSE NULL END) STORED,
   is_read_only BOOLEAN NOT NULL DEFAULT FALSE,
   starts_at DATETIME NULL,
-  ends_at DATETIME NULL,
   activated_at DATETIME NULL,
   ended_at DATETIME NULL,
   created_by INT NULL,
@@ -637,10 +636,9 @@ CREATE TABLE IF NOT EXISTS canvases (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_canvases_single_active (active_slot),
-  INDEX idx_canvases_status_dates (status, starts_at, ends_at),
+  INDEX idx_canvases_status_dates (status, starts_at),
   INDEX idx_canvases_created (created_at DESC),
-  CONSTRAINT chk_canvases_batch CHECK (pixel_batch_limit > 0),
-  CONSTRAINT chk_canvases_dates CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at > starts_at)
+  CONSTRAINT chk_canvases_batch CHECK (pixel_batch_limit > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS canvas_palette_colors (
@@ -795,6 +793,25 @@ CREATE TABLE IF NOT EXISTS canvas_stamps (
   INDEX idx_cs_canvas_created (canvas_id, created_at DESC),
   INDEX idx_cs_user_created (user_id, created_at DESC),
   FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  uuid VARCHAR(36) NOT NULL UNIQUE,
+  canvas_id INT NOT NULL,
+  channel ENUM('global', 'alliance') NOT NULL,
+  alliance_id INT NULL,
+  user_id INT NOT NULL,
+  username VARCHAR(60) NOT NULL,
+  alliance_role ENUM('leader', 'admin', 'moderator', 'member') NULL,
+  content VARCHAR(300) NOT NULL,
+  is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_chat_global_recent (canvas_id, channel, is_deleted, id DESC),
+  INDEX idx_chat_alliance_recent (canvas_id, alliance_id, is_deleted, id DESC),
+  CONSTRAINT fk_chat_canvas FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE,
+  CONSTRAINT fk_chat_alliance FOREIGN KEY (alliance_id) REFERENCES alliances(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO canvases (uuid, slug, name, pixel_batch_limit, pixel_recharge_seconds, status, is_read_only, activated_at) VALUES

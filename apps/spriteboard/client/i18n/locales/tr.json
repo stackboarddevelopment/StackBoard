@@ -213,6 +213,23 @@
     "zoom_in": "Zoom in",
     "zoom_out": "Zoom out"
   },
+  "chat": {
+    "blocked_error": "You are blocked from sending chat messages.",
+    "close_drawer": "Close chat",
+    "delete_btn": "Delete message",
+    "deleted_success": "Message deleted.",
+    "disconnected": "Chat disconnected. Reconnecting...",
+    "empty_alliance": "No messages in your alliance chat yet.",
+    "empty_global": "No messages in global chat yet.",
+    "input_placeholder": "Write a message...",
+    "no_alliance_notice": "Join or create an alliance to use private alliance chat.",
+    "open_alliances_btn": "Explore alliances",
+    "rate_limited": "Please wait a moment before sending another message.",
+    "send_btn": "Send",
+    "tab_alliance": "Alliance",
+    "tab_global": "Global",
+    "title": "Chat"
+  },
   "checkout": {
     "already_active_desc": "Hesabınız zaten etkin Spriteboard Pro aboneliğinin tüm avantajlarına ve araçlarına sahip.",
     "already_active_title": "Zaten Spriteboard Pro planına sahipsiniz",
@@ -443,6 +460,7 @@
     "locked_badge": "Pinned",
     "max_members_hint": "Between 2 and 500 concurrent members.",
     "max_members_label": "Member limit",
+    "members_only_notice": "Join this alliance to view and participate in its broadcast rooms.",
     "members_ratio": "{count} / {max}",
     "no_image_label": "No image uploaded",
     "opacity_label": "Opacity ({percent}%)",

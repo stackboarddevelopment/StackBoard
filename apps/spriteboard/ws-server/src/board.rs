@@ -52,7 +52,6 @@ pub struct PaletteColor {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CanvasMeta {
-    pub ends_at: Option<String>,
     pub id: i32,
     pub is_read_only: bool,
     pub name: String,
@@ -141,6 +140,7 @@ pub struct AppRuntimeState {
     pub board: RwLock<Option<BoardState>>,
     pub broadcast_tx: broadcast::Sender<String>,
     pub central_pool: MySqlPool,
+    pub chat: Arc<crate::chat::ChatManager>,
     pub config: crate::config::AppConfig,
     pub overlays: Arc<crate::overlays::OverlayManager>,
     pub redis_client: redis::Client,
@@ -150,8 +150,7 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
     let canvas_row = sqlx::query(
         "SELECT id, uuid, slug, name,
                 pixel_batch_limit, pixel_recharge_seconds, status, is_read_only,
-                DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i:%sZ') AS starts_at_iso,
-                DATE_FORMAT(ends_at, '%Y-%m-%dT%H:%i:%sZ') AS ends_at_iso
+                DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i:%sZ') AS starts_at_iso
          FROM canvases
          WHERE status = 'active'
          LIMIT 1",
@@ -213,7 +212,6 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
     }
 
     let meta = CanvasMeta {
-        ends_at: row.try_get("ends_at_iso").map_err(|e| e.to_string())?,
         id,
         is_read_only: row.try_get::<bool, _>("is_read_only").map_err(|e| e.to_string())?,
         name: row.try_get("name").map_err(|e| e.to_string())?,
@@ -523,8 +521,7 @@ pub async fn place_pixels(
 
     let canvas_check = sqlx::query(
         "SELECT status, is_read_only, pixel_batch_limit, pixel_recharge_seconds,
-                (starts_at IS NOT NULL AND starts_at > CURRENT_TIMESTAMP) AS not_started,
-                (ends_at IS NOT NULL AND ends_at <= CURRENT_TIMESTAMP) AS is_expired
+                (starts_at IS NOT NULL AND starts_at > CURRENT_TIMESTAMP) AS not_started
          FROM canvases
          WHERE id = ?
          LIMIT 1",
@@ -550,7 +547,6 @@ pub async fn place_pixels(
         .try_get("pixel_recharge_seconds")
         .unwrap_or(meta.pixel_recharge_seconds);
     let not_started: i64 = c_row.try_get("not_started").unwrap_or(0);
-    let is_expired: i64 = c_row.try_get("is_expired").unwrap_or(0);
 
     if db_status != "active" {
         return Err(PlacementError {
@@ -568,12 +564,6 @@ pub async fn place_pixels(
         return Err(PlacementError {
             code: "CANVAS_NOT_STARTED",
             message: "Canvas placement has not started yet.".to_string(),
-        });
-    }
-    if is_expired != 0 {
-        return Err(PlacementError {
-            code: "CANVAS_ENDED",
-            message: "Canvas placement period has ended.".to_string(),
         });
     }
 
@@ -960,66 +950,4 @@ pub async fn apply_stamp_to_board(
     let _ = state.broadcast_tx.send(broadcast_payload);
 
     Ok(new_revision)
-}
-
-pub async fn check_and_expire_ended_canvas(state: &Arc<AppRuntimeState>) {
-    let active_id = {
-        let guard = state.board.read().await;
-        guard.as_ref().map(|b| b.meta.id)
-    };
-
-    let Some(canvas_id) = active_id else {
-        return;
-    };
-
-    let expired_row = sqlx::query(
-        "SELECT id FROM canvases WHERE id = ? AND status = 'active' AND ends_at IS NOT NULL AND ends_at <= CURRENT_TIMESTAMP LIMIT 1",
-    )
-    .bind(canvas_id)
-    .fetch_optional(&state.app_pool)
-    .await;
-
-    let Ok(Some(_)) = expired_row else {
-        return;
-    };
-
-    let update_res = sqlx::query(
-        "UPDATE canvases SET status = 'ended', ended_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'",
-    )
-    .bind(canvas_id)
-    .execute(&state.app_pool)
-    .await;
-
-    if update_res.is_ok() {
-        let _ = sqlx::query(
-            "INSERT INTO canvas_events (canvas_id, actor_user_id, event_type, reason) VALUES (?, NULL, 'ended', 'Scheduled end time reached')",
-        )
-        .bind(canvas_id)
-        .execute(&state.app_pool)
-        .await;
-
-        state
-            .archive
-            .record_admin_event(
-                canvas_id,
-                "ended",
-                None,
-                json!({ "reason": "Scheduled end time reached" }),
-            )
-            .await;
-
-        if let Ok(next_board) = load_active_board(&state.app_pool).await {
-            let mut guard = state.board.write().await;
-            *guard = next_board;
-            let meta_payload = guard.as_ref().map(|b| b.meta.clone());
-            let payload = json!({
-                "type": "canvas_switched",
-                "canvas": meta_payload,
-                "chunkSize": CHUNK_SIZE,
-                "revision": guard.as_ref().map(|b| b.revision).unwrap_or(0),
-            })
-            .to_string();
-            let _ = state.broadcast_tx.send(payload);
-        }
-    }
 }

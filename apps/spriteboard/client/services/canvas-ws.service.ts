@@ -7,7 +7,6 @@ interface WsPaletteColor {
 }
 
 interface WsCanvasMeta {
-  endsAt: string | null;
   id: number;
   isReadOnly: boolean;
   name: string;
@@ -51,6 +50,19 @@ interface WsPlacedPixel {
   hexColor: string;
   x: number;
   y: number;
+}
+
+type WsChatChannel = 'alliance' | 'global';
+
+interface WsChatMessage {
+  allianceRole: string | null;
+  allianceUuid: string | null;
+  channel: WsChatChannel;
+  content: string;
+  createdAt: string;
+  id: string;
+  userId: number;
+  username: string;
 }
 
 interface WsOverlayRoom {
@@ -209,6 +221,29 @@ type WsServerMessage =
     }
   | {
       type: 'pong';
+    }
+  | {
+      allianceName: string | null;
+      allianceUuid: string | null;
+      channel: WsChatChannel;
+      messages: WsChatMessage[];
+      myRole: string | null;
+      type: 'chat_history';
+    }
+  | {
+      message: WsChatMessage;
+      type: 'chat_message';
+    }
+  | {
+      allianceUuid: string | null;
+      channel: WsChatChannel;
+      messageId: string;
+      type: 'chat_message_deleted';
+    }
+  | {
+      code: string;
+      message: string;
+      type: 'chat_error';
     };
 
 type WsMessageListener = (msg: WsServerMessage) => void;
@@ -393,6 +428,28 @@ class CanvasWsClient {
     });
   }
 
+  public requestChatHistory(channel: WsChatChannel): boolean {
+    return this.send({
+      channel,
+      type: 'chat_history',
+    });
+  }
+
+  public sendChatMessage(channel: WsChatChannel, content: string): boolean {
+    return this.send({
+      channel,
+      content,
+      type: 'chat_send',
+    });
+  }
+
+  public deleteChatMessage(messageId: string): boolean {
+    return this.send({
+      messageId,
+      type: 'chat_delete',
+    });
+  }
+
   private send(payload: unknown): boolean {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
       return false;
@@ -442,6 +499,8 @@ export {
 export type {
   WsAuthUser,
   WsCanvasMeta,
+  WsChatChannel,
+  WsChatMessage,
   WsChunkPayload,
   WsCreateOverlayRoomPayload,
   WsOverlayRoom,

@@ -3,7 +3,6 @@ import { config } from '../config/env.config.js';
 import type { RowDataPacket } from 'mysql2';
 
 interface CanvasRow extends RowDataPacket {
-  ends_at: string | null;
   id: number;
   is_read_only: number;
   name: string;
@@ -24,7 +23,6 @@ interface PaletteColorRow extends RowDataPacket {
 }
 
 interface ActiveCanvasData {
-  endsAt: string | null;
   id: number;
   isReadOnly: boolean;
   name: string;
@@ -53,8 +51,7 @@ async function getActiveCanvas(): Promise<ActiveCanvasBootstrap> {
   const [canvasRows] = await appPool.execute<CanvasRow[]>(
     `SELECT id, uuid, slug, name,
             pixel_batch_limit, pixel_recharge_seconds, status, is_read_only,
-            DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i:%sZ') AS starts_at,
-            DATE_FORMAT(ends_at, '%Y-%m-%dT%H:%i:%sZ') AS ends_at
+            DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i:%sZ') AS starts_at
      FROM canvases
      WHERE status = 'active'
      LIMIT 1`
@@ -79,7 +76,6 @@ async function getActiveCanvas(): Promise<ActiveCanvasBootstrap> {
 
   return {
     canvas: {
-      endsAt: row.ends_at,
       id: Number(row.id),
       isReadOnly: Boolean(row.is_read_only),
       name: row.name,

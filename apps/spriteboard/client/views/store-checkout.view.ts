@@ -35,7 +35,7 @@ async function createStoreCheckoutView(navigate: (path: string) => void): Promis
 
   if (!selectedPack) {
     showToast(i18n.t('store.checkout_invalid_pack'), 'error');
-    navigate('/store');
+    navigate('/?openShop=coins');
     return container;
   }
 
@@ -151,7 +151,7 @@ async function createStoreCheckoutView(navigate: (path: string) => void): Promis
   let isSubmitting = false;
 
   btnBack?.addEventListener('click', () => {
-    navigate('/store');
+    navigate('/?openShop=coins');
   });
 
   const initializeGateway = async (): Promise<void> => {
@@ -231,7 +231,7 @@ async function createStoreCheckoutView(navigate: (path: string) => void): Promis
               },
             },
           },
-          return_url: `${window.location.origin}/store`,
+          return_url: `${window.location.origin}/`,
         },
         elements,
         redirect: 'if_required',
@@ -278,7 +278,7 @@ async function createStoreCheckoutView(navigate: (path: string) => void): Promis
         }, 1200);
       } else {
         showToast(i18n.t('common.loading'), 'info');
-        navigate('/store');
+        navigate('/');
       }
     } catch (err: any) {
       if (errorBanner) {

@@ -269,10 +269,6 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     description: 'Configura la seguridad de tu cuenta, autenticación de dos pasos y contraseñas.',
     title: 'Seguridad - Spriteboard',
   },
-  '/store': {
-    description: 'Compra paquetes de monedas en Spriteboard con pago seguro mediante Stripe.',
-    title: 'Tienda de Monedas - Spriteboard',
-  },
   '/store/checkout': {
     description: 'Finaliza la compra de monedas en Spriteboard con procesamiento seguro.',
     title: 'Pago de Monedas - Spriteboard',

@@ -19,7 +19,6 @@ interface CanvasItem {
   activatedAt: string | null;
   createdAt: string;
   endedAt: string | null;
-  endsAt: string | null;
   id: number;
   isReadOnly: boolean;
   name: string;
@@ -67,33 +66,6 @@ interface CanvasDetailResponse {
 type CanvasesPageMode = 'events' | 'participants';
 
 let lastSelectedCanvasId: number | null = null;
-
-function toDatetimeLocalValue(mysqlDt: string | null): string {
-  if (!mysqlDt) {
-    return '';
-  }
-  const isoUtc = mysqlDt.includes('T')
-    ? (mysqlDt.endsWith('Z') ? mysqlDt : `${mysqlDt}Z`)
-    : `${mysqlDt.replace(' ', 'T').slice(0, 19)}Z`;
-  const d = new Date(isoUtc);
-  if (Number.isNaN(d.getTime())) {
-    return '';
-  }
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function fromDatetimeLocalValue(val: string): string | null {
-  const clean = val.trim();
-  if (!clean) {
-    return null;
-  }
-  const d = new Date(clean);
-  if (Number.isNaN(d.getTime())) {
-    return null;
-  }
-  return d.toISOString();
-}
 
 function formatDateDisplay(rawDate: string | null): string {
   if (!rawDate) {
@@ -440,10 +412,6 @@ async function createCanvasesPageView(navigate: (path: string) => void, mode: Ca
           <input class="component-form-input" data-ref="input-create-recharge" type="number" min="0" max="86400" value="10" />
         </label>
         <label class="component-form-field component-form-field--full">
-          <span class="component-form-label">${escapeHtml(i18n.t('admin.canvases.ends_at'))}</span>
-          <input class="component-form-input" data-ref="input-create-ends" type="datetime-local" value="" />
-        </label>
-        <label class="component-form-field component-form-field--full">
           <span>
             <input data-ref="input-create-activate" type="checkbox" />
             <span>${escapeHtml(i18n.t('admin.canvases.activate_now'))}</span>
@@ -460,13 +428,11 @@ async function createCanvasesPageView(navigate: (path: string) => void, mode: Ca
         const name = inst.body.querySelector<HTMLInputElement>('[data-ref="input-create-name"]')?.value.trim() || '';
         const pixelBatchLimit = Number(inst.body.querySelector<HTMLInputElement>('[data-ref="input-create-batch"]')?.value || 10);
         const pixelRechargeSeconds = Number(inst.body.querySelector<HTMLInputElement>('[data-ref="input-create-recharge"]')?.value || 10);
-        const endsVal = inst.body.querySelector<HTMLInputElement>('[data-ref="input-create-ends"]')?.value || '';
         const activateNow = Boolean(inst.body.querySelector<HTMLInputElement>('[data-ref="input-create-activate"]')?.checked);
 
         inst.setConfirmLoading(true);
         const res = await postApi<CanvasDetailResponse>('/api/admin/spriteboard/canvases', {
           activateNow,
-          endsAt: fromDatetimeLocalValue(endsVal),
           name,
           pixelBatchLimit,
           pixelRechargeSeconds,
@@ -501,10 +467,6 @@ async function createCanvasesPageView(navigate: (path: string) => void, mode: Ca
           <span class="component-form-label">${escapeHtml(i18n.t('admin.canvases.recharge_seconds'))}</span>
           <input class="component-form-input" data-ref="input-config-recharge" type="number" min="0" max="86400" value="${canvas.pixelRechargeSeconds}" />
         </label>
-        <label class="component-form-field component-form-field--full">
-          <span class="component-form-label">${escapeHtml(i18n.t('admin.canvases.ends_at'))}</span>
-          <input class="component-form-input" data-ref="input-config-ends" type="datetime-local" value="${escapeHtml(toDatetimeLocalValue(canvas.endsAt))}" />
-        </label>
       </div>
       <div class="component-modal-section" data-ref="modal-lifecycle-section">
         <h4 class="component-modal-section__title">${escapeHtml(i18n.t('admin.canvases.lifecycle_section'))}</h4>
@@ -538,11 +500,9 @@ async function createCanvasesPageView(navigate: (path: string) => void, mode: Ca
         const name = inst.body.querySelector<HTMLInputElement>('[data-ref="input-config-name"]')?.value.trim() || '';
         const pixelBatchLimit = Number(inst.body.querySelector<HTMLInputElement>('[data-ref="input-config-batch"]')?.value || 10);
         const pixelRechargeSeconds = Number(inst.body.querySelector<HTMLInputElement>('[data-ref="input-config-recharge"]')?.value || 10);
-        const endsVal = inst.body.querySelector<HTMLInputElement>('[data-ref="input-config-ends"]')?.value || '';
 
         inst.setConfirmLoading(true);
         const res = await putApi<CanvasDetailResponse>(`/api/admin/spriteboard/canvases/${canvas.id}`, {
-          endsAt: fromDatetimeLocalValue(endsVal),
           name,
           pixelBatchLimit,
           pixelRechargeSeconds,

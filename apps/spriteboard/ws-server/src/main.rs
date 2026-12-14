@@ -1,15 +1,17 @@
 mod auth;
 mod board;
+mod chat;
 mod config;
 mod overlays;
 mod s3;
 
 use crate::auth::{authenticate_ws_user, validate_origin, verify_internal_signature, AuthUser};
 use crate::board::{
-    apply_stamp_to_board, check_and_expire_ended_canvas, encode_chunk, encode_viewport_chunks,
+    apply_stamp_to_board, encode_chunk, encode_viewport_chunks,
     get_user_quota, load_active_board, place_pixels, AppRuntimeState, InternalStampRequest,
     PlacePixelsRequest, CHUNK_SIZE,
 };
+use crate::chat::ChatManager;
 use crate::config::AppConfig;
 use crate::overlays::{CreateOverlayRoomRequest, OverlayManager, UpdateOverlayRoomRequest};
 use crate::s3::TimelapseArchive;
@@ -36,6 +38,19 @@ static NEXT_CONN_ID: AtomicU64 = AtomicU64::new(1);
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum ClientWsMessage {
+    #[serde(rename_all = "camelCase")]
+    ChatDelete {
+        message_id: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    ChatHistory {
+        channel: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    ChatSend {
+        channel: String,
+        content: String,
+    },
     #[serde(rename_all = "camelCase")]
     OverlayCloseRoom {
         room_id: String,
@@ -142,6 +157,9 @@ async fn handle_ws_client(
     let mut broadcast_rx = state.broadcast_tx.subscribe();
     let conn_id = NEXT_CONN_ID.fetch_add(1, Ordering::Relaxed);
     state.overlays.register_connection(conn_id, out_tx.clone()).await;
+    if let Some(user) = auth_user.as_ref() {
+        state.chat.register_connection(conn_id, user.id, out_tx.clone()).await;
+    }
 
     let sender_task = tokio::spawn(async move {
         loop {
@@ -213,6 +231,10 @@ async fn handle_ws_client(
     let mut chunk_window: VecDeque<Instant> = VecDeque::new();
     let mut place_window: VecDeque<Instant> = VecDeque::new();
     let mut overlay_update_window: VecDeque<Instant> = VecDeque::new();
+    let mut chat_cooldown_window: VecDeque<Instant> = VecDeque::new();
+    let mut chat_burst_window: VecDeque<Instant> = VecDeque::new();
+    let mut chat_history_window: VecDeque<Instant> = VecDeque::new();
+    let mut chat_delete_window: VecDeque<Instant> = VecDeque::new();
 
     while let Some(Ok(msg)) = ws_receiver.next().await {
         match msg {
@@ -232,6 +254,201 @@ async fn handle_ws_client(
                 };
 
                 match parsed {
+                    ClientWsMessage::ChatHistory { channel } => {
+                        let Some(user) = auth_user.as_ref() else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": "UNAUTHORIZED",
+                                        "message": "Authentication is required to read chat."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        if !check_rate_limit(&mut chat_history_window, 20, Duration::from_secs(10)) {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": "RATE_LIMITED",
+                                        "message": "Too many chat history requests."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        }
+                        let active_canvas_id = {
+                            let guard = state.board.read().await;
+                            guard.as_ref().map(|b| b.meta.id)
+                        };
+                        let Some(canvas_id) = active_canvas_id else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_history",
+                                        "channel": channel,
+                                        "allianceUuid": serde_json::Value::Null,
+                                        "allianceName": serde_json::Value::Null,
+                                        "myRole": serde_json::Value::Null,
+                                        "messages": [],
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        match state
+                            .chat
+                            .fetch_history(&state.app_pool, canvas_id, user.id, &channel)
+                            .await
+                        {
+                            Ok(history) => {
+                                let _ = out_tx
+                                    .send(
+                                        json!({
+                                            "type": "chat_history",
+                                            "channel": history.channel,
+                                            "allianceUuid": history.alliance_uuid,
+                                            "allianceName": history.alliance_name,
+                                            "myRole": history.my_role,
+                                            "messages": history.messages,
+                                        })
+                                        .to_string(),
+                                    )
+                                    .await;
+                            }
+                            Err(err) => {
+                                let _ = out_tx
+                                    .send(
+                                        json!({
+                                            "type": "chat_error",
+                                            "code": err.code,
+                                            "message": err.message,
+                                        })
+                                        .to_string(),
+                                    )
+                                    .await;
+                            }
+                        }
+                    }
+                    ClientWsMessage::ChatSend { channel, content } => {
+                        let Some(user) = auth_user.as_ref() else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": "UNAUTHORIZED",
+                                        "message": "Authentication is required to send messages."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        if !check_rate_limit(&mut chat_cooldown_window, 1, Duration::from_secs(2))
+                            || !check_rate_limit(&mut chat_burst_window, 8, Duration::from_secs(30))
+                        {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": "RATE_LIMITED",
+                                        "message": "You are sending messages too fast."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        }
+                        let active_canvas_id = {
+                            let guard = state.board.read().await;
+                            guard.as_ref().map(|b| b.meta.id)
+                        };
+                        let Some(canvas_id) = active_canvas_id else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": "NO_ACTIVE_CANVAS",
+                                        "message": "There is no active canvas."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        if let Err(err) = state
+                            .chat
+                            .send_message(&state.app_pool, canvas_id, user, &channel, &content)
+                            .await
+                        {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": err.code,
+                                        "message": err.message,
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                        }
+                    }
+                    ClientWsMessage::ChatDelete { message_id } => {
+                        let Some(user) = auth_user.as_ref() else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": "UNAUTHORIZED",
+                                        "message": "Authentication is required to delete messages."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        if !check_rate_limit(&mut chat_delete_window, 10, Duration::from_secs(10)) {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": "RATE_LIMITED",
+                                        "message": "Too many delete requests."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        }
+                        let active_canvas_id = {
+                            let guard = state.board.read().await;
+                            guard.as_ref().map(|b| b.meta.id)
+                        };
+                        let Some(canvas_id) = active_canvas_id else {
+                            continue;
+                        };
+                        if let Err(err) = state
+                            .chat
+                            .delete_message(&state.app_pool, canvas_id, user, &message_id)
+                            .await
+                        {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "chat_error",
+                                        "code": err.code,
+                                        "message": err.message,
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                        }
+                    }
                     ClientWsMessage::OverlayListRooms => {
                         let Some(user) = auth_user.as_ref() else {
                             let _ = out_tx
@@ -658,6 +875,7 @@ async fn handle_ws_client(
     }
 
     state.overlays.unregister_connection(conn_id).await;
+    state.chat.unregister_connection(conn_id).await;
     sender_task.abort();
 }
 
@@ -876,6 +1094,7 @@ async fn main() {
 
     let (broadcast_tx, _) = broadcast::channel::<String>(2048);
     let archive = TimelapseArchive::new(config.clone());
+    let chat = Arc::new(ChatManager::new());
     let overlays = OverlayManager::new(broadcast_tx.clone());
 
     let state = Arc::new(AppRuntimeState {
@@ -884,6 +1103,7 @@ async fn main() {
         board: RwLock::new(initial_board),
         broadcast_tx,
         central_pool,
+        chat,
         config: config.clone(),
         overlays,
         redis_client,
@@ -904,7 +1124,6 @@ async fn main() {
         let mut interval = tokio::time::interval(Duration::from_secs(5));
         loop {
             interval.tick().await;
-            check_and_expire_ended_canvas(&expire_state).await;
             expire_state.overlays.sweep_expired_rooms(&expire_state.archive).await;
         }
     });

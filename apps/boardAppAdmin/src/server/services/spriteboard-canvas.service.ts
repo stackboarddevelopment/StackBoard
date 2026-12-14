@@ -10,7 +10,6 @@ interface CanvasDbRow extends RowDataPacket {
   created_at: string;
   created_by: number | null;
   ended_at: string | null;
-  ends_at: string | null;
   id: number;
   is_read_only: number;
   name: string;
@@ -77,7 +76,6 @@ interface PaletteColorInput {
 
 interface CreateCanvasInput {
   activateNow?: boolean;
-  endsAt?: string | null;
   name: string;
   palette?: PaletteColorInput[];
   pixelBatchLimit?: number;
@@ -87,7 +85,6 @@ interface CreateCanvasInput {
 }
 
 interface UpdateCanvasInput {
-  endsAt?: string | null;
   name?: string;
   pixelBatchLimit?: number;
   pixelRechargeSeconds?: number;
@@ -234,7 +231,6 @@ function serializeCanvas(
     activatedAt: row.activated_at,
     createdAt: row.created_at,
     endedAt: row.ended_at,
-    endsAt: row.ends_at,
     id: Number(row.id),
     isReadOnly: Boolean(row.is_read_only),
     name: row.name,
@@ -392,7 +388,6 @@ async function createCanvas(input: CreateCanvasInput, actorUserId: number, ipAdd
   const batchLimit = input.pixelBatchLimit !== undefined ? Number(input.pixelBatchLimit) : 10;
   const rechargeSeconds = input.pixelRechargeSeconds !== undefined ? Number(input.pixelRechargeSeconds) : 10;
   const startsAt = normalizeMysqlDateTime(input.startsAt);
-  const endsAt = normalizeMysqlDateTime(input.endsAt);
 
   if (!name || name.length > 120) {
     throw new CanvasServiceError('Canvas name is required (max 120 characters).');
@@ -405,9 +400,6 @@ async function createCanvas(input: CreateCanvasInput, actorUserId: number, ipAdd
   }
   if (!Number.isInteger(rechargeSeconds) || rechargeSeconds < 0 || rechargeSeconds > 86400) {
     throw new CanvasServiceError('Pixel recharge seconds must be between 0 and 86400.');
-  }
-  if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
-    throw new CanvasServiceError('End date must be after start date.');
   }
 
   const rawPalette: PaletteColorInput[] = Array.isArray(input.palette) && input.palette.length > 0
@@ -463,8 +455,8 @@ async function createCanvas(input: CreateCanvasInput, actorUserId: number, ipAdd
     const [insertRes] = await conn.execute<ResultSetHeader>(
       `INSERT INTO canvases (
          uuid, slug, name, pixel_batch_limit, pixel_recharge_seconds, status,
-         is_read_only, starts_at, ends_at, activated_at, created_by, updated_by
-       ) VALUES (?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?, ?, ?)`,
+         is_read_only, starts_at, activated_at, created_by, updated_by
+       ) VALUES (?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?, ?)`,
       [
         uuid,
         slug,
@@ -473,7 +465,6 @@ async function createCanvas(input: CreateCanvasInput, actorUserId: number, ipAdd
         rechargeSeconds,
         initialStatus,
         startsAt,
-        endsAt,
         input.activateNow ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null,
         actorUserId,
         actorUserId,
@@ -561,9 +552,6 @@ async function updateCanvas(
     const nextStartsAt = input.startsAt !== undefined
       ? normalizeMysqlDateTime(input.startsAt)
       : existing.starts_at;
-    const nextEndsAt = input.endsAt !== undefined
-      ? normalizeMysqlDateTime(input.endsAt)
-      : existing.ends_at;
 
     if (!nextName || nextName.length > 120) {
       throw new CanvasServiceError('Canvas name is required (max 120 characters).');
@@ -574,16 +562,13 @@ async function updateCanvas(
     if (!Number.isInteger(nextRecharge) || nextRecharge < 0 || nextRecharge > 86400) {
       throw new CanvasServiceError('Pixel recharge seconds must be between 0 and 86400.');
     }
-    if (nextStartsAt && nextEndsAt && new Date(nextEndsAt) <= new Date(nextStartsAt)) {
-      throw new CanvasServiceError('End date must be after start date.');
-    }
 
     await conn.execute(
       `UPDATE canvases
        SET name = ?, pixel_batch_limit = ?,
-           pixel_recharge_seconds = ?, starts_at = ?, ends_at = ?, updated_by = ?
+           pixel_recharge_seconds = ?, starts_at = ?, updated_by = ?
        WHERE id = ?`,
-      [nextName, nextBatch, nextRecharge, nextStartsAt, nextEndsAt, actorUserId, canvasId]
+      [nextName, nextBatch, nextRecharge, nextStartsAt, actorUserId, canvasId]
     );
 
     await conn.execute(
@@ -593,14 +578,12 @@ async function updateCanvas(
         canvasId,
         actorUserId,
         JSON.stringify({
-          endsAt: existing.ends_at,
           name: existing.name,
           pixelBatchLimit: existing.pixel_batch_limit,
           pixelRechargeSeconds: existing.pixel_recharge_seconds,
           startsAt: existing.starts_at,
         }),
         JSON.stringify({
-          endsAt: nextEndsAt,
           name: nextName,
           pixelBatchLimit: nextBatch,
           pixelRechargeSeconds: nextRecharge,

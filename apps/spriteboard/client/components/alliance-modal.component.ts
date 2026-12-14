@@ -20,7 +20,9 @@ import {
   updateAllianceMemberRole,
   uploadAllianceAvatar,
   uploadAllianceBanner,
+  uploadOverlayImage,
 } from '../services/alliance.service.js';
+import { CanvasWsClient, type WsOverlayRoom } from '../services/canvas-ws.service.js';
 import { currentUser, linkedAccounts, setAuthState } from '../services/api.service.js';
 import { escapeHtml, setupDropdown } from '../utils/dom.util.js';
 import { i18n } from '../i18n/i18n.service.js';
@@ -29,10 +31,213 @@ import { renderIcons } from '../services/icon.service.js';
 import { toast } from '../services/toast.service.js';
 
 interface AlliancesModalCallbacks {
+  activeOverlayRoom?: WsOverlayRoom | null;
+  getViewportCenter?: () => { x: number; y: number };
+  navigate?: (path: string) => void;
   onAllianceChanged?: () => void | Promise<void>;
-  onOpenOverlays?: () => void;
   onStartSetHq?: (alliance: AllianceSummary) => void;
   onTeleportHq?: (alliance: AllianceSummary) => void;
+  wsClient?: CanvasWsClient | null;
+}
+
+interface CreateOverlayModalOptions {
+  defaultCenterX: number;
+  defaultCenterY: number;
+  onCreated?: () => void;
+  wsClient: CanvasWsClient;
+}
+
+function clampOverlaySize(val: number): number {
+  return Math.max(8, Math.min(2000, Math.round(val)));
+}
+
+function openCreateOverlayModal(options: CreateOverlayModalOptions): void {
+  let selectedFile: File | null = null;
+  let naturalWidth = 0;
+  let naturalHeight = 0;
+  let objectPreviewUrl: string | null = null;
+
+  const revokePreview = (): void => {
+    if (objectPreviewUrl) {
+      URL.revokeObjectURL(objectPreviewUrl);
+      objectPreviewUrl = null;
+    }
+  };
+
+  const modal = openModal({
+    bodyHtml: `
+      <div class="component-stack" data-ref="create-overlay-form">
+        <div class="component-field-group">
+          <label class="component-field-label" for="field-overlay-title">${escapeHtml(i18n.t('overlays.room_title_label'))}</label>
+          <input
+            id="field-overlay-title"
+            type="text"
+            class="component-input"
+            data-ref="overlay-title-input"
+            maxlength="60"
+            placeholder="${escapeHtml(i18n.t('overlays.room_title_placeholder'))}"
+            autocomplete="off"
+          />
+          <div class="component-field-hint">${escapeHtml(i18n.t('overlays.room_title_hint'))}</div>
+        </div>
+        <div class="component-field-group">
+          <label class="component-field-label" for="field-overlay-max-members">${escapeHtml(i18n.t('overlays.max_members_label'))}</label>
+          <input
+            id="field-overlay-max-members"
+            type="number"
+            class="component-input"
+            data-ref="overlay-max-members-input"
+            min="2"
+            max="500"
+            value="50"
+          />
+          <div class="component-field-hint">${escapeHtml(i18n.t('overlays.max_members_hint'))}</div>
+        </div>
+        <div class="component-field-group">
+          <label class="component-field-label" for="field-overlay-image">${escapeHtml(i18n.t('overlays.image_label'))}</label>
+          <button
+            type="button"
+            class="component-dropdown__trigger component-dropdown__trigger--full"
+            data-ref="btn-pick-overlay-file"
+          >
+            <span class="component-dropdown__trigger-left">
+              <span class="component-icon component-dropdown__trigger-icon">photo_library</span>
+              <span class="component-dropdown__trigger-text" data-ref="overlay-file-name">${escapeHtml(i18n.t('overlays.image_pick_btn'))}</span>
+            </span>
+            <span class="component-icon component-dropdown__trigger-icon">upload</span>
+          </button>
+          <div class="component-field-hint">${escapeHtml(i18n.t('overlays.image_hint'))}</div>
+          <input
+            id="field-overlay-image"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            style="display: none;"
+            data-ref="overlay-file-input"
+          />
+        </div>
+      </div>
+    `,
+    cancelText: i18n.t('common.cancel'),
+    confirmClass: 'component-button--black',
+    confirmText: i18n.t('overlays.create_submit'),
+    description: i18n.t('overlays.create_desc'),
+    onClose: () => {
+      revokePreview();
+    },
+    showCancel: true,
+    showConfirm: true,
+    size: 'md',
+    title: i18n.t('overlays.create_title'),
+    async onConfirm(inst) {
+      inst.clearError();
+      const titleEl = inst.body.querySelector<HTMLInputElement>('[data-ref="overlay-title-input"]');
+      const maxEl = inst.body.querySelector<HTMLInputElement>('[data-ref="overlay-max-members-input"]');
+      const rawTitle = (titleEl?.value || '').trim().replace(/\s+/g, ' ');
+      if (rawTitle.length < 2 || rawTitle.length > 60) {
+        inst.showError(i18n.t('overlays.room_title_hint'));
+        return false;
+      }
+
+      const maxMembers = Math.max(2, Math.min(500, Math.round(Number(maxEl?.value) || 50)));
+      let width = 128;
+      let height = 128;
+      if (naturalWidth > 0 && naturalHeight > 0) {
+        const maxDim = Math.max(naturalWidth, naturalHeight);
+        if (maxDim > 400) {
+          const ratio = 400 / maxDim;
+          width = clampOverlaySize(naturalWidth * ratio);
+          height = clampOverlaySize(naturalHeight * ratio);
+        } else {
+          width = clampOverlaySize(naturalWidth);
+          height = clampOverlaySize(naturalHeight);
+        }
+      }
+
+      let imageUrl: string | undefined;
+      let imageS3Key: string | undefined;
+
+      if (selectedFile) {
+        inst.setConfirmLoading(true, i18n.t('overlays.uploading'));
+        try {
+          const uploadRes = await uploadOverlayImage(selectedFile);
+          if (!uploadRes.ok || !uploadRes.imageUrl || !uploadRes.imageKey) {
+            inst.showError(uploadRes.error || i18n.t('common.error'));
+            inst.setConfirmLoading(false);
+            return false;
+          }
+          imageUrl = uploadRes.imageUrl;
+          imageS3Key = uploadRes.imageKey;
+        } catch (err) {
+          inst.showError(err instanceof Error ? err.message : i18n.t('common.error'));
+          inst.setConfirmLoading(false);
+          return false;
+        }
+      }
+
+      const x = Math.round(options.defaultCenterX - width / 2);
+      const y = Math.round(options.defaultCenterY - height / 2);
+      const sent = options.wsClient.createOverlayRoom({
+        height,
+        imageS3Key,
+        imageUrl,
+        maxMembers,
+        naturalHeight,
+        naturalWidth,
+        opacity: 0.75,
+        pixelated: true,
+        title: rawTitle,
+        width,
+        x,
+        y,
+      });
+      if (!sent) {
+        inst.showError(i18n.t('canvas.ws_disconnected'));
+        inst.setConfirmLoading(false);
+        return false;
+      }
+
+      options.onCreated?.();
+      return true;
+    },
+  });
+
+  renderIcons(modal.body);
+
+  const fileInput = modal.body.querySelector<HTMLInputElement>('[data-ref="overlay-file-input"]');
+  const pickBtn = modal.body.querySelector<HTMLButtonElement>('[data-ref="btn-pick-overlay-file"]');
+  const fileNameEl = modal.body.querySelector<HTMLElement>('[data-ref="overlay-file-name"]');
+
+  pickBtn?.addEventListener('click', () => {
+    fileInput?.click();
+  });
+
+  fileInput?.addEventListener('change', () => {
+    const file = fileInput.files?.[0] || null;
+    revokePreview();
+    selectedFile = file;
+    naturalWidth = 0;
+    naturalHeight = 0;
+
+    if (!file) {
+      if (fileNameEl) {
+        fileNameEl.textContent = i18n.t('overlays.image_pick_btn');
+      }
+      return;
+    }
+
+    objectPreviewUrl = URL.createObjectURL(file);
+    const previewUrl = objectPreviewUrl;
+    const probe = new Image();
+    probe.onload = () => {
+      naturalWidth = probe.naturalWidth || 0;
+      naturalHeight = probe.naturalHeight || 0;
+    };
+    probe.src = previewUrl;
+
+    if (fileNameEl) {
+      fileNameEl.textContent = file.name;
+    }
+  });
 }
 
 const ROLE_RANK: Record<AllianceRole, number> = {
@@ -231,12 +436,21 @@ function openAlliancesModal(
   initialAllianceUuid?: string
 ): void {
   let activeFilterDropdown: { destroy: () => void } | null = null;
+  let unsubscribeOverlayWs: (() => void) | null = null;
+
+  const detachOverlayWs = (): void => {
+    if (unsubscribeOverlayWs) {
+      unsubscribeOverlayWs();
+      unsubscribeOverlayWs = null;
+    }
+  };
 
   const modal = openModal({
     bodyHtml: '<div class="component-explorer" data-ref="alliances-modal-root"></div>',
     onClose: () => {
       activeFilterDropdown?.destroy();
       activeFilterDropdown = null;
+      detachOverlayWs();
     },
     showCancel: false,
     showConfirm: false,
@@ -248,7 +462,7 @@ function openAlliancesModal(
   if (!root) return;
 
   let mode: 'list' | 'detail' = initialAllianceUuid ? 'detail' : 'list';
-  let detailTab: 'overview' | 'members' | 'bans' = 'overview';
+  let detailTab: 'overview' | 'members' | 'overlays' | 'bans' = 'overview';
   let myAlliance: AllianceSummary | null = null;
   let selectedAlliance: AllianceSummary | null = null;
 
@@ -268,6 +482,10 @@ function openAlliancesModal(
 
   let bansItems: AllianceBanItem[] = [];
   let bansLoading = false;
+
+  let currentActiveOverlay: WsOverlayRoom | null = callbacks.activeOverlayRoom ?? null;
+  let overlayRooms: WsOverlayRoom[] = [];
+  let overlaysLoading = false;
 
   let listDebounceTimer: number | null = null;
   let membersDebounceTimer: number | null = null;
@@ -316,6 +534,7 @@ function openAlliancesModal(
 
     root.querySelector<HTMLElement>('[data-action="nav-explore"]')?.addEventListener('click', () => {
       if (mode !== 'list') {
+        detachOverlayWs();
         mode = 'list';
         selectedAlliance = null;
         void loadList();
@@ -417,6 +636,44 @@ function openAlliancesModal(
     } finally {
       bansLoading = false;
       renderContent();
+    }
+  };
+
+  const loadOverlays = (): void => {
+    if (!selectedAlliance || selectedAlliance.myRole === null || !callbacks.wsClient) {
+      overlaysLoading = false;
+      overlayRooms = [];
+      renderContent();
+      return;
+    }
+
+    const wsClient = callbacks.wsClient;
+    detachOverlayWs();
+    unsubscribeOverlayWs = wsClient.onMessage((msg) => {
+      if (mode !== 'detail' || detailTab !== 'overlays') return;
+      if (msg.type === 'overlay_rooms_list') {
+        overlaysLoading = false;
+        overlayRooms = msg.rooms || [];
+        renderContent();
+      } else if (msg.type === 'overlay_rooms_changed') {
+        wsClient.listOverlayRooms();
+      } else if (msg.type === 'overlay_room_joined') {
+        currentActiveOverlay = msg.room;
+        renderContent();
+      } else if (msg.type === 'overlay_room_closed') {
+        if (currentActiveOverlay?.roomId === msg.roomId) {
+          currentActiveOverlay = null;
+        }
+        wsClient.listOverlayRooms();
+      }
+    });
+
+    overlaysLoading = true;
+    renderContent();
+    if (!wsClient.listOverlayRooms()) {
+      overlaysLoading = false;
+      renderContent();
+      toast.error(i18n.t('canvas.ws_disconnected'));
     }
   };
 
@@ -724,50 +981,11 @@ function openAlliancesModal(
             <span class="component-stat-card__value" data-ref="stat-alliance-hq">${escapeHtml(hqDisplay)}</span>
           </div>
         </div>
-        <div class="component-list-row">
-          <div class="component-list-row__main">
-            <div class="component-list-row__title">${escapeHtml(i18n.t('alliances.leader_label', { username: d.leaderUsername }))}</div>
-            ${
-              currentUser && myAlliance && myAlliance.uuid !== d.uuid
-                ? `<div class="component-list-row__meta">${escapeHtml(i18n.t('alliances.already_member_notice'))}</div>`
-                : ''
-            }
-          </div>
-          <div class="component-list-row__actions">
-            ${
-              isLeader
-                ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-detail-rename-alliance">
-                     <span class="component-icon">edit</span>
-                     <span>${escapeHtml(i18n.t('alliances.rename_btn', { cost: 150 }))}</span>
-                   </button>`
-                : ''
-            }
-            ${
-              isMember && callbacks.onOpenOverlays
-                ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-detail-open-overlays">
-                     <span class="component-icon">layers</span>
-                     <span>${escapeHtml(i18n.t('overlays.title'))}</span>
-                   </button>`
-                : ''
-            }
-            ${
-              isLeader && !d.hqPlaced
-                ? `<button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-detail-define-hq">
-                     <span class="component-icon">crop_square</span>
-                     <span>${escapeHtml(i18n.t('alliances.define_hq_btn'))}</span>
-                   </button>`
-                : ''
-            }
-            ${
-              d.hqPlaced
-                ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-detail-go-hq">
-                     <span class="component-icon">center_focus_strong</span>
-                     <span>${escapeHtml(i18n.t('alliances.go_hq_btn'))}</span>
-                   </button>`
-                : ''
-            }
-          </div>
-        </div>
+        ${
+          currentUser && myAlliance && myAlliance.uuid !== d.uuid
+            ? `<div class="component-banner component-banner--neutral">${escapeHtml(i18n.t('alliances.already_member_notice'))}</div>`
+            : ''
+        }
       `;
     } else if (detailTab === 'members') {
       const membersHtml = membersLoading
@@ -852,6 +1070,114 @@ function openAlliancesModal(
             : ''
         }
       `;
+    } else if (detailTab === 'overlays') {
+      if (!isMember) {
+        tabBodyHtml = `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('overlays.members_only_notice'))}</div></div>`;
+      } else {
+        const isPro = currentUser?.subscription_tier === 'pro';
+        const roomsHtml = overlaysLoading
+          ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('common.loading'))}</div></div>`
+          : overlayRooms.length === 0
+            ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('overlays.empty_rooms'))}</div></div>`
+            : overlayRooms
+                .map((r) => {
+                  const isJoined = currentActiveOverlay?.roomId === r.roomId;
+                  const isFull = !isJoined && r.memberCount >= r.maxMembers;
+                  const posText = i18n.t('overlays.position_size', {
+                    h: r.height,
+                    w: r.width,
+                    x: r.x,
+                    y: r.y,
+                  });
+                  return `
+                    <div class="component-list-row" data-room-id="${escapeHtml(r.roomId)}">
+                      <div class="component-thumb">
+                        ${
+                          r.imageUrl
+                            ? `<img class="component-thumb__img" src="${escapeHtml(r.imageUrl)}" alt="${escapeHtml(r.title)}" />`
+                            : '<span class="component-icon">layers</span>'
+                        }
+                      </div>
+                      <div class="component-list-row__main">
+                        <div class="component-list-row__title">
+                          <span class="component-live-dot ${r.hostConnected ? '' : 'is-warning'}"></span>
+                          <span>${escapeHtml(r.title)}</span>
+                          <span class="component-badge component-badge--sm ${r.hostConnected ? 'component-badge--success' : 'component-badge--warning'}">
+                            ${escapeHtml(r.hostConnected ? i18n.t('overlays.live_badge') : i18n.t('overlays.host_disconnected_badge'))}
+                          </span>
+                          ${
+                            r.locked
+                              ? `<span class="component-badge component-badge--sm component-badge--neutral">${escapeHtml(i18n.t('overlays.locked_badge'))}</span>`
+                              : ''
+                          }
+                          ${
+                            isJoined
+                              ? `<span class="component-badge component-badge--sm component-badge--info">${escapeHtml(i18n.t('overlays.active_badge'))}</span>`
+                              : ''
+                          }
+                        </div>
+                        <div class="component-list-row__meta">
+                          <span>${escapeHtml(i18n.t('overlays.host_label', { username: r.hostUsername }))}</span>
+                          <span>${escapeHtml(i18n.t('overlays.members_ratio', { count: r.memberCount, max: r.maxMembers }))}</span>
+                          <span>${escapeHtml(posText)}</span>
+                        </div>
+                      </div>
+                      <div class="component-list-row__actions">
+                        ${
+                          isJoined
+                            ? `<button type="button" class="component-button component-button--h34 component-button--secondary" disabled>
+                                 ${escapeHtml(i18n.t('overlays.active_badge'))}
+                               </button>`
+                            : isFull
+                              ? `<button type="button" class="component-button component-button--h34 component-button--secondary" disabled>
+                                   ${escapeHtml(i18n.t('overlays.full_badge'))}
+                                 </button>`
+                              : `<button type="button" class="component-button component-button--h34 component-button--black" data-action="join-overlay" data-room-id="${escapeHtml(r.roomId)}">
+                                   ${escapeHtml(i18n.t('alliances.join_btn'))}
+                                 </button>`
+                        }
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('');
+
+        tabBodyHtml = `
+          ${
+            !isPro
+              ? `<div class="component-list-row" data-ref="overlays-pro-notice">
+                   <div class="component-list-row__main">
+                     <div class="component-list-row__title">
+                       <span class="component-badge component-badge--sm component-badge--warning">${escapeHtml(i18n.t('overlays.pro_required_badge'))}</span>
+                       <span>${escapeHtml(i18n.t('overlays.pro_required_notice'))}</span>
+                     </div>
+                   </div>
+                   <div class="component-list-row__actions">
+                     <button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-overlays-upgrade-pro">
+                       ${escapeHtml(i18n.t('overlays.upgrade_pro_btn'))}
+                     </button>
+                   </div>
+                 </div>`
+              : ''
+          }
+          <div class="component-toolbar-row">
+            <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-refresh-overlays">
+              <span class="component-icon">refresh</span>
+            </button>
+            <div class="component-list-row__main"></div>
+            <button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-create-overlay">
+              <span class="component-icon">add</span>
+              <span>${escapeHtml(i18n.t('overlays.create_button'))}</span>
+              ${
+                !isPro
+                  ? `<span class="component-badge component-badge--sm component-badge--warning">${escapeHtml(i18n.t('overlays.pro_required_badge'))}</span>`
+                  : ''
+              }
+            </button>
+          </div>
+          <div class="component-list" data-ref="overlays-list">${roomsHtml}</div>
+        `;
+      }
     } else if (detailTab === 'bans') {
       const bansHtml = bansLoading
         ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('common.loading'))}</div></div>`
@@ -907,6 +1233,22 @@ function openAlliancesModal(
         }
         ${
           isLeader
+            ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-detail-rename-alliance">
+                 <span class="component-icon">edit</span>
+                 <span>${escapeHtml(i18n.t('alliances.rename_btn', { cost: 150 }))}</span>
+               </button>`
+            : ''
+        }
+        ${
+          isLeader && !d.hqPlaced
+            ? `<button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-detail-define-hq">
+                 <span class="component-icon">crop_square</span>
+                 <span>${escapeHtml(i18n.t('alliances.define_hq_btn'))}</span>
+               </button>`
+            : ''
+        }
+        ${
+          isLeader
             ? `<button type="button" class="component-button component-button--h34 component-button--danger" data-ref="btn-disband-alliance">${escapeHtml(i18n.t('alliances.disband_btn'))}</button>`
             : ''
         }
@@ -958,6 +1300,7 @@ function openAlliancesModal(
       <div class="component-tabs">
         <button type="button" class="component-tab ${detailTab === 'overview' ? 'is-active' : ''}" data-action="switch-tab" data-tab="overview">${escapeHtml(i18n.t('alliances.tab_overview'))}</button>
         <button type="button" class="component-tab ${detailTab === 'members' ? 'is-active' : ''}" data-action="switch-tab" data-tab="members">${escapeHtml(i18n.t('alliances.tab_members'))} (${d.memberCount.toLocaleString()})</button>
+        <button type="button" class="component-tab ${detailTab === 'overlays' ? 'is-active' : ''}" data-action="switch-tab" data-tab="overlays">${escapeHtml(i18n.t('overlays.title'))}</button>
         ${
           isStaff
             ? `<button type="button" class="component-tab ${detailTab === 'bans' ? 'is-active' : ''}" data-action="switch-tab" data-tab="bans">${escapeHtml(i18n.t('alliances.tab_bans'))}</button>`
@@ -1030,6 +1373,7 @@ function openAlliancesModal(
     }
 
     root.querySelector<HTMLElement>('[data-ref="btn-back-list"]')?.addEventListener('click', () => {
+      detachOverlayWs();
       mode = 'list';
       selectedAlliance = null;
       void loadList();
@@ -1037,16 +1381,66 @@ function openAlliancesModal(
 
     root.querySelectorAll<HTMLElement>('[data-action="switch-tab"]').forEach((tabBtn) => {
       tabBtn.addEventListener('click', () => {
-        const nextTab = tabBtn.getAttribute('data-tab') as 'overview' | 'members' | 'bans';
+        const nextTab = tabBtn.getAttribute('data-tab') as 'overview' | 'members' | 'overlays' | 'bans';
+        if (nextTab !== 'overlays') {
+          detachOverlayWs();
+        }
         detailTab = nextTab;
         if (nextTab === 'members') {
           membersPage = 1;
           void loadMembers(d.uuid);
+        } else if (nextTab === 'overlays') {
+          loadOverlays();
         } else if (nextTab === 'bans') {
           void loadBans(d.uuid);
         } else {
           renderContent();
         }
+      });
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-overlays-upgrade-pro"]')?.addEventListener('click', () => {
+      modal.close();
+      callbacks.navigate?.('/pricing');
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-refresh-overlays"]')?.addEventListener('click', () => {
+      loadOverlays();
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-create-overlay"]')?.addEventListener('click', () => {
+      const isPro = currentUser?.subscription_tier === 'pro';
+      if (!isPro) {
+        toast.info(i18n.t('overlays.pro_required_notice'));
+        modal.close();
+        callbacks.navigate?.('/pricing');
+        return;
+      }
+      if (!callbacks.wsClient) {
+        toast.error(i18n.t('canvas.ws_disconnected'));
+        return;
+      }
+      const center = callbacks.getViewportCenter ? callbacks.getViewportCenter() : { x: 0, y: 0 };
+      openCreateOverlayModal({
+        defaultCenterX: center.x,
+        defaultCenterY: center.y,
+        onCreated: () => {
+          modal.close();
+        },
+        wsClient: callbacks.wsClient,
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="join-overlay"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const roomId = btn.getAttribute('data-room-id') || '';
+        if (!roomId || !callbacks.wsClient) return;
+        const sent = callbacks.wsClient.joinOverlayRoom(roomId);
+        if (!sent) {
+          toast.error(i18n.t('canvas.ws_disconnected'));
+          return;
+        }
+        modal.close();
       });
     });
 
@@ -1064,16 +1458,6 @@ function openAlliancesModal(
     root.querySelector<HTMLElement>('[data-ref="btn-detail-define-hq"]')?.addEventListener('click', () => {
       modal.close();
       callbacks.onStartSetHq?.(d);
-    });
-
-    root.querySelector<HTMLElement>('[data-ref="btn-detail-open-overlays"]')?.addEventListener('click', () => {
-      modal.close();
-      callbacks.onOpenOverlays?.();
-    });
-
-    root.querySelector<HTMLElement>('[data-ref="btn-detail-go-hq"]')?.addEventListener('click', () => {
-      modal.close();
-      callbacks.onTeleportHq?.(d);
     });
 
     root.querySelector<HTMLElement>('[data-ref="btn-join-alliance"]')?.addEventListener('click', async () => {

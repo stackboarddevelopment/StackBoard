@@ -13,7 +13,6 @@ import {
   createSettingsSecurityView,
 } from '../views/settings.view.js';
 import { createStoreCheckoutView } from '../views/store-checkout.view.js';
-import { createStoreView } from '../views/store.view.js';
 import { currentUser, fetchCurrentUser, getCachedPreferences, onAuthChange } from '../services/api.service.js';
 import { finishNavigationProgress, startNavigationProgress } from '../services/navigation-progress.service.js';
 import { i18n, t } from '../i18n/i18n.service.js';
@@ -26,7 +25,7 @@ import { themeService } from '../services/theme.service.js';
 interface RouteConfig {
   isNotFound?: boolean;
   path: string;
-  railId: 'help' | 'home' | 'login' | 'none' | 'settings' | 'store';
+  railId: 'help' | 'home' | 'login' | 'none' | 'settings';
   titleKey: string;
 }
 
@@ -50,8 +49,7 @@ const ROUTES: Record<string, RouteConfig> = {
   '/settings/guest': { path: '/settings/guest', railId: 'settings', titleKey: 'seo.settings_title' },
   '/settings/purchases': { path: '/settings/purchases', railId: 'login', titleKey: 'seo.purchases_title' },
   '/settings/security': { path: '/settings/security', railId: 'login', titleKey: 'seo.security_title' },
-  '/store': { path: '/store', railId: 'store', titleKey: 'seo.store_title' },
-  '/store/checkout': { path: '/store/checkout', railId: 'store', titleKey: 'seo.store_checkout_title' },
+  '/store/checkout': { path: '/store/checkout', railId: 'home', titleKey: 'seo.store_checkout_title' },
 };
 
 class LayoutNavController {
@@ -232,7 +230,6 @@ class LayoutNavController {
     }
 
     const railHome = document.querySelector<HTMLElement>('[data-ref="rail-item-home"]');
-    const railStore = document.querySelector<HTMLElement>('[data-ref="rail-item-store"]');
     const railHelp = document.querySelector<HTMLElement>('[data-ref="rail-item-help"]');
     const railSettings = document.querySelector<HTMLElement>('[data-ref="rail-item-settings"]');
     const railLogin = document.querySelector<HTMLElement>('[data-ref="rail-item-login"]');
@@ -242,13 +239,6 @@ class LayoutNavController {
       this.currentDrawerMode = 'general';
       this.setDrawerOpen(false);
       void this.navigate('/');
-    });
-
-    railStore?.addEventListener('click', (e: MouseEvent) => {
-      e.preventDefault();
-      this.currentDrawerMode = 'general';
-      this.setDrawerOpen(false);
-      void this.navigate('/store');
     });
 
     railHelp?.addEventListener('click', (e: MouseEvent) => {
@@ -444,8 +434,6 @@ class LayoutNavController {
             nextView = await createPricingView((p) => this.navigate(p));
           } else if (targetRoute.path === '/checkout') {
             nextView = await createCheckoutView((p) => this.navigate(p));
-          } else if (targetRoute.path === '/store') {
-            nextView = await createStoreView((p) => this.navigate(p));
           } else if (targetRoute.path === '/store/checkout') {
             nextView = await createStoreCheckoutView((p) => this.navigate(p));
           } else if (targetRoute.path.startsWith('/help')) {
@@ -478,7 +466,7 @@ class LayoutNavController {
     }
   }
 
-  private updateRailActiveState(activeId: 'help' | 'home' | 'login' | 'none' | 'settings' | 'store'): void {
+  private updateRailActiveState(activeId: 'help' | 'home' | 'login' | 'none' | 'settings'): void {
     const railItems = document.querySelectorAll<HTMLElement>('.component-rail__item');
     railItems.forEach((item) => {
       const id = item.getAttribute('data-rail-id');
@@ -703,13 +691,6 @@ class LayoutNavController {
         isActive: this.currentPath === '/',
         name: t('drawer.home'),
         ref: 'btn-nav-home',
-      });
-      html += this.renderDrawerNavButton({
-        href: '/store',
-        icon: 'diamond',
-        isActive: this.currentPath === '/store',
-        name: t('drawer.store'),
-        ref: 'btn-nav-store',
       });
       html += `</div>`;
       this.drawerBodyEl.innerHTML = html;

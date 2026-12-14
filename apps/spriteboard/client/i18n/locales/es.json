@@ -213,6 +213,23 @@
     "zoom_in": "Acercar",
     "zoom_out": "Alejar"
   },
+  "chat": {
+    "blocked_error": "Estás bloqueado y no puedes enviar mensajes en el chat.",
+    "close_drawer": "Cerrar chat",
+    "delete_btn": "Eliminar mensaje",
+    "deleted_success": "Mensaje eliminado.",
+    "disconnected": "Chat desconectado. Reconectando...",
+    "empty_alliance": "Aún no hay mensajes en el chat de tu alianza.",
+    "empty_global": "Aún no hay mensajes en el chat global.",
+    "input_placeholder": "Escribe un mensaje...",
+    "no_alliance_notice": "Únete o crea una alianza para usar el chat privado de alianza.",
+    "open_alliances_btn": "Explorar alianzas",
+    "rate_limited": "Espera un momento antes de enviar otro mensaje.",
+    "send_btn": "Enviar",
+    "tab_alliance": "Alianza",
+    "tab_global": "Global",
+    "title": "Chat"
+  },
   "checkout": {
     "already_active_desc": "Tu cuenta ya dispone de todos los beneficios y herramientas de la suscripción Spriteboard Pro activas.",
     "already_active_title": "Ya cuentas con el plan Spriteboard Pro",
@@ -443,6 +460,7 @@
     "locked_badge": "Fijada",
     "max_members_hint": "Entre 2 y 500 miembros simultáneos.",
     "max_members_label": "Límite de miembros",
+    "members_only_notice": "Únete a esta alianza para ver y participar en sus salas de transmisión.",
     "members_ratio": "{count} / {max}",
     "no_image_label": "Sin imagen cargada",
     "opacity_label": "Opacidad ({percent}%)",
