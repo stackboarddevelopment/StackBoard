@@ -1,8 +1,55 @@
-import { CanvasWsClient, WsCanvasMeta, WsQuotaInfo, WsServerMessage } from '../services/canvas-ws.service.js';
-import { currentUser, getApi, onAuthChange } from '../services/api.service.js';
+import {
+  type AllianceHqItem,
+  type AllianceSummary,
+  getMyAlliance,
+  listCanvasHqs,
+  setAllianceHq,
+  uploadOverlayImage,
+} from '../services/alliance.service.js';
+import { applyImageStamp, getStampConfig } from '../services/stamp.service.js';
+import {
+  STAMP_MAX_DIMENSION,
+  STAMP_MIN_DIMENSION,
+  STAMP_TRANSPARENT_BYTE,
+  calculateStampCoinCost,
+  encodeUint8ToBase64,
+  quantizeImageToPalette,
+} from '../utils/image-stamp.util.js';
+import {
+  CanvasWsClient,
+  type WsCanvasMeta,
+  type WsOverlayRoom,
+  type WsQuotaInfo,
+  type WsServerMessage,
+} from '../services/canvas-ws.service.js';
+import { currentUser, getApi, linkedAccounts, onAuthChange, setAuthState } from '../services/api.service.js';
+import { escapeHtml, registerViewCleanup } from '../utils/dom.util.js';
+import { getCoinsBalance } from '../services/coins.service.js';
 import { i18n } from '../i18n/i18n.service.js';
-import { registerViewCleanup } from '../utils/dom.util.js';
+import { openAlliancesModal } from '../components/alliance-modal.component.js';
+import { openCanvasShopModal } from '../components/canvas-shop-modal.component.js';
+import { openConfirmModal } from '../components/modal.component.js';
+import { openOverlaysModal } from '../components/overlay-modal.component.js';
+import { openStampPickerModal } from '../components/stamp-modal.component.js';
+import { renderIcons } from '../services/icon.service.js';
 import { toast } from '../services/toast.service.js';
+
+type InteractiveBoxDragMode = 'move' | 'nw' | 'ne' | 'sw' | 'se';
+
+interface StampPlacementState {
+  coinCost: number;
+  dither: boolean;
+  file: File;
+  height: number;
+  img: HTMLImageElement;
+  indices: Uint8Array;
+  isSubmitting: boolean;
+  previewCanvas: HTMLCanvasElement;
+  visiblePixels: number;
+  width: number;
+  x: number;
+  y: number;
+}
 
 interface ActiveCanvasApiResponse {
   canvas: WsCanvasMeta | null;
@@ -23,6 +70,15 @@ interface LivePixelOverride {
 
 const COOLDOWN_RING_RADIUS = 16;
 const COOLDOWN_RING_CIRCUMFERENCE = 2 * Math.PI * COOLDOWN_RING_RADIUS;
+const HQ_SIZE = 2000;
+const MAX_COORD = 1_000_000;
+const MAX_OVERLAY_SIZE = 2000;
+const MAX_SYNCED_CHUNK_KEYS = 20000;
+const MAX_VIEWPORT_CACHE_AREA = 2500;
+const MAX_ZOOM = 64;
+const MIN_OVERLAY_SIZE = 8;
+const MIN_ZOOM = 0.25;
+const OVERLAY_HANDLE_RADIUS = 12;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
@@ -30,17 +86,17 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function setSvgIconName(svg: SVGSVGElement, iconName: string): void {
-  const use = svg.querySelector('use');
-  if (!use) {
-    return;
-  }
-  const href = `/icons.svg#${iconName}`;
-  if (use.getAttribute('href') === href) {
-    return;
-  }
-  use.setAttribute('href', href);
-  use.setAttributeNS(XLINK_NS, 'xlink:href', href);
+function rectsOverlap(
+  ax: number,
+  ay: number,
+  aw: number,
+  ah: number,
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number
+): boolean {
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
 function createSvgIcon(iconName: string, className: string): SVGSVGElement {
@@ -96,7 +152,14 @@ function pixelKey(x: number, y: number): string {
   return `${x},${y}`;
 }
 
-async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLElement> {
+function getEffectiveRechargeSeconds(baseSeconds: number): number {
+  if (currentUser?.subscription_tier === 'pro' && baseSeconds > 0) {
+    return Math.max(1, Math.floor(baseSeconds / 2));
+  }
+  return baseSeconds;
+}
+
+async function createHomeView(navigate?: (path: string) => void): Promise<HTMLElement> {
   const container = document.createElement('div');
   container.className = 'component-container component-container--full';
   container.setAttribute('data-ref', 'home-canvas-container');
@@ -109,23 +172,21 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   hudEl.className = 'component-stage__hud';
   hudEl.setAttribute('data-ref', 'canvas-hud');
 
-  const statusPill = document.createElement('div');
-  statusPill.className = 'component-stage__pill';
-  statusPill.setAttribute('data-ref', 'canvas-status-pill');
+  const hudLeftEl = document.createElement('div');
+  hudLeftEl.className = 'component-stage__hud-stack';
+  hudLeftEl.setAttribute('data-ref', 'canvas-hud-left');
 
-  const statusDot = document.createElement('span');
-  statusDot.className = 'component-stage__dot';
-  statusDot.setAttribute('data-ref', 'canvas-ws-dot');
+  const namePill = document.createElement('div');
+  namePill.className = 'component-stage__pill component-stage__pill--sm';
+  namePill.setAttribute('data-ref', 'canvas-name-pill');
+  namePill.style.display = 'none';
 
-  const statusText = document.createElement('span');
-  statusText.setAttribute('data-ref', 'canvas-ws-status');
-  statusText.textContent = i18n.t('canvas.ws_connecting');
-
-  statusPill.appendChild(statusDot);
-  statusPill.appendChild(statusText);
+  const nameText = document.createElement('span');
+  nameText.setAttribute('data-ref', 'canvas-name-text');
+  namePill.appendChild(nameText);
 
   const countdownPill = document.createElement('div');
-  countdownPill.className = 'component-stage__pill';
+  countdownPill.className = 'component-stage__pill component-stage__pill--sm';
   countdownPill.setAttribute('data-ref', 'canvas-countdown-pill');
   countdownPill.style.display = 'none';
   countdownPill.appendChild(createSvgIcon('speed', 'component-stage__pill-icon'));
@@ -133,30 +194,40 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   countdownText.setAttribute('data-ref', 'canvas-countdown-text');
   countdownPill.appendChild(countdownText);
 
-  const scheduledPill = document.createElement('div');
-  scheduledPill.className = 'component-stage__pill';
-  scheduledPill.setAttribute('data-ref', 'canvas-scheduled-pill');
-  scheduledPill.style.display = 'none';
-  const scheduledIcon = createSvgIcon('zoom_in', 'component-stage__pill-icon');
-  const scheduledText = document.createElement('span');
-  scheduledText.setAttribute('data-ref', 'canvas-scheduled-text');
-  scheduledPill.appendChild(scheduledIcon);
-  scheduledPill.appendChild(scheduledText);
+  const multiSelectPill = document.createElement('div');
+  multiSelectPill.className = 'component-stage__pill component-stage__pill--sm';
+  multiSelectPill.setAttribute('data-ref', 'canvas-multiselect-pill');
+  multiSelectPill.style.display = 'none';
+  multiSelectPill.appendChild(createSvgIcon('brush', 'component-stage__pill-icon'));
+  const multiSelectText = document.createElement('span');
+  multiSelectText.textContent = i18n.t('canvas.multi_select_badge');
+  multiSelectPill.appendChild(multiSelectText);
 
   const readOnlyPill = document.createElement('div');
-  readOnlyPill.className = 'component-stage__pill component-stage__pill--warning';
+  readOnlyPill.className = 'component-stage__pill component-stage__pill--sm component-stage__pill--warning';
   readOnlyPill.setAttribute('data-ref', 'canvas-readonly-pill');
   readOnlyPill.style.display = 'none';
   readOnlyPill.textContent = i18n.t('canvas.read_only_badge');
 
   const guestNoticePill = document.createElement('div');
-  guestNoticePill.className = 'component-stage__pill';
+  guestNoticePill.className = 'component-stage__pill component-stage__pill--sm';
   guestNoticePill.setAttribute('data-ref', 'canvas-guest-pill');
   guestNoticePill.style.display = 'none';
   guestNoticePill.textContent = i18n.t('canvas.login_to_draw');
 
+  const coinsPill = document.createElement('button');
+  coinsPill.type = 'button';
+  coinsPill.className = 'component-stage__pill component-stage__pill--sm component-stage__pill--interactive component-stage__pill--coins';
+  coinsPill.setAttribute('data-ref', 'canvas-coins-pill');
+  coinsPill.style.display = 'none';
+  coinsPill.appendChild(createSvgIcon('diamond', 'component-stage__pill-icon'));
+  const coinsText = document.createElement('span');
+  coinsText.setAttribute('data-ref', 'canvas-coins-text');
+  coinsText.textContent = '0';
+  coinsPill.appendChild(coinsText);
+
   const coordsPill = document.createElement('div');
-  coordsPill.className = 'component-stage__pill';
+  coordsPill.className = 'component-stage__pill component-stage__pill--sm';
   coordsPill.setAttribute('data-ref', 'canvas-coords-pill');
   const coordsText = document.createElement('span');
   coordsText.className = 'component-stage__coords';
@@ -164,13 +235,121 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   coordsText.textContent = '0, 0';
   coordsPill.appendChild(coordsText);
 
-  hudEl.appendChild(statusPill);
-  hudEl.appendChild(countdownPill);
-  hudEl.appendChild(scheduledPill);
-  hudEl.appendChild(readOnlyPill);
-  hudEl.appendChild(guestNoticePill);
-  hudEl.appendChild(coordsPill);
+  const zoomOutBtn = document.createElement('button');
+  zoomOutBtn.type = 'button';
+  zoomOutBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  zoomOutBtn.setAttribute('data-ref', 'btn-zoom-out');
+  zoomOutBtn.setAttribute('aria-label', i18n.t('canvas.zoom_out'));
+  zoomOutBtn.title = i18n.t('canvas.zoom_out');
+  zoomOutBtn.appendChild(createSvgIcon('remove', 'component-stage__pill-icon'));
+
+  const zoomInBtn = document.createElement('button');
+  zoomInBtn.type = 'button';
+  zoomInBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  zoomInBtn.setAttribute('data-ref', 'btn-zoom-in');
+  zoomInBtn.setAttribute('aria-label', i18n.t('canvas.zoom_in'));
+  zoomInBtn.title = i18n.t('canvas.zoom_in');
+  zoomInBtn.appendChild(createSvgIcon('add', 'component-stage__pill-icon'));
+
+  const hudRightColEl = document.createElement('div');
+  hudRightColEl.className = 'component-stage__hud-right-col';
+  hudRightColEl.setAttribute('data-ref', 'canvas-hud-right-col');
+
+  const hudRightEl = document.createElement('div');
+  hudRightEl.className = 'component-stage__pill-group';
+  hudRightEl.setAttribute('data-ref', 'canvas-hud-right');
+
+  const hudRightRailEl = document.createElement('div');
+  hudRightRailEl.className = 'component-stage__hud-rail';
+  hudRightRailEl.setAttribute('data-ref', 'canvas-hud-rail');
+
+  const alliancesBtn = document.createElement('button');
+  alliancesBtn.type = 'button';
+  alliancesBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  alliancesBtn.setAttribute('data-ref', 'btn-open-alliances');
+  alliancesBtn.setAttribute('aria-label', i18n.t('alliances.title'));
+  alliancesBtn.title = i18n.t('alliances.title');
+  alliancesBtn.appendChild(createSvgIcon('groups', 'component-stage__pill-icon'));
+
+  const goHqBtn = document.createElement('button');
+  goHqBtn.type = 'button';
+  goHqBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  goHqBtn.setAttribute('data-ref', 'btn-go-alliance-hq');
+  goHqBtn.setAttribute('aria-label', i18n.t('alliances.go_hq_btn'));
+  goHqBtn.title = i18n.t('alliances.go_hq_btn');
+  goHqBtn.style.display = 'none';
+  goHqBtn.appendChild(createSvgIcon('center_focus_strong', 'component-stage__pill-icon'));
+
+  const defineHqBtn = document.createElement('button');
+  defineHqBtn.type = 'button';
+  defineHqBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  defineHqBtn.setAttribute('data-ref', 'btn-define-alliance-hq');
+  defineHqBtn.setAttribute('aria-label', i18n.t('alliances.define_hq_btn'));
+  defineHqBtn.title = i18n.t('alliances.define_hq_btn');
+  defineHqBtn.style.display = 'none';
+  defineHqBtn.appendChild(createSvgIcon('crop_square', 'component-stage__pill-icon'));
+
+  const overlaysBtn = document.createElement('button');
+  overlaysBtn.type = 'button';
+  overlaysBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  overlaysBtn.setAttribute('data-ref', 'btn-open-overlays');
+  overlaysBtn.setAttribute('aria-label', i18n.t('overlays.title'));
+  overlaysBtn.title = i18n.t('overlays.title');
+  overlaysBtn.style.display = 'none';
+  overlaysBtn.appendChild(createSvgIcon('layers', 'component-stage__pill-icon'));
+
+  const shopBtn = document.createElement('button');
+  shopBtn.type = 'button';
+  shopBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  shopBtn.setAttribute('data-ref', 'btn-open-canvas-shop');
+  shopBtn.setAttribute('aria-label', i18n.t('shop.hud_btn'));
+  shopBtn.title = i18n.t('shop.hud_btn');
+  shopBtn.appendChild(createSvgIcon('star', 'component-stage__pill-icon'));
+
+  const stampBtn = document.createElement('button');
+  stampBtn.type = 'button';
+  stampBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  stampBtn.setAttribute('data-ref', 'btn-open-stamp');
+  stampBtn.setAttribute('aria-label', i18n.t('stamp.hud_btn'));
+  stampBtn.title = i18n.t('stamp.hud_btn');
+  stampBtn.appendChild(createSvgIcon('photo_library', 'component-stage__pill-icon'));
+
+  hudRightRailEl.appendChild(alliancesBtn);
+  hudRightRailEl.appendChild(shopBtn);
+  hudRightRailEl.appendChild(stampBtn);
+  hudRightRailEl.appendChild(overlaysBtn);
+  hudRightRailEl.appendChild(goHqBtn);
+  hudRightRailEl.appendChild(defineHqBtn);
+
+  const hqBannerEl = document.createElement('div');
+  hqBannerEl.className = 'component-stage__banner';
+  hqBannerEl.setAttribute('data-ref', 'alliance-hq-banner');
+  hqBannerEl.style.display = 'none';
+  const hqBannerTextEl = document.createElement('span');
+  hqBannerTextEl.setAttribute('data-ref', 'alliance-hq-banner-text');
+  const hqBannerCancelBtn = document.createElement('button');
+  hqBannerCancelBtn.type = 'button';
+  hqBannerCancelBtn.className = 'component-button component-button--h34 component-button--secondary';
+  hqBannerCancelBtn.setAttribute('data-ref', 'btn-cancel-hq-mode');
+  hqBannerCancelBtn.textContent = i18n.t('common.cancel');
+  hqBannerEl.appendChild(hqBannerTextEl);
+  hqBannerEl.appendChild(hqBannerCancelBtn);
+
+  hudLeftEl.appendChild(namePill);
+  hudLeftEl.appendChild(countdownPill);
+  hudLeftEl.appendChild(multiSelectPill);
+  hudRightEl.appendChild(readOnlyPill);
+  hudRightEl.appendChild(guestNoticePill);
+  hudRightEl.appendChild(coinsPill);
+  hudRightEl.appendChild(coordsPill);
+  hudRightEl.appendChild(zoomOutBtn);
+  hudRightEl.appendChild(zoomInBtn);
+  hudRightColEl.appendChild(hudRightEl);
+  hudRightColEl.appendChild(hudRightRailEl);
+  hudEl.appendChild(hudLeftEl);
+  hudEl.appendChild(hudRightColEl);
   stage.appendChild(hudEl);
+  stage.appendChild(hqBannerEl);
 
   const toolbarWrapEl = document.createElement('div');
   toolbarWrapEl.className = 'component-stage__toolbar-wrap is-hidden';
@@ -200,6 +379,7 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   actionBtn.type = 'button';
   actionBtn.className = 'component-stage__main-btn';
   actionBtn.setAttribute('data-ref', 'btn-canvas-action');
+  actionBtn.title = i18n.t('canvas.multi_select_hint');
 
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
@@ -303,18 +483,12 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   }
   const ctx: CanvasRenderingContext2D = rawCtx;
 
-  const offscreen = document.createElement('canvas');
-  offscreen.width = board.width;
-  offscreen.height = board.height;
-  const offCtx = offscreen.getContext('2d');
-  if (offCtx) {
-    offCtx.clearRect(0, 0, board.width, board.height);
-  }
-
-  const loadedChunks = new Map<string, number>();
-  const pendingChunks = new Set<string>();
+  const chunkCanvases = new Map<string, { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }>();
+  const syncedChunks = new Set<string>();
   const liveOverrides = new Map<string, LivePixelOverride>();
   const selectedPixels = new Map<string, HoveredPixel>();
+  let inFlightViewportKey = '';
+  let lastSyncedViewportKey = '';
   let selectedColorIndex = board.palette.length > 0 ? board.palette[0].colorIndex : 0;
   let isPaletteOpen = false;
   let isSubmitting = false;
@@ -324,7 +498,7 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     isBlocked: false,
     maxBatch: board.pixelBatchLimit,
     nextRechargeSeconds: 0,
-    rechargeSeconds: board.pixelRechargeSeconds
+    rechargeSeconds: getEffectiveRechargeSeconds(board.pixelRechargeSeconds)
   };
   let quotaSyncedAt = performance.now();
   let quotaNextRechargeMs = 0;
@@ -332,8 +506,8 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   let viewportWidth = 0;
   let viewportHeight = 0;
   let zoom = 1;
-  let minZoom = 0.25;
-  let maxZoom = 48;
+  let minZoom = MIN_ZOOM;
+  let maxZoom = MAX_ZOOM;
   let panX = 0;
   let panY = 0;
   let hoveredPixel: HoveredPixel | null = null;
@@ -346,6 +520,233 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   let activePointerId: number | null = null;
   let rafId = 0;
   let chunkFetchTimer = 0;
+  let isShiftHeld = false;
+  let brushSelectMode: 'select' | 'deselect' | null = null;
+  let brushLastPixel: HoveredPixel | null = null;
+  let brushQuotaToastShown = false;
+  const overlayPanelEl = document.createElement('div');
+  overlayPanelEl.className = 'component-stage__overlay-panel';
+  overlayPanelEl.setAttribute('data-ref', 'overlay-control-panel');
+  overlayPanelEl.style.display = 'none';
+  overlayPanelEl.innerHTML = `
+    <div class="component-overlay-controls__header">
+      <div class="component-overlay-controls__title">
+        <span class="component-live-dot" data-ref="overlay-panel-dot"></span>
+        <span data-ref="overlay-panel-title"></span>
+      </div>
+      <span class="component-overlay-controls__meta" data-ref="overlay-panel-members"></span>
+    </div>
+    <div class="component-overlay-controls__meta" data-ref="overlay-panel-status" style="display: none;"></div>
+    <div class="component-overlay-controls__row">
+      <button type="button" class="component-stage__overlay-btn" data-ref="btn-overlay-center">
+        <span class="component-icon">center_focus_strong</span>
+        <span>${escapeHtml(i18n.t('overlays.center_btn'))}</span>
+      </button>
+      <button type="button" class="component-stage__overlay-btn" data-ref="btn-overlay-visibility">
+        <span class="component-icon" data-ref="overlay-vis-icon">visibility</span>
+        <span data-ref="overlay-vis-label">${escapeHtml(i18n.t('overlays.hide_btn'))}</span>
+      </button>
+      <button type="button" class="component-stage__overlay-btn component-stage__overlay-btn--danger" data-ref="btn-overlay-exit">
+        <span class="component-icon">close</span>
+        <span data-ref="overlay-exit-label">${escapeHtml(i18n.t('overlays.leave_room_btn'))}</span>
+      </button>
+    </div>
+    <div class="component-field-group">
+      <div class="component-overlay-controls__meta" data-ref="overlay-opacity-label"></div>
+      <input type="range" min="5" max="100" value="75" class="component-range" data-ref="overlay-opacity-range" />
+    </div>
+    <div class="component-stack" data-ref="overlay-host-controls" style="display: none;">
+      <div class="component-overlay-controls__row">
+        <button type="button" class="component-stage__overlay-btn" data-ref="btn-overlay-upload">
+          <span class="component-icon">upload</span>
+          <span>${escapeHtml(i18n.t('overlays.change_image_btn'))}</span>
+        </button>
+        <button type="button" class="component-stage__overlay-btn" data-ref="btn-overlay-lock">
+          <span class="component-icon" data-ref="overlay-lock-icon">lock_open</span>
+          <span data-ref="overlay-lock-label">${escapeHtml(i18n.t('overlays.lock_btn'))}</span>
+        </button>
+        <button type="button" class="component-stage__overlay-btn" data-ref="btn-overlay-pixelated">
+          <span class="component-icon">grid_view</span>
+          <span>${escapeHtml(i18n.t('overlays.pixelated_btn'))}</span>
+        </button>
+      </div>
+      <div class="component-overlay-controls__grid">
+        <div class="component-overlay-controls__cell">
+          <span class="component-overlay-controls__label">${escapeHtml(i18n.t('overlays.field_x'))}</span>
+          <input type="number" class="component-input component-input--xs" data-ref="overlay-input-x" />
+        </div>
+        <div class="component-overlay-controls__cell">
+          <span class="component-overlay-controls__label">${escapeHtml(i18n.t('overlays.field_y'))}</span>
+          <input type="number" class="component-input component-input--xs" data-ref="overlay-input-y" />
+        </div>
+        <div class="component-overlay-controls__cell">
+          <span class="component-overlay-controls__label">${escapeHtml(i18n.t('overlays.field_width'))}</span>
+          <input type="number" class="component-input component-input--xs" min="8" max="2000" data-ref="overlay-input-w" />
+        </div>
+        <div class="component-overlay-controls__cell">
+          <span class="component-overlay-controls__label">${escapeHtml(i18n.t('overlays.field_height'))}</span>
+          <input type="number" class="component-input component-input--xs" min="8" max="2000" data-ref="overlay-input-h" />
+        </div>
+      </div>
+      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" data-ref="overlay-panel-file-input" />
+    </div>
+  `;
+  renderIcons(overlayPanelEl);
+  stage.appendChild(overlayPanelEl);
+
+  const panelDotEl = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-panel-dot"]')!;
+  const panelTitleEl = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-panel-title"]')!;
+  const panelMembersEl = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-panel-members"]')!;
+  const panelStatusEl = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-panel-status"]')!;
+  const panelCenterBtn = overlayPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-overlay-center"]')!;
+  const panelVisBtn = overlayPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-overlay-visibility"]')!;
+  const panelVisLabel = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-vis-label"]')!;
+  const panelExitBtn = overlayPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-overlay-exit"]')!;
+  const panelExitLabel = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-exit-label"]')!;
+  const panelOpacityLabel = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-opacity-label"]')!;
+  const panelOpacityRange = overlayPanelEl.querySelector<HTMLInputElement>('[data-ref="overlay-opacity-range"]')!;
+  const panelHostControls = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-host-controls"]')!;
+  const panelUploadBtn = overlayPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-overlay-upload"]')!;
+  const panelFileInput = overlayPanelEl.querySelector<HTMLInputElement>('[data-ref="overlay-panel-file-input"]')!;
+  const panelLockBtn = overlayPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-overlay-lock"]')!;
+  const panelLockLabel = overlayPanelEl.querySelector<HTMLElement>('[data-ref="overlay-lock-label"]')!;
+  const panelPixelatedBtn = overlayPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-overlay-pixelated"]')!;
+  const panelInputX = overlayPanelEl.querySelector<HTMLInputElement>('[data-ref="overlay-input-x"]')!;
+  const panelInputY = overlayPanelEl.querySelector<HTMLInputElement>('[data-ref="overlay-input-y"]')!;
+  const panelInputW = overlayPanelEl.querySelector<HTMLInputElement>('[data-ref="overlay-input-w"]')!;
+  const panelInputH = overlayPanelEl.querySelector<HTMLInputElement>('[data-ref="overlay-input-h"]')!;
+
+  let myAlliance: AllianceSummary | null = null;
+  let canvasHqs: AllianceHqItem[] = [];
+  let isPlacingHqFor: AllianceSummary | null = null;
+  let activeOverlayRoom: WsOverlayRoom | null = null;
+  let activeOverlayIsHost = false;
+  let overlayHiddenLocally = false;
+  let viewerLocalOpacity: number | null = null;
+  let overlayImageEl: HTMLImageElement | null = null;
+  let overlayImageSrc = '';
+  let overlayDragMode: InteractiveBoxDragMode | null = null;
+  let overlayDragStartClientX = 0;
+  let overlayDragStartClientY = 0;
+  let overlayDragOrigin = { height: 128, width: 128, x: 0, y: 0 };
+  let overlaySyncTimer = 0;
+  let coinsBalance = currentUser?.coins_balance ?? 0;
+
+  let stampState: StampPlacementState | null = null;
+  let stampDragMode: InteractiveBoxDragMode | null = null;
+  let stampDragStartClientX = 0;
+  let stampDragStartClientY = 0;
+  let stampDragOrigin = { height: 32, width: 32, x: 0, y: 0 };
+  let stampCooldownUntilMs = 0;
+
+  const stampPanelEl = document.createElement('div');
+  stampPanelEl.className = 'component-stage__overlay-panel';
+  stampPanelEl.setAttribute('data-ref', 'stamp-control-panel');
+  stampPanelEl.style.display = 'none';
+  stampPanelEl.innerHTML = `
+    <div class="component-overlay-controls__header">
+      <div class="component-overlay-controls__title">
+        <span class="component-icon">photo_library</span>
+        <span>${escapeHtml(i18n.t('stamp.panel_title'))}</span>
+      </div>
+      <span class="component-overlay-controls__meta" data-ref="stamp-size-meta"></span>
+    </div>
+    <div class="component-overlay-controls__header">
+      <span class="component-overlay-controls__meta" data-ref="stamp-pixels-meta"></span>
+      <span class="component-overlay-controls__meta" data-ref="stamp-cost-meta"></span>
+    </div>
+    <div class="component-overlay-controls__row" data-ref="stamp-preset-row">
+      <button type="button" class="component-stage__overlay-btn" data-action="stamp-preset" data-size="32">32px</button>
+      <button type="button" class="component-stage__overlay-btn" data-action="stamp-preset" data-size="64">64px</button>
+      <button type="button" class="component-stage__overlay-btn" data-action="stamp-preset" data-size="128">128px</button>
+      <button type="button" class="component-stage__overlay-btn" data-action="stamp-preset" data-size="256">256px</button>
+    </div>
+    <div class="component-overlay-controls__row">
+      <button type="button" class="component-stage__overlay-btn" data-ref="btn-stamp-dither">
+        <span class="component-icon">grid_view</span>
+        <span data-ref="stamp-dither-label">${escapeHtml(i18n.t('stamp.dither_off'))}</span>
+      </button>
+      <button type="button" class="component-stage__overlay-btn" data-ref="btn-stamp-buy-coins" style="display: none;">
+        <span class="component-icon">diamond</span>
+        <span>${escapeHtml(i18n.t('stamp.buy_coins_btn'))}</span>
+      </button>
+    </div>
+    <div class="component-overlay-controls__grid">
+      <div class="component-overlay-controls__cell">
+        <span class="component-overlay-controls__label">${escapeHtml(i18n.t('stamp.field_x'))}</span>
+        <input type="number" class="component-input component-input--xs" data-ref="stamp-input-x" />
+      </div>
+      <div class="component-overlay-controls__cell">
+        <span class="component-overlay-controls__label">${escapeHtml(i18n.t('stamp.field_y'))}</span>
+        <input type="number" class="component-input component-input--xs" data-ref="stamp-input-y" />
+      </div>
+      <div class="component-overlay-controls__cell">
+        <span class="component-overlay-controls__label">${escapeHtml(i18n.t('stamp.field_width'))}</span>
+        <input type="number" class="component-input component-input--xs" min="${STAMP_MIN_DIMENSION}" max="${STAMP_MAX_DIMENSION}" data-ref="stamp-input-w" />
+      </div>
+      <div class="component-overlay-controls__cell">
+        <span class="component-overlay-controls__label">${escapeHtml(i18n.t('stamp.field_height'))}</span>
+        <input type="number" class="component-input component-input--xs" min="${STAMP_MIN_DIMENSION}" max="${STAMP_MAX_DIMENSION}" data-ref="stamp-input-h" />
+      </div>
+    </div>
+    <div class="component-overlay-controls__meta" data-ref="stamp-warning" style="display: none; color: #ef4444;"></div>
+    <div class="component-overlay-controls__row">
+      <button type="button" class="component-stage__overlay-btn component-stage__overlay-btn--danger" data-ref="btn-stamp-cancel">
+        <span class="component-icon">close</span>
+        <span>${escapeHtml(i18n.t('common.cancel'))}</span>
+      </button>
+      <button type="button" class="component-stage__overlay-btn is-active" data-ref="btn-stamp-confirm">
+        <span class="component-icon">check</span>
+        <span data-ref="stamp-confirm-label"></span>
+      </button>
+    </div>
+  `;
+  renderIcons(stampPanelEl);
+  stage.appendChild(stampPanelEl);
+
+  const stampSizeMetaEl = stampPanelEl.querySelector<HTMLElement>('[data-ref="stamp-size-meta"]')!;
+  const stampPixelsMetaEl = stampPanelEl.querySelector<HTMLElement>('[data-ref="stamp-pixels-meta"]')!;
+  const stampCostMetaEl = stampPanelEl.querySelector<HTMLElement>('[data-ref="stamp-cost-meta"]')!;
+  const stampDitherBtn = stampPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-stamp-dither"]')!;
+  const stampDitherLabelEl = stampPanelEl.querySelector<HTMLElement>('[data-ref="stamp-dither-label"]')!;
+  const stampBuyCoinsBtn = stampPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-stamp-buy-coins"]')!;
+  const stampInputX = stampPanelEl.querySelector<HTMLInputElement>('[data-ref="stamp-input-x"]')!;
+  const stampInputY = stampPanelEl.querySelector<HTMLInputElement>('[data-ref="stamp-input-y"]')!;
+  const stampInputW = stampPanelEl.querySelector<HTMLInputElement>('[data-ref="stamp-input-w"]')!;
+  const stampInputH = stampPanelEl.querySelector<HTMLInputElement>('[data-ref="stamp-input-h"]')!;
+  const stampWarningEl = stampPanelEl.querySelector<HTMLElement>('[data-ref="stamp-warning"]')!;
+  const stampCancelBtn = stampPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-stamp-cancel"]')!;
+  const stampConfirmBtn = stampPanelEl.querySelector<HTMLButtonElement>('[data-ref="btn-stamp-confirm"]')!;
+  const stampConfirmLabelEl = stampPanelEl.querySelector<HTMLElement>('[data-ref="stamp-confirm-label"]')!;
+
+  function renderCoinsHud(): void {
+    if (!currentUser) {
+      coinsPill.style.display = 'none';
+      return;
+    }
+    const formatted = Number(coinsBalance || 0).toLocaleString();
+    coinsText.textContent = formatted;
+    coinsPill.title = i18n.t('store.coins_pill_tooltip', { count: formatted });
+    coinsPill.setAttribute('aria-label', i18n.t('store.coins_pill_tooltip', { count: formatted }));
+    coinsPill.style.display = '';
+  }
+
+  async function refreshCoinsBalance(): Promise<void> {
+    if (!currentUser) {
+      coinsBalance = 0;
+      renderCoinsHud();
+      return;
+    }
+    coinsBalance = Number(currentUser.coins_balance ?? coinsBalance ?? 0);
+    renderCoinsHud();
+    try {
+      const res = await getCoinsBalance();
+      if (res && res.ok) {
+        coinsBalance = Number(res.coinsBalance ?? res.coins_balance ?? coinsBalance);
+        renderCoinsHud();
+      }
+    } catch {}
+  }
 
   function renderBoltCooldownIcon(): void {
     if (cooldownLabelEl.getAttribute('data-state') === 'bolt') {
@@ -428,53 +829,20 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   function updateCountdownHud(): void {
     if (!board || !board.endsAt) {
       countdownPill.style.display = 'none';
-    } else {
-      const endMs = Date.parse(board.endsAt);
-      if (Number.isNaN(endMs)) {
-        countdownPill.style.display = 'none';
-      } else {
-        countdownPill.style.display = '';
-        const remainingMs = endMs - Date.now();
-        if (remainingMs <= 0) {
-          countdownText.textContent = i18n.t('canvas.ended_badge');
-        } else {
-          countdownText.textContent = i18n.t('canvas.ends_in', { time: formatCountdownDuration(remainingMs) });
-        }
-      }
-    }
-
-    const actions = board?.scheduledActions || [];
-    const nextAction = actions.find((item) => !Number.isNaN(Date.parse(item.scheduledAt)));
-    if (!nextAction) {
-      scheduledPill.style.display = 'none';
       return;
     }
-
-    const targetMs = Date.parse(nextAction.scheduledAt);
-    const remainingActionMs = targetMs - Date.now();
-    scheduledPill.style.display = '';
-    if (nextAction.actionType === 'reset') {
-      setSvgIconName(scheduledIcon, 'autorenew');
-      scheduledText.textContent =
-        remainingActionMs <= 0
-          ? i18n.t('canvas.reset_soon')
-          : i18n.t('canvas.reset_in', { time: formatCountdownDuration(remainingActionMs) });
+    const endMs = Date.parse(board.endsAt);
+    if (Number.isNaN(endMs)) {
+      countdownPill.style.display = 'none';
       return;
     }
-
-    setSvgIconName(scheduledIcon, 'zoom_in');
-    if (remainingActionMs <= 0) {
-      scheduledText.textContent = i18n.t('canvas.expand_soon');
+    countdownPill.style.display = '';
+    const remainingMs = endMs - Date.now();
+    if (remainingMs <= 0) {
+      countdownText.textContent = i18n.t('canvas.ended_badge');
       return;
     }
-    const sizeLabel =
-      nextAction.targetWidth && nextAction.targetHeight
-        ? `${nextAction.targetWidth}×${nextAction.targetHeight}`
-        : '';
-    scheduledText.textContent = i18n.t('canvas.expand_in', {
-      size: sizeLabel,
-      time: formatCountdownDuration(remainingActionMs)
-    });
+    countdownText.textContent = i18n.t('canvas.ends_in', { time: formatCountdownDuration(remainingMs) });
   }
 
   function isBoardWritable(): boolean {
@@ -497,6 +865,12 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     advanceQuotaFromClock();
 
     const writable = isBoardWritable();
+    if (board.name) {
+      nameText.textContent = board.name;
+      namePill.style.display = '';
+    } else {
+      namePill.style.display = 'none';
+    }
     readOnlyPill.style.display = writable ? 'none' : '';
     guestNoticePill.style.display = currentUser ? 'none' : '';
 
@@ -528,6 +902,512 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     updateColorTriggerDot();
     updateCooldownRing();
     updateCountdownHud();
+    updateAllianceHud();
+    syncMultiSelectVisuals();
+  }
+
+  function clampHqOrigin(rawX: number, rawY: number): { hqX: number; hqY: number } {
+    const hqX = clamp(Math.floor(rawX), -MAX_COORD, MAX_COORD - HQ_SIZE);
+    const hqY = clamp(Math.floor(rawY), -MAX_COORD, MAX_COORD - HQ_SIZE);
+    return { hqX, hqY };
+  }
+
+  function doesHqOverlap(hqX: number, hqY: number, selfUuid: string): boolean {
+    return canvasHqs.some(
+      (h) =>
+        h.allianceUuid !== selfUuid &&
+        rectsOverlap(hqX, hqY, HQ_SIZE, HQ_SIZE, h.hqX, h.hqY, h.hqWidth, h.hqHeight)
+    );
+  }
+
+  function updateAllianceHud(): void {
+    overlaysBtn.style.display = myAlliance ? '' : 'none';
+    overlaysBtn.classList.toggle('is-active', activeOverlayRoom !== null);
+    goHqBtn.style.display = myAlliance && myAlliance.hqPlaced ? '' : 'none';
+    defineHqBtn.style.display =
+      myAlliance && myAlliance.myRole === 'leader' && !myAlliance.hqPlaced ? '' : 'none';
+
+    if (!isPlacingHqFor) {
+      hqBannerEl.style.display = 'none';
+      hqBannerEl.classList.remove('is-danger');
+      return;
+    }
+
+    hqBannerEl.style.display = '';
+    if (!hoveredPixel) {
+      hqBannerEl.classList.remove('is-danger');
+      hqBannerTextEl.textContent = `${i18n.t('alliances.hq_banner_title')} · ${i18n.t('alliances.hq_banner_hint')}`;
+      return;
+    }
+
+    const { hqX, hqY } = clampHqOrigin(hoveredPixel.x, hoveredPixel.y);
+    const overlaps = doesHqOverlap(hqX, hqY, isPlacingHqFor.uuid);
+    hqBannerEl.classList.toggle('is-danger', overlaps);
+    const coordsStr = i18n.t('alliances.hq_banner_coords', {
+      x: hqX,
+      x2: hqX + HQ_SIZE - 1,
+      y: hqY,
+      y2: hqY + HQ_SIZE - 1,
+    });
+    hqBannerTextEl.textContent = overlaps
+      ? `${coordsStr} · ${i18n.t('alliances.hq_banner_overlap')}`
+      : `${i18n.t('alliances.hq_banner_title')} · ${coordsStr}`;
+  }
+
+  async function refreshAllianceState(): Promise<void> {
+    try {
+      const hqsPromise = listCanvasHqs();
+      const myPromise = currentUser ? getMyAlliance() : Promise.resolve(null);
+      const [hqsRes, myRes] = await Promise.all([hqsPromise, myPromise]);
+      if (hqsRes && hqsRes.ok) {
+        canvasHqs = hqsRes.hqs || [];
+      }
+      if (myRes && myRes.ok) {
+        myAlliance = myRes.alliance;
+        if (isPlacingHqFor && (!myAlliance || myAlliance.hqPlaced || myAlliance.myRole !== 'leader')) {
+          isPlacingHqFor = null;
+        }
+      } else if (!currentUser) {
+        myAlliance = null;
+        isPlacingHqFor = null;
+      }
+      updateAllianceHud();
+      scheduleRender();
+    } catch {}
+  }
+
+  function teleportToHq(alliance: { hqHeight: number; hqPlaced: boolean; hqWidth: number; hqX: number | null; hqY: number | null; name: string }): void {
+    if (!alliance.hqPlaced || alliance.hqX === null || alliance.hqY === null || viewportWidth <= 0 || viewportHeight <= 0) {
+      return;
+    }
+    const centerX = alliance.hqX + alliance.hqWidth / 2;
+    const centerY = alliance.hqY + alliance.hqHeight / 2;
+    zoom = clamp(Math.min(zoom, 4), minZoom, maxZoom);
+    panX = Math.round(viewportWidth / 2 - centerX * zoom);
+    panY = Math.round(viewportHeight / 2 - centerY * zoom);
+    clampPan();
+    scheduleVisibleChunksFetch();
+    scheduleRender();
+    toast.info(i18n.t('alliances.teleported_hq', { name: alliance.name }));
+  }
+
+  async function startHqPlacementMode(alliance: AllianceSummary): Promise<void> {
+    if (!currentUser || alliance.myRole !== 'leader' || alliance.hqPlaced) {
+      return;
+    }
+    setPaletteOpen(false);
+    isPlacingHqFor = alliance;
+    await refreshAllianceState();
+    updateAllianceHud();
+    scheduleRender();
+  }
+
+  function syncOverlayImageLoader(imageUrl: string | null): void {
+    if (!imageUrl) {
+      overlayImageSrc = '';
+      overlayImageEl = null;
+      return;
+    }
+    if (overlayImageSrc === imageUrl) {
+      return;
+    }
+    overlayImageSrc = imageUrl;
+    const img = new Image();
+    img.onload = () => {
+      if (overlayImageSrc === imageUrl) {
+        overlayImageEl = img;
+        scheduleRender();
+      }
+    };
+    img.onerror = () => {
+      if (overlayImageSrc === imageUrl) {
+        overlayImageEl = null;
+      }
+    };
+    img.src = imageUrl;
+  }
+
+  function getEffectiveOverlayOpacity(): number {
+    if (!activeOverlayRoom) return 0.75;
+    if (!activeOverlayIsHost && viewerLocalOpacity !== null) {
+      return clamp(viewerLocalOpacity, 0.05, 1);
+    }
+    return clamp(activeOverlayRoom.opacity, 0.05, 1);
+  }
+
+  function syncOverlayPanel(): void {
+    if (stampState || !activeOverlayRoom) {
+      overlayPanelEl.style.display = 'none';
+      return;
+    }
+    const r = activeOverlayRoom;
+    overlayPanelEl.style.display = '';
+    panelDotEl.classList.toggle('is-warning', !r.hostConnected);
+    panelTitleEl.textContent = r.title;
+    panelMembersEl.textContent = i18n.t('overlays.members_ratio', {
+      count: r.memberCount,
+      max: r.maxMembers,
+    });
+    if (!r.hostConnected) {
+      panelStatusEl.style.display = '';
+      panelStatusEl.textContent = i18n.t('overlays.host_disconnected_badge');
+    } else {
+      panelStatusEl.style.display = 'none';
+    }
+
+    panelVisLabel.textContent = overlayHiddenLocally
+      ? i18n.t('overlays.show_btn')
+      : i18n.t('overlays.hide_btn');
+    panelVisBtn.classList.toggle('is-active', overlayHiddenLocally);
+    panelExitLabel.textContent = activeOverlayIsHost
+      ? i18n.t('overlays.close_room_btn')
+      : i18n.t('overlays.leave_room_btn');
+
+    const pct = Math.round(getEffectiveOverlayOpacity() * 100);
+    panelOpacityLabel.textContent = activeOverlayIsHost
+      ? i18n.t('overlays.opacity_label', { percent: pct })
+      : i18n.t('overlays.local_opacity_label', { percent: pct });
+    if (document.activeElement !== panelOpacityRange) {
+      panelOpacityRange.value = String(pct);
+    }
+
+    panelHostControls.style.display = activeOverlayIsHost ? '' : 'none';
+    if (activeOverlayIsHost) {
+      panelLockBtn.classList.toggle('is-active', r.locked);
+      panelLockLabel.textContent = r.locked
+        ? i18n.t('overlays.unlock_btn')
+        : i18n.t('overlays.lock_btn');
+      panelPixelatedBtn.classList.toggle('is-active', r.pixelated);
+      if (document.activeElement !== panelInputX) panelInputX.value = String(r.x);
+      if (document.activeElement !== panelInputY) panelInputY.value = String(r.y);
+      if (document.activeElement !== panelInputW) panelInputW.value = String(r.width);
+      if (document.activeElement !== panelInputH) panelInputH.value = String(r.height);
+    }
+  }
+
+  function clearActiveOverlay(): void {
+    activeOverlayRoom = null;
+    activeOverlayIsHost = false;
+    overlayHiddenLocally = false;
+    viewerLocalOpacity = null;
+    overlayDragMode = null;
+    if (overlaySyncTimer) {
+      window.clearTimeout(overlaySyncTimer);
+      overlaySyncTimer = 0;
+    }
+    syncOverlayImageLoader(null);
+    syncOverlayPanel();
+    updateAllianceHud();
+    scheduleRender();
+  }
+
+  function centerOnOverlay(room: WsOverlayRoom): void {
+    if (viewportWidth <= 0 || viewportHeight <= 0) {
+      return;
+    }
+    const centerX = room.x + room.width / 2;
+    const centerY = room.y + room.height / 2;
+    const fitZoom = clamp(
+      Math.min((viewportWidth * 0.65) / room.width, (viewportHeight * 0.65) / room.height),
+      minZoom,
+      8
+    );
+    zoom = fitZoom;
+    panX = Math.round(viewportWidth / 2 - centerX * zoom);
+    panY = Math.round(viewportHeight / 2 - centerY * zoom);
+    clampPan();
+    scheduleVisibleChunksFetch();
+    scheduleRender();
+  }
+
+  function flushOverlayTransformToWs(): void {
+    if (!wsClient || !activeOverlayRoom || !activeOverlayIsHost) {
+      return;
+    }
+    wsClient.updateOverlayRoom({
+      height: activeOverlayRoom.height,
+      roomId: activeOverlayRoom.roomId,
+      width: activeOverlayRoom.width,
+      x: activeOverlayRoom.x,
+      y: activeOverlayRoom.y,
+    });
+  }
+
+  function scheduleOverlaySync(): void {
+    if (overlaySyncTimer) {
+      return;
+    }
+    overlaySyncTimer = window.setTimeout(() => {
+      overlaySyncTimer = 0;
+      flushOverlayTransformToWs();
+    }, 50);
+  }
+
+  function computeBoxHit(
+    boxX: number,
+    boxY: number,
+    boxW: number,
+    boxH: number,
+    clientX: number,
+    clientY: number
+  ): InteractiveBoxDragMode | null {
+    const rect = canvasEl.getBoundingClientRect();
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
+    const originX = Math.round(panX);
+    const originY = Math.round(panY);
+    const rx = originX + boxX * zoom;
+    const ry = originY + boxY * zoom;
+    const rw = boxW * zoom;
+    const rh = boxH * zoom;
+
+    const corners: Array<{ mode: 'nw' | 'ne' | 'sw' | 'se'; x: number; y: number }> = [
+      { mode: 'se', x: rx + rw, y: ry + rh },
+      { mode: 'sw', x: rx, y: ry + rh },
+      { mode: 'ne', x: rx + rw, y: ry },
+      { mode: 'nw', x: rx, y: ry },
+    ];
+    for (const c of corners) {
+      if (Math.hypot(localX - c.x, localY - c.y) <= OVERLAY_HANDLE_RADIUS) {
+        return c.mode;
+      }
+    }
+    if (localX >= rx && localX <= rx + rw && localY >= ry && localY <= ry + rh) {
+      return 'move';
+    }
+    return null;
+  }
+
+  function computeResizedBox(
+    mode: InteractiveBoxDragMode,
+    orig: { height: number; width: number; x: number; y: number },
+    dpx: number,
+    dpy: number,
+    minDim: number,
+    maxDim: number,
+    naturalAspect: number,
+    lockAspect: boolean
+  ): { height: number; width: number; x: number; y: number } {
+    if (mode === 'move') {
+      return {
+        height: orig.height,
+        width: orig.width,
+        x: clamp(Math.round(orig.x + dpx), -MAX_COORD, MAX_COORD),
+        y: clamp(Math.round(orig.y + dpy), -MAX_COORD, MAX_COORD),
+      };
+    }
+
+    let nextX = orig.x;
+    let nextY = orig.y;
+    let nextW = orig.width;
+    let nextH = orig.height;
+
+    if (mode === 'se') {
+      nextW = clamp(Math.round(orig.width + dpx), minDim, maxDim);
+      nextH = clamp(Math.round(orig.height + dpy), minDim, maxDim);
+    } else if (mode === 'sw') {
+      nextW = clamp(Math.round(orig.width - dpx), minDim, maxDim);
+      nextH = clamp(Math.round(orig.height + dpy), minDim, maxDim);
+      nextX = orig.x + (orig.width - nextW);
+    } else if (mode === 'ne') {
+      nextW = clamp(Math.round(orig.width + dpx), minDim, maxDim);
+      nextH = clamp(Math.round(orig.height - dpy), minDim, maxDim);
+      nextY = orig.y + (orig.height - nextH);
+    } else if (mode === 'nw') {
+      nextW = clamp(Math.round(orig.width - dpx), minDim, maxDim);
+      nextH = clamp(Math.round(orig.height - dpy), minDim, maxDim);
+      nextX = orig.x + (orig.width - nextW);
+      nextY = orig.y + (orig.height - nextH);
+    }
+
+    if (lockAspect && naturalAspect > 0) {
+      const lockedH = clamp(Math.round(nextW / naturalAspect), minDim, maxDim);
+      const lockedW = clamp(Math.round(lockedH * naturalAspect), minDim, maxDim);
+      nextW = lockedW;
+      nextH = lockedH;
+      if (mode === 'nw' || mode === 'ne') {
+        nextY = orig.y + (orig.height - nextH);
+      }
+      if (mode === 'nw' || mode === 'sw') {
+        nextX = orig.x + (orig.width - nextW);
+      }
+    }
+
+    return {
+      height: nextH,
+      width: nextW,
+      x: clamp(Math.round(nextX), -MAX_COORD, MAX_COORD),
+      y: clamp(Math.round(nextY), -MAX_COORD, MAX_COORD),
+    };
+  }
+
+  function detectOverlayHit(clientX: number, clientY: number): InteractiveBoxDragMode | null {
+    if (
+      stampState ||
+      !activeOverlayRoom ||
+      !activeOverlayIsHost ||
+      activeOverlayRoom.locked ||
+      isPlacingHqFor ||
+      overlayHiddenLocally
+    ) {
+      return null;
+    }
+    return computeBoxHit(
+      activeOverlayRoom.x,
+      activeOverlayRoom.y,
+      activeOverlayRoom.width,
+      activeOverlayRoom.height,
+      clientX,
+      clientY
+    );
+  }
+
+  function doesStampOverlapEnemyHq(x: number, y: number, width: number, height: number): boolean {
+    return canvasHqs.some(
+      (h) =>
+        h.allianceUuid !== myAlliance?.uuid &&
+        rectsOverlap(x, y, width, height, h.hqX, h.hqY, h.hqWidth, h.hqHeight)
+    );
+  }
+
+  function syncStampPanel(): void {
+    if (!stampState) {
+      stampPanelEl.style.display = 'none';
+      return;
+    }
+    const s = stampState;
+    stampPanelEl.style.display = '';
+    stampSizeMetaEl.textContent = `${s.width}×${s.height}`;
+    stampPixelsMetaEl.textContent = i18n.t('stamp.visible_pixels', {
+      count: s.visiblePixels.toLocaleString(),
+    });
+    stampCostMetaEl.textContent = i18n.t('stamp.cost_coins', {
+      cost: s.coinCost.toLocaleString(),
+    });
+
+    stampDitherBtn.classList.toggle('is-active', s.dither);
+    stampDitherLabelEl.textContent = s.dither
+      ? i18n.t('stamp.dither_on')
+      : i18n.t('stamp.dither_off');
+
+    if (document.activeElement !== stampInputX) stampInputX.value = String(s.x);
+    if (document.activeElement !== stampInputY) stampInputY.value = String(s.y);
+    if (document.activeElement !== stampInputW) stampInputW.value = String(s.width);
+    if (document.activeElement !== stampInputH) stampInputH.value = String(s.height);
+
+    const overlapsHq = doesStampOverlapEnemyHq(s.x, s.y, s.width, s.height);
+    const cooldownRem = Math.max(0, Math.ceil((stampCooldownUntilMs - Date.now()) / 1000));
+    const insufficientCoins = coinsBalance < s.coinCost;
+
+    let warningText = '';
+    if (overlapsHq) {
+      warningText = i18n.t('stamp.hq_protected_warning');
+    } else if (cooldownRem > 0) {
+      warningText = i18n.t('stamp.cooldown_warning', { seconds: String(cooldownRem) });
+    } else if (insufficientCoins) {
+      warningText = i18n.t('stamp.insufficient_coins_warning', {
+        cost: s.coinCost.toLocaleString(),
+      });
+    }
+
+    if (warningText) {
+      stampWarningEl.textContent = warningText;
+      stampWarningEl.style.display = '';
+    } else {
+      stampWarningEl.style.display = 'none';
+    }
+
+    stampBuyCoinsBtn.style.display = insufficientCoins ? '' : 'none';
+
+    stampConfirmLabelEl.textContent = s.isSubmitting
+      ? i18n.t('stamp.submitting_btn')
+      : i18n.t('stamp.confirm_btn', { cost: s.coinCost.toLocaleString() });
+
+    stampConfirmBtn.disabled =
+      s.isSubmitting ||
+      s.visiblePixels <= 0 ||
+      overlapsHq ||
+      cooldownRem > 0 ||
+      insufficientCoins;
+  }
+
+  function recomputeStampPreview(): void {
+    if (!stampState || !board) {
+      return;
+    }
+    const q = quantizeImageToPalette(
+      stampState.img,
+      stampState.width,
+      stampState.height,
+      board.palette,
+      stampState.dither
+    );
+    stampState.indices = q.indices;
+    stampState.previewCanvas = q.previewCanvas;
+    stampState.visiblePixels = q.visiblePixels;
+    stampState.coinCost = calculateStampCoinCost(q.visiblePixels);
+    syncStampPanel();
+    scheduleRender();
+  }
+
+  function exitStampMode(): void {
+    stampState = null;
+    stampDragMode = null;
+    syncStampPanel();
+    syncOverlayPanel();
+    scheduleRender();
+  }
+
+  function enterStampMode(file: File, img: HTMLImageElement): void {
+    if (!board) {
+      return;
+    }
+    const natW = Math.max(1, img.naturalWidth || 32);
+    const natH = Math.max(1, img.naturalHeight || 32);
+    const scale = 32 / Math.max(natW, natH);
+    const initW = clamp(Math.round(natW * scale), STAMP_MIN_DIMENSION, STAMP_MAX_DIMENSION);
+    const initH = clamp(Math.round(natH * scale), STAMP_MIN_DIMENSION, STAMP_MAX_DIMENSION);
+    const centerX = Math.round((viewportWidth / 2 - panX) / zoom - initW / 2);
+    const centerY = Math.round((viewportHeight / 2 - panY) / zoom - initH / 2);
+
+    stampState = {
+      coinCost: 0,
+      dither: true,
+      file,
+      height: initH,
+      img,
+      indices: new Uint8Array(initW * initH).fill(STAMP_TRANSPARENT_BYTE),
+      isSubmitting: false,
+      previewCanvas: document.createElement('canvas'),
+      visiblePixels: 0,
+      width: initW,
+      x: clamp(centerX, -MAX_COORD, MAX_COORD - initW),
+      y: clamp(centerY, -MAX_COORD, MAX_COORD - initH),
+    };
+
+    syncOverlayPanel();
+    recomputeStampPreview();
+
+    void getStampConfig().then((cfg) => {
+      if (cfg && cfg.ok && cfg.retryAfterSeconds > 0) {
+        stampCooldownUntilMs = Date.now() + cfg.retryAfterSeconds * 1000;
+        syncStampPanel();
+      }
+    }).catch(() => {});
+  }
+
+  function detectStampHit(clientX: number, clientY: number): InteractiveBoxDragMode | null {
+    if (!stampState || isPlacingHqFor) {
+      return null;
+    }
+    return computeBoxHit(
+      stampState.x,
+      stampState.y,
+      stampState.width,
+      stampState.height,
+      clientX,
+      clientY
+    );
   }
 
   function rebuildPalette(): void {
@@ -562,11 +1442,41 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     updateColorTriggerDot();
   }
 
+  function chunkKey(cx: number, cy: number): string {
+    return `${cx},${cy}`;
+  }
+
+  function getOrCreateChunkCanvas(
+    cx: number,
+    cy: number
+  ): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+    const key = chunkKey(cx, cy);
+    const existing = chunkCanvases.get(key);
+    if (existing) {
+      return existing;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = chunkSize;
+    canvas.height = chunkSize;
+    const chunkCtx = canvas.getContext('2d');
+    if (!chunkCtx) {
+      return null;
+    }
+    chunkCtx.clearRect(0, 0, chunkSize, chunkSize);
+    const entry = { canvas, ctx: chunkCtx };
+    chunkCanvases.set(key, entry);
+    return entry;
+  }
+
   function applyChunkData(cx: number, cy: number, width: number, height: number, revision: number, bytes: Uint8Array): void {
-    if (!board || !offCtx) {
+    if (!board) {
       return;
     }
-    const imgData = offCtx.createImageData(width, height);
+    const entry = getOrCreateChunkCanvas(cx, cy);
+    if (!entry) {
+      return;
+    }
+    const imgData = entry.ctx.createImageData(width, height);
     const paletteRgb = new Map<number, [number, number, number]>();
     for (const p of board.palette) {
       paletteRgb.set(p.colorIndex, hexToRgbTuple(p.hexColor));
@@ -604,66 +1514,56 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
       }
     }
 
-    offCtx.putImageData(imgData, startX, startY);
-    const cKey = `${cx}:${cy}`;
-    loadedChunks.set(cKey, revision);
-    pendingChunks.delete(cKey);
+    entry.ctx.putImageData(imgData, 0, 0);
+    syncedChunks.add(chunkKey(cx, cy));
   }
 
   function paintSinglePixel(x: number, y: number, hexColor: string, revision: number): void {
-    if (!board || !offCtx) {
+    if (!board) {
       return;
     }
-    if (x < 0 || y < 0 || x >= board.width || y >= board.height) {
+    if (Math.abs(x) > MAX_COORD || Math.abs(y) > MAX_COORD) {
+      return;
+    }
+    const cx = Math.floor(x / chunkSize);
+    const cy = Math.floor(y / chunkSize);
+    const lx = x - cx * chunkSize;
+    const ly = y - cy * chunkSize;
+    const entry = getOrCreateChunkCanvas(cx, cy);
+    if (!entry) {
       return;
     }
     liveOverrides.set(pixelKey(x, y), { hexColor, revision });
-    offCtx.fillStyle = hexColor;
-    offCtx.fillRect(x, y, 1, 1);
+    entry.ctx.fillStyle = hexColor;
+    entry.ctx.fillRect(lx, ly, 1, 1);
   }
 
-  function resetOffscreenBoard(nextWidth: number, nextHeight: number): void {
-    offscreen.width = nextWidth;
-    offscreen.height = nextHeight;
-    if (offCtx) {
-      offCtx.clearRect(0, 0, nextWidth, nextHeight);
-    }
-    loadedChunks.clear();
-    pendingChunks.clear();
+  function resetInfiniteBoard(): void {
+    chunkCanvases.clear();
+    syncedChunks.clear();
     liveOverrides.clear();
     selectedPixels.clear();
-  }
-
-  function computeFitZoom(w: number, h: number): number {
-    if (!board || w <= 0 || h <= 0) {
-      return 1;
-    }
-    const fitX = w / board.width;
-    const fitY = h / board.height;
-    return clamp(Math.min(fitX, fitY) * 0.86, 0.25, 24);
+    inFlightViewportKey = '';
+    lastSyncedViewportKey = '';
   }
 
   function resetView(): void {
     if (!board || viewportWidth <= 0 || viewportHeight <= 0) {
       return;
     }
-    const fit = computeFitZoom(viewportWidth, viewportHeight);
-    zoom = fit;
-    minZoom = clamp(fit * 0.35, 0.15, 2);
-    maxZoom = clamp(Math.max(48, Math.min(viewportWidth, viewportHeight) * 0.12), 24, 96);
-    panX = (viewportWidth - board.width * zoom) / 2;
-    panY = (viewportHeight - board.height * zoom) / 2;
+    zoom = 16;
+    minZoom = MIN_ZOOM;
+    maxZoom = MAX_ZOOM;
+    panX = Math.round(viewportWidth / 2);
+    panY = Math.round(viewportHeight / 2);
   }
 
   function clampPan(): void {
     if (!board || viewportWidth <= 0 || viewportHeight <= 0) {
       return;
     }
-    const margin = 48;
-    const boardW = board.width * zoom;
-    const boardH = board.height * zoom;
-    panX = clamp(panX, margin - boardW, viewportWidth - margin);
-    panY = clamp(panY, margin - boardH, viewportHeight - margin);
+    panX = clamp(panX, viewportWidth - MAX_COORD * zoom, MAX_COORD * zoom);
+    panY = clamp(panY, viewportHeight - MAX_COORD * zoom, MAX_COORD * zoom);
   }
 
   function screenToPixel(clientX: number, clientY: number): HoveredPixel | null {
@@ -675,10 +1575,39 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     const localY = clientY - rect.top;
     const px = Math.floor((localX - panX) / zoom);
     const py = Math.floor((localY - panY) / zoom);
-    if (px < 0 || py < 0 || px >= board.width || py >= board.height) {
+    if (Math.abs(px) > MAX_COORD || Math.abs(py) > MAX_COORD) {
       return null;
     }
     return { x: px, y: py };
+  }
+
+  function getVisibleChunkBounds(): {
+    area: number;
+    key: string;
+    maxCx: number;
+    maxCy: number;
+    minCx: number;
+    minCy: number;
+  } | null {
+    if (viewportWidth <= 0 || viewportHeight <= 0) {
+      return null;
+    }
+    const startPx = Math.floor(-panX / zoom);
+    const startPy = Math.floor(-panY / zoom);
+    const endPx = Math.floor((viewportWidth - panX) / zoom);
+    const endPy = Math.floor((viewportHeight - panY) / zoom);
+    const minCx = Math.floor(startPx / chunkSize) - 1;
+    const minCy = Math.floor(startPy / chunkSize) - 1;
+    const maxCx = Math.floor(endPx / chunkSize) + 1;
+    const maxCy = Math.floor(endPy / chunkSize) + 1;
+    return {
+      area: (maxCx - minCx + 1) * (maxCy - minCy + 1),
+      key: `${minCx},${maxCx},${minCy},${maxCy}`,
+      maxCx,
+      maxCy,
+      minCx,
+      minCy,
+    };
   }
 
   function scheduleVisibleChunksFetch(): void {
@@ -690,34 +1619,35 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     }
     chunkFetchTimer = window.setTimeout(() => {
       chunkFetchTimer = 0;
-      if (!board || viewportWidth <= 0 || viewportHeight <= 0) {
+      if (!board || !wsClient) {
         return;
       }
-      const startPx = Math.max(0, Math.floor(-panX / zoom));
-      const startPy = Math.max(0, Math.floor(-panY / zoom));
-      const endPx = Math.min(board.width - 1, Math.floor((viewportWidth - panX) / zoom));
-      const endPy = Math.min(board.height - 1, Math.floor((viewportHeight - panY) / zoom));
-      if (endPx < startPx || endPy < startPy) {
+      const bounds = getVisibleChunkBounds();
+      if (!bounds) {
         return;
       }
-      const minCx = Math.floor(startPx / chunkSize);
-      const minCy = Math.floor(startPy / chunkSize);
-      const maxCx = Math.floor(endPx / chunkSize);
-      const maxCy = Math.floor(endPy / chunkSize);
-      const missing: Array<{ cx: number; cy: number }> = [];
-      for (let cy = minCy; cy <= maxCy; cy++) {
-        for (let cx = minCx; cx <= maxCx; cx++) {
-          const key = `${cx}:${cy}`;
-          if (!loadedChunks.has(key) && !pendingChunks.has(key)) {
-            pendingChunks.add(key);
-            missing.push({ cx, cy });
+      if (bounds.key === lastSyncedViewportKey || bounds.key === inFlightViewportKey) {
+        return;
+      }
+      if (bounds.area <= MAX_VIEWPORT_CACHE_AREA) {
+        let hasMissing = false;
+        for (let cy = bounds.minCy; cy <= bounds.maxCy && !hasMissing; cy++) {
+          for (let cx = bounds.minCx; cx <= bounds.maxCx; cx++) {
+            if (!syncedChunks.has(chunkKey(cx, cy))) {
+              hasMissing = true;
+              break;
+            }
           }
         }
+        if (!hasMissing) {
+          return;
+        }
       }
-      if (missing.length > 0) {
-        wsClient.requestChunks(missing);
+
+      if (wsClient.requestViewport(bounds.minCx, bounds.maxCx, bounds.minCy, bounds.maxCy)) {
+        inFlightViewportKey = bounds.key;
       }
-    }, 30);
+    }, 80);
   }
 
   function strokeMergedOutline(cells: Map<string, HoveredPixel>, originX: number, originY: number): void {
@@ -757,37 +1687,29 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     ctx.restore();
   }
 
-  function drawPixelGridLines(originX: number, originY: number, drawWidth: number, drawHeight: number): void {
+  function drawPixelGridLines(originX: number, originY: number): void {
     if (!ctx || !board || zoom < 2.2) {
       return;
     }
-    const visStartX = Math.max(0, Math.floor(-originX / zoom));
-    const visStartY = Math.max(0, Math.floor(-originY / zoom));
-    const visEndX = Math.min(board.width, Math.ceil((viewportWidth - originX) / zoom));
-    const visEndY = Math.min(board.height, Math.ceil((viewportHeight - originY) / zoom));
+    const visStartX = Math.floor(-originX / zoom);
+    const visStartY = Math.floor(-originY / zoom);
+    const visEndX = Math.ceil((viewportWidth - originX) / zoom);
+    const visEndY = Math.ceil((viewportHeight - originY) / zoom);
     if (visEndX <= visStartX || visEndY <= visStartY) {
       return;
     }
 
-    const leftBound = originX + visStartX * zoom;
-    const rightBound = originX + visEndX * zoom;
-    const topBound = originY + visStartY * zoom;
-    const bottomBound = originY + visEndY * zoom;
-
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(originX, originY, drawWidth, drawHeight);
-    ctx.clip();
     ctx.beginPath();
     for (let x = visStartX; x <= visEndX; x++) {
       const gx = Math.round(originX + x * zoom) + 0.5;
-      ctx.moveTo(gx, topBound);
-      ctx.lineTo(gx, bottomBound);
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, viewportHeight);
     }
     for (let y = visStartY; y <= visEndY; y++) {
       const gy = Math.round(originY + y * zoom) + 0.5;
-      ctx.moveTo(leftBound, gy);
-      ctx.lineTo(rightBound, gy);
+      ctx.moveTo(0, gy);
+      ctx.lineTo(viewportWidth, gy);
     }
     ctx.strokeStyle = 'rgba(128, 132, 144, 0.24)';
     ctx.lineWidth = zoom >= 6 ? 1 : 0.75;
@@ -801,25 +1723,167 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
       return;
     }
 
-    ctx.clearRect(0, 0, viewportWidth, viewportHeight);
-
-    const drawWidth = board.width * zoom;
-    const drawHeight = board.height * zoom;
     const originX = Math.round(panX);
     const originY = Math.round(panY);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(originX, originY, drawWidth, drawHeight);
+    ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
-    drawPixelGridLines(originX, originY, drawWidth, drawHeight);
+    drawPixelGridLines(originX, originY);
+
+    const minCx = Math.floor(Math.floor(-originX / zoom) / chunkSize);
+    const maxCx = Math.floor(Math.ceil((viewportWidth - originX) / zoom) / chunkSize);
+    const minCy = Math.floor(Math.floor(-originY / zoom) / chunkSize);
+    const maxCy = Math.floor(Math.ceil((viewportHeight - originY) / zoom) / chunkSize);
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(offscreen, originX, originY, drawWidth, drawHeight);
+    for (const [key, entry] of chunkCanvases) {
+      const commaIdx = key.indexOf(',');
+      const cx = Number(key.slice(0, commaIdx));
+      const cy = Number(key.slice(commaIdx + 1));
+      if (cx < minCx || cx > maxCx || cy < minCy || cy > maxCy) {
+        continue;
+      }
+      const x1 = Math.round(originX + cx * chunkSize * zoom);
+      const y1 = Math.round(originY + cy * chunkSize * zoom);
+      const x2 = Math.round(originX + (cx + 1) * chunkSize * zoom);
+      const y2 = Math.round(originY + (cy + 1) * chunkSize * zoom);
+      ctx.drawImage(entry.canvas, x1, y1, x2 - x1, y2 - y1);
+    }
     ctx.restore();
 
+    for (const hq of canvasHqs) {
+      const rx = originX + hq.hqX * zoom;
+      const ry = originY + hq.hqY * zoom;
+      const rw = hq.hqWidth * zoom;
+      const rh = hq.hqHeight * zoom;
+      if (rx + rw < 0 || ry + rh < 0 || rx > viewportWidth || ry > viewportHeight) {
+        continue;
+      }
+      const isMine = myAlliance?.uuid === hq.allianceUuid;
+      ctx.save();
+      ctx.fillStyle = isMine ? 'rgba(37, 99, 235, 0.06)' : 'rgba(100, 116, 139, 0.04)';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = isMine ? 'rgba(37, 99, 235, 0.85)' : 'rgba(71, 85, 105, 0.65)';
+      ctx.lineWidth = isMine ? 2 : 1.5;
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.setLineDash([]);
+      if (rw >= 90 && rh >= 32) {
+        const labelText = hq.name;
+        ctx.font = '600 12px Inter, system-ui, sans-serif';
+        const textWidth = ctx.measureText(labelText).width;
+        const labelX = clamp(rx + 8, 8, Math.max(8, viewportWidth - textWidth - 20));
+        const labelY = clamp(ry + 8, 8, Math.max(8, viewportHeight - 32));
+        ctx.fillStyle = isMine ? 'rgba(37, 99, 235, 0.92)' : 'rgba(17, 17, 20, 0.84)';
+        ctx.fillRect(labelX, labelY, textWidth + 14, 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(labelText, labelX + 7, labelY + 15);
+      }
+      ctx.restore();
+    }
+
+    if (isPlacingHqFor && hoveredPixel && !didDrag) {
+      const { hqX, hqY } = clampHqOrigin(hoveredPixel.x, hoveredPixel.y);
+      const overlaps = doesHqOverlap(hqX, hqY, isPlacingHqFor.uuid);
+      const rx = originX + hqX * zoom;
+      const ry = originY + hqY * zoom;
+      const rw = HQ_SIZE * zoom;
+      const rh = HQ_SIZE * zoom;
+      ctx.save();
+      ctx.fillStyle = overlaps ? 'rgba(220, 38, 38, 0.16)' : 'rgba(22, 163, 74, 0.14)';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = overlaps ? '#dc2626' : '#16a34a';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.restore();
+    }
+
+    if (activeOverlayRoom && !overlayHiddenLocally) {
+      const r = activeOverlayRoom;
+      const rx = originX + r.x * zoom;
+      const ry = originY + r.y * zoom;
+      const rw = r.width * zoom;
+      const rh = r.height * zoom;
+      if (rx + rw >= 0 && ry + rh >= 0 && rx <= viewportWidth && ry <= viewportHeight) {
+        ctx.save();
+        if (overlayImageEl) {
+          ctx.globalAlpha = getEffectiveOverlayOpacity();
+          ctx.imageSmoothingEnabled = !r.pixelated;
+          ctx.drawImage(overlayImageEl, rx, ry, rw, rh);
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.08)';
+          ctx.fillRect(rx, ry, rw, rh);
+        }
+
+        if (activeOverlayIsHost && !r.locked) {
+          ctx.strokeStyle = 'rgba(37, 99, 235, 0.92)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(rx, ry, rw, rh);
+          ctx.setLineDash([]);
+
+          const handleSize = 8;
+          const half = handleSize / 2;
+          const handlePts = [
+            [rx, ry],
+            [rx + rw, ry],
+            [rx, ry + rh],
+            [rx + rw, ry + rh],
+          ];
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 2;
+          for (const [hx, hy] of handlePts) {
+            ctx.fillRect(hx - half, hy - half, handleSize, handleSize);
+            ctx.strokeRect(hx - half, hy - half, handleSize, handleSize);
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    if (stampState) {
+      const s = stampState;
+      const rx = originX + s.x * zoom;
+      const ry = originY + s.y * zoom;
+      const rw = s.width * zoom;
+      const rh = s.height * zoom;
+      if (rx + rw >= 0 && ry + rh >= 0 && rx <= viewportWidth && ry <= viewportHeight) {
+        const overlapsHq = doesStampOverlapEnemyHq(s.x, s.y, s.width, s.height);
+        const borderColor = overlapsHq ? '#ef4444' : '#2563eb';
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(s.previewCanvas, rx, ry, rw, rh);
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.setLineDash([]);
+
+        const handleSize = 8;
+        const half = handleSize / 2;
+        const handlePts = [
+          [rx, ry],
+          [rx + rw, ry],
+          [rx, ry + rh],
+          [rx + rw, ry + rh],
+        ];
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        for (const [hx, hy] of handlePts) {
+          ctx.fillRect(hx - half, hy - half, handleSize, handleSize);
+          ctx.strokeRect(hx - half, hy - half, handleSize, handleSize);
+        }
+        ctx.restore();
+      }
+    }
+
     const outlineCells = new Map<string, HoveredPixel>(selectedPixels);
-    if (hoveredPixel && !didDrag) {
+    if (!isPlacingHqFor && hoveredPixel && !didDrag) {
       outlineCells.set(pixelKey(hoveredPixel.x, hoveredPixel.y), hoveredPixel);
     }
     strokeMergedOutline(outlineCells, originX, originY);
@@ -857,8 +1921,128 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     scheduleRender();
   }
 
+  function isEditableElementFocused(): boolean {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return el instanceof HTMLElement && el.isContentEditable;
+  }
+
+  function canStartMultiSelect(): boolean {
+    return Boolean(
+      board &&
+        currentUser &&
+        isBoardWritable() &&
+        !quota.isBlocked &&
+        !isPlacingHqFor &&
+        !document.querySelector('.modal-backdrop')
+    );
+  }
+
+  function syncMultiSelectVisuals(): void {
+    const active = brushSelectMode !== null || (isShiftHeld && canStartMultiSelect());
+    stage.classList.toggle('is-selecting', active);
+    multiSelectPill.style.display = active ? '' : 'none';
+    if (active) {
+      canvasEl.style.cursor = '';
+    }
+  }
+
+  function applyBrushPixel(x: number, y: number, mode: 'select' | 'deselect'): boolean {
+    const key = pixelKey(x, y);
+    if (mode === 'deselect') {
+      return selectedPixels.delete(key);
+    }
+    if (selectedPixels.has(key)) {
+      return false;
+    }
+    if (selectedPixels.size >= quota.available) {
+      if (!brushQuotaToastShown) {
+        brushQuotaToastShown = true;
+        toast.warning(i18n.t('canvas.quota_limit', { count: String(quota.available) }));
+      }
+      return false;
+    }
+    selectedPixels.set(key, { x, y });
+    return true;
+  }
+
+  function applyBrushLine(from: HoveredPixel, to: HoveredPixel, mode: 'select' | 'deselect'): boolean {
+    let x0 = from.x;
+    let y0 = from.y;
+    const x1 = to.x;
+    const y1 = to.y;
+    const dx = Math.abs(x1 - x0);
+    const dy = Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1;
+    const sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy;
+    let changed = false;
+    const maxSteps = Math.max(quota.maxBatch + 64, 512);
+    let steps = 0;
+
+    while (steps < maxSteps) {
+      if (applyBrushPixel(x0, y0, mode)) {
+        changed = true;
+      } else if (mode === 'select' && selectedPixels.size >= quota.available) {
+        break;
+      }
+      if (x0 === x1 && y0 === y1) {
+        break;
+      }
+      const e2 = err * 2;
+      if (e2 > -dy) {
+        err -= dy;
+        x0 += sx;
+      }
+      if (e2 < dx) {
+        err += dx;
+        y0 += sy;
+      }
+      steps += 1;
+    }
+    return changed;
+  }
+
   function handleCanvasClick(pixel: HoveredPixel): void {
     if (!board) {
+      return;
+    }
+    if (isPlacingHqFor) {
+      const targetAlliance = isPlacingHqFor;
+      const { hqX, hqY } = clampHqOrigin(pixel.x, pixel.y);
+      if (doesHqOverlap(hqX, hqY, targetAlliance.uuid)) {
+        toast.error(i18n.t('alliances.hq_overlap_error'));
+        return;
+      }
+      openConfirmModal({
+        confirmText: i18n.t('alliances.hq_confirm_btn'),
+        description: i18n.t('alliances.hq_confirm_desc', {
+          name: targetAlliance.name,
+          x: hqX,
+          y: hqY,
+        }),
+        title: i18n.t('alliances.hq_confirm_title'),
+        async onConfirm() {
+          try {
+            const res = await setAllianceHq(targetAlliance.uuid, hqX, hqY);
+            if (!res.ok || !res.alliance) {
+              toast.error(res.error || i18n.t('common.error'));
+              await refreshAllianceState();
+              return;
+            }
+            isPlacingHqFor = null;
+            myAlliance = res.alliance;
+            toast.success(i18n.t('alliances.hq_placed_success'));
+            await refreshAllianceState();
+            teleportToHq(res.alliance);
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+            await refreshAllianceState();
+          }
+        },
+      });
       return;
     }
     if (!currentUser) {
@@ -892,14 +2076,10 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
 
   const unsubscribeWsStatus = wsClient
     ? wsClient.onStatus((status) => {
-        statusDot.classList.toggle('is-connected', status === 'connected');
         if (status === 'connected') {
-          statusText.textContent = i18n.t('canvas.ws_connected');
+          inFlightViewportKey = '';
+          lastSyncedViewportKey = '';
           scheduleVisibleChunksFetch();
-        } else if (status === 'connecting') {
-          statusText.textContent = i18n.t('canvas.ws_connecting');
-        } else {
-          statusText.textContent = i18n.t('canvas.ws_disconnected');
         }
       })
     : () => {};
@@ -910,15 +2090,20 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
           if (!msg.canvas) {
             return;
           }
+          const prevCanvasId = board?.id ?? null;
           const nextBoard = msg.canvas;
           board = nextBoard;
           chunkSize = msg.chunkSize || 64;
           if (msg.quota) {
             syncQuotaClock(msg.quota);
           }
-          if (nextBoard.width !== offscreen.width || nextBoard.height !== offscreen.height) {
-            resetOffscreenBoard(nextBoard.width, nextBoard.height);
+          if (prevCanvasId !== nextBoard.id) {
+            resetInfiniteBoard();
             resetView();
+          } else {
+            syncedChunks.clear();
+            inFlightViewportKey = '';
+            lastSyncedViewportKey = '';
           }
           rebuildPalette();
           updateHudAndToolbar();
@@ -928,7 +2113,7 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
         }
 
         if (msg.type === 'chunk_data') {
-          if (!board || msg.canvasId !== board.id || msg.generation !== board.generation) {
+          if (!board || msg.canvasId !== board.id) {
             return;
           }
           const bytes = decodeBase64Bytes(msg.data);
@@ -937,12 +2122,64 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
           return;
         }
 
+        if (msg.type === 'viewport_synced') {
+          if (!board || msg.canvasId !== board.id) {
+            return;
+          }
+          const syncedKey = `${msg.minCx},${msg.maxCx},${msg.minCy},${msg.maxCy}`;
+          lastSyncedViewportKey = syncedKey;
+          inFlightViewportKey = '';
+
+          const area = (msg.maxCx - msg.minCx + 1) * (msg.maxCy - msg.minCy + 1);
+          if (!msg.truncated && area > 0 && area <= MAX_VIEWPORT_CACHE_AREA) {
+            if (syncedChunks.size + area > MAX_SYNCED_CHUNK_KEYS) {
+              syncedChunks.clear();
+            }
+            for (let cy = msg.minCy; cy <= msg.maxCy; cy++) {
+              for (let cx = msg.minCx; cx <= msg.maxCx; cx++) {
+                syncedChunks.add(chunkKey(cx, cy));
+              }
+            }
+          }
+
+          const currentBounds = getVisibleChunkBounds();
+          if (currentBounds && currentBounds.key !== lastSyncedViewportKey) {
+            scheduleVisibleChunksFetch();
+          }
+          return;
+        }
+
         if (msg.type === 'pixels_placed') {
-          if (!board || msg.canvasId !== board.id || msg.generation !== board.generation) {
+          if (!board || msg.canvasId !== board.id) {
             return;
           }
           for (const px of msg.pixels) {
             paintSinglePixel(px.x, px.y, px.hexColor, msg.revision);
+          }
+          scheduleRender();
+          return;
+        }
+
+        if (msg.type === 'stamp_applied') {
+          if (!board || msg.canvasId !== board.id) {
+            return;
+          }
+          const bytes = decodeBase64Bytes(msg.data);
+          const paletteHex = new Map<number, string>();
+          for (const entry of board.palette) {
+            paletteHex.set(entry.colorIndex, entry.hexColor);
+          }
+          for (let dy = 0; dy < msg.height; dy++) {
+            for (let dx = 0; dx < msg.width; dx++) {
+              const colorIndex = bytes[dy * msg.width + dx];
+              if (colorIndex === STAMP_TRANSPARENT_BYTE) {
+                continue;
+              }
+              const hex = paletteHex.get(colorIndex);
+              if (hex) {
+                paintSinglePixel(msg.x + dx, msg.y + dy, hex, msg.revision);
+              }
+            }
           }
           scheduleRender();
           return;
@@ -964,53 +2201,10 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
             return;
           }
           board = msg.canvas;
+          quota.rechargeSeconds = getEffectiveRechargeSeconds(msg.canvas.pixelRechargeSeconds);
           rebuildPalette();
+          recomputeStampPreview();
           updateHudAndToolbar();
-          scheduleRender();
-          return;
-        }
-
-        if (msg.type === 'canvas_reset') {
-          if (!msg.canvas) {
-            return;
-          }
-          const nextBoard = msg.canvas;
-          board = nextBoard;
-          resetOffscreenBoard(nextBoard.width, nextBoard.height);
-          rebuildPalette();
-          resetView();
-          updateHudAndToolbar();
-          scheduleVisibleChunksFetch();
-          scheduleRender();
-          return;
-        }
-
-        if (msg.type === 'canvas_expanded') {
-          if (!msg.canvas) {
-            return;
-          }
-          const nextBoard = msg.canvas;
-          const prevCanvas = document.createElement('canvas');
-          prevCanvas.width = offscreen.width;
-          prevCanvas.height = offscreen.height;
-          const prevCtx = prevCanvas.getContext('2d');
-          if (prevCtx) {
-            prevCtx.drawImage(offscreen, 0, 0);
-          }
-          board = nextBoard;
-          offscreen.width = nextBoard.width;
-          offscreen.height = nextBoard.height;
-          if (offCtx) {
-            offCtx.clearRect(0, 0, nextBoard.width, nextBoard.height);
-            offCtx.drawImage(prevCanvas, 0, 0);
-          }
-          loadedChunks.clear();
-          pendingChunks.clear();
-          selectedPixels.clear();
-          rebuildPalette();
-          clampPan();
-          updateHudAndToolbar();
-          scheduleVisibleChunksFetch();
           scheduleRender();
           return;
         }
@@ -1018,16 +2212,80 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
         if (msg.type === 'canvas_switched') {
           if (!msg.canvas) {
             selectedPixels.clear();
+            isPlacingHqFor = null;
+            myAlliance = null;
+            canvasHqs = [];
+            clearActiveOverlay();
+            exitStampMode();
             updateHudAndToolbar();
             return;
           }
           board = msg.canvas;
-          resetOffscreenBoard(board.width, board.height);
+          isPlacingHqFor = null;
+          clearActiveOverlay();
+          exitStampMode();
+          resetInfiniteBoard();
           rebuildPalette();
           resetView();
           updateHudAndToolbar();
           scheduleVisibleChunksFetch();
           scheduleRender();
+          void refreshAllianceState();
+          return;
+        }
+
+        if (msg.type === 'overlay_room_joined') {
+          const isNewRoom = activeOverlayRoom?.roomId !== msg.room.roomId;
+          activeOverlayRoom = msg.room;
+          activeOverlayIsHost = msg.isHost;
+          overlayHiddenLocally = false;
+          if (isNewRoom) {
+            viewerLocalOpacity = null;
+          }
+          syncOverlayImageLoader(msg.room.imageUrl);
+          syncOverlayPanel();
+          updateAllianceHud();
+          scheduleRender();
+          if (isNewRoom && !msg.isHost) {
+            centerOnOverlay(msg.room);
+            toast.info(i18n.t('overlays.joined_success', { title: msg.room.title }));
+          }
+          return;
+        }
+
+        if (msg.type === 'overlay_room_updated') {
+          if (!activeOverlayRoom || activeOverlayRoom.roomId !== msg.room.roomId) {
+            return;
+          }
+          if (overlayDragMode && activeOverlayIsHost) {
+            activeOverlayRoom.memberCount = msg.room.memberCount;
+            activeOverlayRoom.hostConnected = msg.room.hostConnected;
+            syncOverlayPanel();
+            return;
+          }
+          activeOverlayRoom = msg.room;
+          syncOverlayImageLoader(msg.room.imageUrl);
+          syncOverlayPanel();
+          scheduleRender();
+          return;
+        }
+
+        if (msg.type === 'overlay_room_closed') {
+          if (activeOverlayRoom && activeOverlayRoom.roomId === msg.roomId) {
+            clearActiveOverlay();
+            if (msg.reason === 'host_timeout') {
+              toast.warning(i18n.t('overlays.closed_timeout'));
+            } else if (msg.reason === 'canvas_switched') {
+              toast.info(i18n.t('overlays.closed_canvas_switched'));
+            } else {
+              toast.info(i18n.t('overlays.closed_host'));
+            }
+          }
+          return;
+        }
+
+        if (msg.type === 'overlay_error') {
+          toast.error(msg.message || i18n.t('common.error'));
           return;
         }
 
@@ -1074,7 +2332,7 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     }));
     isSubmitting = true;
     updateHudAndToolbar();
-    const sent = wsClient.placePixels(board.id, board.generation, payload);
+    const sent = wsClient.placePixels(board.id, payload);
     if (!sent) {
       isSubmitting = false;
       toast.error(i18n.t('canvas.ws_disconnected'));
@@ -1115,27 +2373,405 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     toast.info(i18n.t('canvas.quota_recharging', { seconds: String(remSeconds) }));
   });
 
+  function applyZoomAtPoint(anchorX: number, anchorY: number, factor: number): boolean {
+    const nextZoom = clamp(zoom * factor, minZoom, maxZoom);
+    if (nextZoom === zoom) {
+      return false;
+    }
+    const scale = nextZoom / zoom;
+    panX = anchorX - (anchorX - panX) * scale;
+    panY = anchorY - (anchorY - panY) * scale;
+    zoom = nextZoom;
+    clampPan();
+    scheduleVisibleChunksFetch();
+    scheduleRender();
+    return true;
+  }
+
+  zoomOutBtn.addEventListener('click', () => {
+    applyZoomAtPoint(viewportWidth / 2, viewportHeight / 2, 1 / 1.4);
+  });
+
+  zoomInBtn.addEventListener('click', () => {
+    applyZoomAtPoint(viewportWidth / 2, viewportHeight / 2, 1.4);
+  });
+
+  alliancesBtn.addEventListener('click', () => {
+    openAlliancesModal({
+      onAllianceChanged: async () => {
+        await refreshAllianceState();
+        await refreshCoinsBalance();
+      },
+      onOpenOverlays: () => {
+        if (!wsClient || !myAlliance) return;
+        openOverlaysModal({
+          activeRoom: activeOverlayRoom,
+          defaultCenterX: Math.round((viewportWidth / 2 - panX) / zoom),
+          defaultCenterY: Math.round((viewportHeight / 2 - panY) / zoom),
+          navigate,
+          wsClient,
+        });
+      },
+      onStartSetHq: (alliance) => {
+        void startHqPlacementMode(alliance);
+      },
+      onTeleportHq: (alliance) => {
+        teleportToHq(alliance);
+      },
+    });
+  });
+
+  shopBtn.addEventListener('click', () => {
+    openCanvasShopModal({
+      currentMaxBatch: quota.maxBatch,
+      navigate,
+      onPurchased(result) {
+        coinsBalance = result.coinsBalance;
+        quota.maxBatch = result.maxBatch;
+        quota.available = result.availablePixels;
+        quota.nextRechargeSeconds = result.availablePixels < result.maxBatch ? quota.rechargeSeconds : 0;
+        quotaSyncedAt = performance.now();
+        quotaNextRechargeMs = quota.nextRechargeSeconds * 1000;
+        renderCoinsHud();
+        updateHudAndToolbar();
+        syncStampPanel();
+      },
+    });
+  });
+
+  stampBtn.addEventListener('click', () => {
+    if (!board) {
+      return;
+    }
+    if (!currentUser) {
+      toast.info(i18n.t('stamp.login_required'));
+      return;
+    }
+    if (!isBoardWritable()) {
+      toast.warning(i18n.t('canvas.read_only_badge'));
+      return;
+    }
+    if (quota.isBlocked) {
+      toast.error(i18n.t('canvas.blocked_error'));
+      return;
+    }
+    if (isPlacingHqFor) {
+      isPlacingHqFor = null;
+      updateAllianceHud();
+    }
+    openStampPickerModal({
+      onImageReady(file, img) {
+        enterStampMode(file, img);
+      },
+    });
+  });
+
+  stampPanelEl.querySelectorAll<HTMLButtonElement>('[data-action="stamp-preset"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!stampState) return;
+      const targetMax = Number(btn.getAttribute('data-size') || '32');
+      const natW = Math.max(1, stampState.img.naturalWidth || stampState.width);
+      const natH = Math.max(1, stampState.img.naturalHeight || stampState.height);
+      const scale = targetMax / Math.max(natW, natH);
+      stampState.width = clamp(Math.round(natW * scale), STAMP_MIN_DIMENSION, STAMP_MAX_DIMENSION);
+      stampState.height = clamp(Math.round(natH * scale), STAMP_MIN_DIMENSION, STAMP_MAX_DIMENSION);
+      recomputeStampPreview();
+    });
+  });
+
+  stampDitherBtn.addEventListener('click', () => {
+    if (!stampState) return;
+    stampState.dither = !stampState.dither;
+    recomputeStampPreview();
+  });
+
+  stampBuyCoinsBtn.addEventListener('click', () => {
+    exitStampMode();
+    navigate?.('/store');
+  });
+
+  stampCancelBtn.addEventListener('click', () => {
+    exitStampMode();
+  });
+
+  const handleStampInputChange = (): void => {
+    if (!stampState) return;
+    const nx = Number(stampInputX.value);
+    const ny = Number(stampInputY.value);
+    const nw = Number(stampInputW.value);
+    const nh = Number(stampInputH.value);
+    if (Number.isFinite(nx)) stampState.x = clamp(Math.round(nx), -MAX_COORD, MAX_COORD);
+    if (Number.isFinite(ny)) stampState.y = clamp(Math.round(ny), -MAX_COORD, MAX_COORD);
+    const nextW = Number.isFinite(nw)
+      ? clamp(Math.round(nw), STAMP_MIN_DIMENSION, STAMP_MAX_DIMENSION)
+      : stampState.width;
+    const nextH = Number.isFinite(nh)
+      ? clamp(Math.round(nh), STAMP_MIN_DIMENSION, STAMP_MAX_DIMENSION)
+      : stampState.height;
+    const sizeChanged = nextW !== stampState.width || nextH !== stampState.height;
+    stampState.width = nextW;
+    stampState.height = nextH;
+    if (sizeChanged) {
+      recomputeStampPreview();
+    } else {
+      syncStampPanel();
+      scheduleRender();
+    }
+  };
+
+  stampInputX.addEventListener('change', handleStampInputChange);
+  stampInputY.addEventListener('change', handleStampInputChange);
+  stampInputW.addEventListener('change', handleStampInputChange);
+  stampInputH.addEventListener('change', handleStampInputChange);
+
+  stampConfirmBtn.addEventListener('click', async () => {
+    if (!stampState || stampState.isSubmitting || stampState.visiblePixels <= 0) {
+      return;
+    }
+    stampState.isSubmitting = true;
+    syncStampPanel();
+
+    try {
+      const pixelsBase64 = encodeUint8ToBase64(stampState.indices);
+      const res = await applyImageStamp({
+        file: stampState.file,
+        height: stampState.height,
+        pixelsBase64,
+        width: stampState.width,
+        x: stampState.x,
+        y: stampState.y,
+      });
+
+      if (!res.ok) {
+        if (typeof res.retryAfterSeconds === 'number' && res.retryAfterSeconds > 0) {
+          stampCooldownUntilMs = Date.now() + res.retryAfterSeconds * 1000;
+        }
+        toast.error(res.error || i18n.t('common.error'));
+        if (stampState) {
+          stampState.isSubmitting = false;
+          syncStampPanel();
+        }
+        return;
+      }
+
+      const nextCoins = Number(res.coinsBalance ?? res.coins_balance ?? coinsBalance);
+      coinsBalance = nextCoins;
+      if (currentUser) {
+        setAuthState({ ...currentUser, coins_balance: nextCoins }, linkedAccounts);
+      }
+      if (typeof res.cooldownSeconds === 'number' && res.cooldownSeconds > 0) {
+        stampCooldownUntilMs = Date.now() + res.cooldownSeconds * 1000;
+      }
+      renderCoinsHud();
+      exitStampMode();
+      toast.success(i18n.t('stamp.applied_success'));
+      void refreshAllianceState();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+      if (stampState) {
+        stampState.isSubmitting = false;
+        syncStampPanel();
+      }
+    }
+  });
+
+  overlaysBtn.addEventListener('click', () => {
+    if (!wsClient || !myAlliance) {
+      return;
+    }
+    openOverlaysModal({
+      activeRoom: activeOverlayRoom,
+      defaultCenterX: Math.round((viewportWidth / 2 - panX) / zoom),
+      defaultCenterY: Math.round((viewportHeight / 2 - panY) / zoom),
+      navigate,
+      wsClient,
+    });
+  });
+
+  panelCenterBtn.addEventListener('click', () => {
+    if (activeOverlayRoom) {
+      centerOnOverlay(activeOverlayRoom);
+    }
+  });
+
+  panelVisBtn.addEventListener('click', () => {
+    overlayHiddenLocally = !overlayHiddenLocally;
+    syncOverlayPanel();
+    scheduleRender();
+  });
+
+  panelExitBtn.addEventListener('click', () => {
+    if (!activeOverlayRoom || !wsClient) return;
+    const targetRoom = activeOverlayRoom;
+    if (activeOverlayIsHost) {
+      openConfirmModal({
+        confirmText: i18n.t('overlays.close_room_btn'),
+        description: i18n.t('overlays.close_confirm_desc', { title: targetRoom.title }),
+        isDanger: true,
+        title: i18n.t('overlays.close_confirm_title'),
+        onConfirm() {
+          wsClient.closeOverlayRoom(targetRoom.roomId);
+          clearActiveOverlay();
+        },
+      });
+    } else {
+      wsClient.leaveOverlayRoom(targetRoom.roomId);
+      clearActiveOverlay();
+      toast.info(i18n.t('overlays.left_success'));
+    }
+  });
+
+  panelOpacityRange.addEventListener('input', () => {
+    if (!activeOverlayRoom) return;
+    const nextOpacity = clamp(Number(panelOpacityRange.value) / 100, 0.05, 1);
+    if (activeOverlayIsHost) {
+      activeOverlayRoom.opacity = nextOpacity;
+      syncOverlayPanel();
+      scheduleRender();
+      if (wsClient) {
+        wsClient.updateOverlayRoom({
+          opacity: nextOpacity,
+          roomId: activeOverlayRoom.roomId,
+        });
+      }
+    } else {
+      viewerLocalOpacity = nextOpacity;
+      syncOverlayPanel();
+      scheduleRender();
+    }
+  });
+
+  panelLockBtn.addEventListener('click', () => {
+    if (!activeOverlayRoom || !activeOverlayIsHost || !wsClient) return;
+    const nextLocked = !activeOverlayRoom.locked;
+    activeOverlayRoom.locked = nextLocked;
+    syncOverlayPanel();
+    scheduleRender();
+    wsClient.updateOverlayRoom({
+      locked: nextLocked,
+      roomId: activeOverlayRoom.roomId,
+    });
+  });
+
+  panelPixelatedBtn.addEventListener('click', () => {
+    if (!activeOverlayRoom || !activeOverlayIsHost || !wsClient) return;
+    const nextPix = !activeOverlayRoom.pixelated;
+    activeOverlayRoom.pixelated = nextPix;
+    syncOverlayPanel();
+    scheduleRender();
+    wsClient.updateOverlayRoom({
+      pixelated: nextPix,
+      roomId: activeOverlayRoom.roomId,
+    });
+  });
+
+  panelUploadBtn.addEventListener('click', () => {
+    panelFileInput.click();
+  });
+
+  panelFileInput.addEventListener('change', async () => {
+    const file = panelFileInput.files?.[0] || null;
+    panelFileInput.value = '';
+    if (!file || !activeOverlayRoom || !activeOverlayIsHost || !wsClient) return;
+    const roomId = activeOverlayRoom.roomId;
+    const objectUrl = URL.createObjectURL(file);
+    let natW = 0;
+    let natH = 0;
+    await new Promise<void>((resolve) => {
+      const probe = new Image();
+      probe.onload = () => {
+        natW = probe.naturalWidth || 0;
+        natH = probe.naturalHeight || 0;
+        resolve();
+      };
+      probe.onerror = () => resolve();
+      probe.src = objectUrl;
+    });
+    URL.revokeObjectURL(objectUrl);
+
+    try {
+      const up = await uploadOverlayImage(file);
+      if (!up.ok || !up.imageUrl || !up.imageKey) {
+        toast.error(up.error || i18n.t('common.error'));
+        return;
+      }
+      wsClient.updateOverlayRoom({
+        imageS3Key: up.imageKey,
+        imageUrl: up.imageUrl,
+        naturalHeight: natH,
+        naturalWidth: natW,
+        roomId,
+      });
+      toast.success(i18n.t('overlays.image_replace_success'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+    }
+  });
+
+  const handleNumericBoxChange = (): void => {
+    if (!activeOverlayRoom || !activeOverlayIsHost || !wsClient) return;
+    const nextX = clamp(Math.round(Number(panelInputX.value) || 0), -MAX_COORD, MAX_COORD);
+    const nextY = clamp(Math.round(Number(panelInputY.value) || 0), -MAX_COORD, MAX_COORD);
+    const nextW = clamp(Math.round(Number(panelInputW.value) || MIN_OVERLAY_SIZE), MIN_OVERLAY_SIZE, MAX_OVERLAY_SIZE);
+    const nextH = clamp(Math.round(Number(panelInputH.value) || MIN_OVERLAY_SIZE), MIN_OVERLAY_SIZE, MAX_OVERLAY_SIZE);
+    activeOverlayRoom.x = nextX;
+    activeOverlayRoom.y = nextY;
+    activeOverlayRoom.width = nextW;
+    activeOverlayRoom.height = nextH;
+    syncOverlayPanel();
+    scheduleRender();
+    wsClient.updateOverlayRoom({
+      height: nextH,
+      roomId: activeOverlayRoom.roomId,
+      width: nextW,
+      x: nextX,
+      y: nextY,
+    });
+  };
+  panelInputX.addEventListener('change', handleNumericBoxChange);
+  panelInputY.addEventListener('change', handleNumericBoxChange);
+  panelInputW.addEventListener('change', handleNumericBoxChange);
+  panelInputH.addEventListener('change', handleNumericBoxChange);
+
+  goHqBtn.addEventListener('click', () => {
+    if (myAlliance && myAlliance.hqPlaced) {
+      teleportToHq(myAlliance);
+    }
+  });
+
+  coinsPill.addEventListener('click', () => {
+    if (navigate) {
+      navigate('/store');
+    } else {
+      window.location.href = i18n.localizePath('/store', i18n.getLanguage());
+    }
+  });
+
+  defineHqBtn.addEventListener('click', () => {
+    if (myAlliance && myAlliance.myRole === 'leader' && !myAlliance.hqPlaced) {
+      void startHqPlacementMode(myAlliance);
+    }
+  });
+
+  hqBannerCancelBtn.addEventListener('click', () => {
+    isPlacingHqFor = null;
+    updateAllianceHud();
+    scheduleRender();
+  });
+
   const handleWheel = (event: WheelEvent): void => {
     event.preventDefault();
     const rect = canvasEl.getBoundingClientRect();
     const cursorX = event.clientX - rect.left;
     const cursorY = event.clientY - rect.top;
     const zoomFactor = Math.exp(-event.deltaY * 0.0014);
-    const nextZoom = clamp(zoom * zoomFactor, minZoom, maxZoom);
-    if (nextZoom === zoom) {
+    if (!applyZoomAtPoint(cursorX, cursorY, zoomFactor)) {
       return;
     }
-    const scale = nextZoom / zoom;
-    panX = cursorX - (cursorX - panX) * scale;
-    panY = cursorY - (cursorY - panY) * scale;
-    zoom = nextZoom;
-    clampPan();
     hoveredPixel = screenToPixel(event.clientX, event.clientY);
     if (hoveredPixel) {
       coordsText.textContent = `${hoveredPixel.x}, ${hoveredPixel.y}`;
     }
-    scheduleVisibleChunksFetch();
-    scheduleRender();
   };
 
   const handlePointerDown = (event: PointerEvent): void => {
@@ -1148,6 +2784,82 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     if (isPaletteOpen) {
       setPaletteOpen(false);
     }
+
+    if (event.shiftKey && !isPlacingHqFor) {
+      if (!board) {
+        return;
+      }
+      if (!currentUser) {
+        toast.info(i18n.t('canvas.login_to_draw'));
+        return;
+      }
+      if (!isBoardWritable()) {
+        toast.warning(i18n.t('canvas.read_only_badge'));
+        return;
+      }
+      if (quota.isBlocked) {
+        toast.error(i18n.t('canvas.blocked_error'));
+        return;
+      }
+      const startPixel = screenToPixel(event.clientX, event.clientY);
+      if (!startPixel) {
+        return;
+      }
+      isShiftHeld = true;
+      brushSelectMode = selectedPixels.has(pixelKey(startPixel.x, startPixel.y))
+        ? 'deselect'
+        : 'select';
+      activePointerId = event.pointerId;
+      brushLastPixel = startPixel;
+      brushQuotaToastShown = false;
+      hoveredPixel = startPixel;
+      coordsText.textContent = `${startPixel.x}, ${startPixel.y}`;
+      applyBrushPixel(startPixel.x, startPixel.y, brushSelectMode);
+      syncMultiSelectVisuals();
+      updateHudAndToolbar();
+      scheduleRender();
+      try {
+        canvasEl.setPointerCapture(event.pointerId);
+      } catch {}
+      return;
+    }
+
+    const stampHit = detectStampHit(event.clientX, event.clientY);
+    if (stampHit && stampState) {
+      activePointerId = event.pointerId;
+      stampDragMode = stampHit;
+      stampDragStartClientX = event.clientX;
+      stampDragStartClientY = event.clientY;
+      stampDragOrigin = {
+        height: stampState.height,
+        width: stampState.width,
+        x: stampState.x,
+        y: stampState.y,
+      };
+      try {
+        canvasEl.setPointerCapture(event.pointerId);
+      } catch {}
+      return;
+    }
+
+    const overlayHit = detectOverlayHit(event.clientX, event.clientY);
+    if (overlayHit && activeOverlayRoom) {
+      activePointerId = event.pointerId;
+      overlayDragMode = overlayHit;
+      overlayDragStartClientX = event.clientX;
+      overlayDragStartClientY = event.clientY;
+      overlayDragOrigin = {
+        height: activeOverlayRoom.height,
+        width: activeOverlayRoom.width,
+        x: activeOverlayRoom.x,
+        y: activeOverlayRoom.y,
+      };
+      try {
+        canvasEl.setPointerCapture(event.pointerId);
+      } catch {}
+      return;
+    }
+
     activePointerId = event.pointerId;
     isDragging = true;
     didDrag = false;
@@ -1163,6 +2875,84 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   };
 
   const handlePointerMove = (event: PointerEvent): void => {
+    if (stampDragMode && event.pointerId === activePointerId && stampState) {
+      const dpx = (event.clientX - stampDragStartClientX) / zoom;
+      const dpy = (event.clientY - stampDragStartClientY) / zoom;
+      const natW = Math.max(1, stampState.img.naturalWidth || stampDragOrigin.width);
+      const natH = Math.max(1, stampState.img.naturalHeight || stampDragOrigin.height);
+      const nextBox = computeResizedBox(
+        stampDragMode,
+        stampDragOrigin,
+        dpx,
+        dpy,
+        STAMP_MIN_DIMENSION,
+        STAMP_MAX_DIMENSION,
+        natW / natH,
+        !event.altKey
+      );
+      const sizeChanged = nextBox.width !== stampState.width || nextBox.height !== stampState.height;
+      stampState.x = nextBox.x;
+      stampState.y = nextBox.y;
+      stampState.width = nextBox.width;
+      stampState.height = nextBox.height;
+      if (sizeChanged) {
+        recomputeStampPreview();
+      } else {
+        syncStampPanel();
+        scheduleRender();
+      }
+      return;
+    }
+
+    if (overlayDragMode && event.pointerId === activePointerId && activeOverlayRoom) {
+      const dpx = (event.clientX - overlayDragStartClientX) / zoom;
+      const dpy = (event.clientY - overlayDragStartClientY) / zoom;
+      const natAspect =
+        activeOverlayRoom.naturalWidth > 0 && activeOverlayRoom.naturalHeight > 0
+          ? activeOverlayRoom.naturalWidth / activeOverlayRoom.naturalHeight
+          : 0;
+      const nextBox = computeResizedBox(
+        overlayDragMode,
+        overlayDragOrigin,
+        dpx,
+        dpy,
+        MIN_OVERLAY_SIZE,
+        MAX_OVERLAY_SIZE,
+        natAspect,
+        !event.altKey
+      );
+      activeOverlayRoom.x = nextBox.x;
+      activeOverlayRoom.y = nextBox.y;
+      activeOverlayRoom.width = nextBox.width;
+      activeOverlayRoom.height = nextBox.height;
+
+      syncOverlayPanel();
+      scheduleRender();
+      scheduleOverlaySync();
+      return;
+    }
+
+    if (brushSelectMode && event.pointerId === activePointerId) {
+      const nextPixel = screenToPixel(event.clientX, event.clientY);
+      if (nextPixel) {
+        const hoverChanged =
+          !hoveredPixel || hoveredPixel.x !== nextPixel.x || hoveredPixel.y !== nextPixel.y;
+        hoveredPixel = nextPixel;
+        coordsText.textContent = `${nextPixel.x}, ${nextPixel.y}`;
+        const selectionChanged = brushLastPixel
+          ? applyBrushLine(brushLastPixel, nextPixel, brushSelectMode)
+          : applyBrushPixel(nextPixel.x, nextPixel.y, brushSelectMode);
+        brushLastPixel = nextPixel;
+        if (selectionChanged) {
+          updateHudAndToolbar();
+        }
+        if (selectionChanged || hoverChanged) {
+          scheduleRender();
+        }
+      }
+      return;
+    }
+
     if (isDragging && event.pointerId === activePointerId) {
       const dx = event.clientX - dragStartX;
       const dy = event.clientY - dragStartY;
@@ -1180,15 +2970,35 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
       }
     }
 
+    if (isShiftHeld && canStartMultiSelect()) {
+      canvasEl.style.cursor = '';
+    } else {
+      const hoverHit =
+        detectStampHit(event.clientX, event.clientY) ??
+        detectOverlayHit(event.clientX, event.clientY);
+      if (hoverHit === 'nw' || hoverHit === 'se') {
+        canvasEl.style.cursor = 'nwse-resize';
+      } else if (hoverHit === 'ne' || hoverHit === 'sw') {
+        canvasEl.style.cursor = 'nesw-resize';
+      } else if (hoverHit === 'move') {
+        canvasEl.style.cursor = 'move';
+      } else {
+        canvasEl.style.cursor = '';
+      }
+    }
+
     const nextHover = screenToPixel(event.clientX, event.clientY);
-    const prevX = hoveredPixel ? hoveredPixel.x : -1;
-    const prevY = hoveredPixel ? hoveredPixel.y : -1;
-    const nextX = nextHover ? nextHover.x : -1;
-    const nextY = nextHover ? nextHover.y : -1;
+    const prevX = hoveredPixel ? hoveredPixel.x : null;
+    const prevY = hoveredPixel ? hoveredPixel.y : null;
+    const nextX = nextHover ? nextHover.x : null;
+    const nextY = nextHover ? nextHover.y : null;
     if (prevX !== nextX || prevY !== nextY) {
       hoveredPixel = nextHover;
       if (nextHover) {
         coordsText.textContent = `${nextHover.x}, ${nextHover.y}`;
+      }
+      if (isPlacingHqFor) {
+        updateAllianceHud();
       }
       scheduleRender();
     }
@@ -1196,6 +3006,48 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
 
   const finishPointerDrag = (event: PointerEvent, allowClick: boolean): void => {
     if (event.pointerId !== activePointerId) {
+      return;
+    }
+    if (stampDragMode) {
+      stampDragMode = null;
+      activePointerId = null;
+      try {
+        if (canvasEl.hasPointerCapture(event.pointerId)) {
+          canvasEl.releasePointerCapture(event.pointerId);
+        }
+      } catch {}
+      scheduleRender();
+      return;
+    }
+    if (overlayDragMode) {
+      overlayDragMode = null;
+      activePointerId = null;
+      try {
+        if (canvasEl.hasPointerCapture(event.pointerId)) {
+          canvasEl.releasePointerCapture(event.pointerId);
+        }
+      } catch {}
+      if (overlaySyncTimer) {
+        window.clearTimeout(overlaySyncTimer);
+        overlaySyncTimer = 0;
+      }
+      flushOverlayTransformToWs();
+      scheduleRender();
+      return;
+    }
+    if (brushSelectMode) {
+      brushSelectMode = null;
+      brushLastPixel = null;
+      brushQuotaToastShown = false;
+      activePointerId = null;
+      try {
+        if (canvasEl.hasPointerCapture(event.pointerId)) {
+          canvasEl.releasePointerCapture(event.pointerId);
+        }
+      } catch {}
+      syncMultiSelectVisuals();
+      hoveredPixel = screenToPixel(event.clientX, event.clientY);
+      scheduleRender();
       return;
     }
     const wasDragged = didDrag;
@@ -1239,9 +3091,34 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   };
 
   const handleKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && isPaletteOpen) {
-      setPaletteOpen(false);
+    if (event.key === 'Shift' && !isEditableElementFocused()) {
+      isShiftHeld = true;
+      syncMultiSelectVisuals();
+      return;
     }
+    if (event.key === 'Escape') {
+      if (isPaletteOpen) {
+        setPaletteOpen(false);
+      } else if (stampState && !document.querySelector('.modal-backdrop')) {
+        exitStampMode();
+      } else if (isPlacingHqFor && !document.querySelector('.modal-backdrop')) {
+        isPlacingHqFor = null;
+        updateAllianceHud();
+        scheduleRender();
+      }
+    }
+  };
+
+  const handleKeyUp = (event: KeyboardEvent): void => {
+    if (event.key === 'Shift') {
+      isShiftHeld = false;
+      syncMultiSelectVisuals();
+    }
+  };
+
+  const handleWindowBlur = (): void => {
+    isShiftHeld = false;
+    syncMultiSelectVisuals();
   };
 
   const handleDocumentClick = (event: MouseEvent): void => {
@@ -1261,6 +3138,8 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   canvasEl.addEventListener('pointercancel', handlePointerCancel);
   canvasEl.addEventListener('pointerleave', handlePointerLeave);
   window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('blur', handleWindowBlur);
   document.addEventListener('click', handleDocumentClick);
 
   const resizeObserver = new ResizeObserver(() => {
@@ -1269,7 +3148,13 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   resizeObserver.observe(stage);
 
   const unsubscribeAuth = onAuthChange(() => {
+    if (!currentUser) {
+      clearActiveOverlay();
+      exitStampMode();
+    }
     updateHudAndToolbar();
+    void refreshAllianceState();
+    void refreshCoinsBalance();
     if (wsClient) {
       wsClient.reconnectNow();
     }
@@ -1277,10 +3162,15 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
 
   const uiTicker = window.setInterval(() => {
     updateHudAndToolbar();
+    if (stampState && stampCooldownUntilMs > 0) {
+      syncStampPanel();
+    }
   }, 200);
 
   rebuildPalette();
   updateHudAndToolbar();
+  void refreshAllianceState();
+  void refreshCoinsBalance();
 
   if (wsClient) {
     wsClient.connect();
@@ -1294,6 +3184,10 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     if (chunkFetchTimer !== 0) {
       window.clearTimeout(chunkFetchTimer);
       chunkFetchTimer = 0;
+    }
+    if (overlaySyncTimer !== 0) {
+      window.clearTimeout(overlaySyncTimer);
+      overlaySyncTimer = 0;
     }
     window.clearInterval(uiTicker);
     resizeObserver.disconnect();
@@ -1310,6 +3204,8 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     canvasEl.removeEventListener('pointercancel', handlePointerCancel);
     canvasEl.removeEventListener('pointerleave', handlePointerLeave);
     window.removeEventListener('keydown', handleKeyDown);
+    window.removeEventListener('keyup', handleKeyUp);
+    window.removeEventListener('blur', handleWindowBlur);
     document.removeEventListener('click', handleDocumentClick);
   });
 

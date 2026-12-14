@@ -1,13 +1,10 @@
-import {
-  getActiveCanvas,
-  getPublicSnapshotByUuid,
-  getSnapshotPreviewBuffer,
-  getSnapshotTimelapseText,
-  isValidSnapshotUuid,
-  listPublicSnapshots,
-} from '../services/canvas.service.js';
+import { FileSanitizationError } from '../utils/sanitizer.util.js';
+import { getActiveCanvas } from '../services/canvas.service.js';
+import { getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
+import { StampError, applyImageStamp, getStampConfigForUser } from '../services/stamp.service.js';
+import { updateActiveAccountInSession } from '../services/auth.service.js';
 
 async function getActiveCanvasHandler(_req: Request, res: Response): Promise<void> {
   try {
@@ -24,81 +21,92 @@ async function getActiveCanvasHandler(_req: Request, res: Response): Promise<voi
   }
 }
 
-async function listSnapshotsHandler(_req: Request, res: Response): Promise<void> {
+async function getStampConfigHandler(req: Request, res: Response): Promise<void> {
   try {
-    const snapshots = await listPublicSnapshots();
-    res.status(200).json({ ok: true, snapshots });
+    const user = await getValidatedCurrentUser(req);
+    const data = await getStampConfigForUser(user?.id);
+    res.status(200).json({
+      ...data,
+      ok: true,
+    });
   } catch (error) {
-    logger.app.error('[Snapshots] Failed to list snapshots:', error);
-    res.status(500).json({ error: 'Failed to list snapshots.', ok: false });
+    logger.app.error('[Stamp] Failed to load stamp config:', error);
+    res.status(500).json({ code: 'INTERNAL_ERROR', error: 'Failed to load stamp config.', ok: false });
   }
 }
 
-async function getSnapshotHandler(req: Request, res: Response): Promise<void> {
-  const uuid = String(req.params.uuid || '').trim();
-  if (!isValidSnapshotUuid(uuid)) {
-    res.status(400).json({ error: 'Invalid snapshot identifier.', ok: false });
-    return;
-  }
+async function applyImageStampHandler(req: Request, res: Response): Promise<void> {
   try {
-    const snapshot = await getPublicSnapshotByUuid(uuid);
-    if (!snapshot) {
-      res.status(404).json({ error: 'Snapshot not found.', ok: false });
+    const user = await getValidatedCurrentUser(req, res);
+    if (!user) {
+      res.status(401).json({ code: 'UNAUTHORIZED', error: 'Authentication required.', ok: false });
       return;
     }
-    res.status(200).json({ ok: true, snapshot });
-  } catch (error) {
-    logger.app.error('[Snapshots] Failed to load snapshot detail:', error);
-    res.status(500).json({ error: 'Failed to load snapshot.', ok: false });
-  }
-}
 
-async function getSnapshotPreviewHandler(req: Request, res: Response): Promise<void> {
-  const uuid = String(req.params.uuid || '').trim();
-  if (!isValidSnapshotUuid(uuid)) {
-    res.status(400).json({ error: 'Invalid snapshot identifier.', ok: false });
-    return;
-  }
-  try {
-    const result = await getSnapshotPreviewBuffer(uuid);
-    if (!result) {
-      res.status(404).json({ error: 'Snapshot preview not found.', ok: false });
+    const file = req.file;
+    if (!file || !file.buffer || file.buffer.length === 0) {
+      res.status(400).json({ code: 'NO_FILE', error: 'Please attach an image file.', ok: false });
       return;
     }
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    res.setHeader('Content-Type', result.contentType);
-    res.status(200).send(result.buffer);
-  } catch (error) {
-    logger.app.error('[Snapshots] Failed to load snapshot preview:', error);
-    res.status(500).json({ error: 'Failed to load snapshot preview.', ok: false });
-  }
-}
 
-async function getSnapshotTimelapseHandler(req: Request, res: Response): Promise<void> {
-  const uuid = String(req.params.uuid || '').trim();
-  if (!isValidSnapshotUuid(uuid)) {
-    res.status(400).json({ error: 'Invalid snapshot identifier.', ok: false });
-    return;
-  }
-  try {
-    const result = await getSnapshotTimelapseText(uuid);
-    if (!result) {
-      res.status(404).json({ error: 'Snapshot timelapse not found.', ok: false });
+    const x = Number(req.body?.x);
+    const y = Number(req.body?.y);
+    const width = Number(req.body?.width);
+    const height = Number(req.body?.height);
+    const pixelsBase64 = typeof req.body?.pixelsBase64 === 'string' ? req.body.pixelsBase64 : '';
+
+    const result = await applyImageStamp({
+      fileBuffer: file.buffer,
+      height,
+      originalName: file.originalname || 'stamp.png',
+      pixelsBase64,
+      userId: user.id,
+      username: user.username,
+      width,
+      x,
+      y,
+    });
+
+    updateActiveAccountInSession(res, req, {
+      coins_balance: result.coinsBalance,
+    });
+
+    res.status(201).json({
+      ...result,
+      coins_balance: result.coinsBalance,
+      ok: true,
+    });
+  } catch (error) {
+    if (error instanceof FileSanitizationError) {
+      res.status(400).json({
+        code: error.code,
+        error: error.message,
+        ok: false,
+      });
       return;
     }
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    res.setHeader('Content-Type', result.contentType);
-    res.status(200).send(result.body);
-  } catch (error) {
-    logger.app.error('[Snapshots] Failed to load snapshot timelapse:', error);
-    res.status(500).json({ error: 'Failed to load snapshot timelapse.', ok: false });
+    if (error instanceof StampError) {
+      res.status(error.statusCode).json({
+        code: error.code,
+        error: error.message,
+        ...(typeof error.retryAfterSeconds === 'number'
+          ? { retryAfterSeconds: error.retryAfterSeconds }
+          : {}),
+        ok: false,
+      });
+      return;
+    }
+    logger.app.error('[Stamp] Failed to apply image stamp:', error);
+    res.status(500).json({
+      code: 'INTERNAL_ERROR',
+      error: 'Unexpected failure applying image stamp.',
+      ok: false,
+    });
   }
 }
 
 export {
+  applyImageStampHandler,
   getActiveCanvasHandler,
-  getSnapshotHandler,
-  getSnapshotPreviewHandler,
-  getSnapshotTimelapseHandler,
-  listSnapshotsHandler
+  getStampConfigHandler,
 };

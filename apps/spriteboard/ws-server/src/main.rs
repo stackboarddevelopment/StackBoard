@@ -1,14 +1,17 @@
 mod auth;
 mod board;
 mod config;
+mod overlays;
 mod s3;
 
 use crate::auth::{authenticate_ws_user, validate_origin, verify_internal_signature, AuthUser};
 use crate::board::{
-    check_and_expire_ended_canvas, encode_chunk, get_user_quota, load_active_board, place_pixels,
-    AppRuntimeState, PlacePixelsRequest, CHUNK_SIZE,
+    apply_stamp_to_board, check_and_expire_ended_canvas, encode_chunk, encode_viewport_chunks,
+    get_user_quota, load_active_board, place_pixels, AppRuntimeState, InternalStampRequest,
+    PlacePixelsRequest, CHUNK_SIZE,
 };
 use crate::config::AppConfig;
+use crate::overlays::{CreateOverlayRoomRequest, OverlayManager, UpdateOverlayRoomRequest};
 use crate::s3::TimelapseArchive;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -23,24 +26,49 @@ use serde_json::json;
 use sqlx::mysql::MySqlPoolOptions;
 use std::collections::VecDeque;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, mpsc, RwLock};
 
+static NEXT_CONN_ID: AtomicU64 = AtomicU64::new(1);
+
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum ClientWsMessage {
+    #[serde(rename_all = "camelCase")]
+    OverlayCloseRoom {
+        room_id: String,
+    },
+    OverlayCreateRoom(CreateOverlayRoomRequest),
+    #[serde(rename_all = "camelCase")]
+    OverlayJoinRoom {
+        room_id: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    OverlayLeaveRoom {
+        room_id: String,
+    },
+    OverlayListRooms,
+    OverlayUpdateRoom(UpdateOverlayRoomRequest),
     Ping,
     PlacePixels(PlacePixelsRequest),
     RequestChunks {
         chunks: Vec<ChunkCoord>,
     },
+    #[serde(rename_all = "camelCase")]
+    RequestViewport {
+        max_cx: i32,
+        max_cy: i32,
+        min_cx: i32,
+        min_cy: i32,
+    },
 }
 
 #[derive(Deserialize)]
 struct ChunkCoord {
-    cx: u32,
-    cy: u32,
+    cx: i32,
+    cy: i32,
 }
 
 #[derive(Deserialize)]
@@ -112,6 +140,8 @@ async fn handle_ws_client(
     let (mut ws_sender, mut ws_receiver) = socket.split();
     let (out_tx, mut out_rx) = mpsc::channel::<String>(256);
     let mut broadcast_rx = state.broadcast_tx.subscribe();
+    let conn_id = NEXT_CONN_ID.fetch_add(1, Ordering::Relaxed);
+    state.overlays.register_connection(conn_id, out_tx.clone()).await;
 
     let sender_task = tokio::spawn(async move {
         loop {
@@ -150,21 +180,10 @@ async fn handle_ws_client(
             _ => None,
         };
 
-        let chunks_x = meta_opt
-            .as_ref()
-            .map(|m| m.width.div_ceil(CHUNK_SIZE))
-            .unwrap_or(0);
-        let chunks_y = meta_opt
-            .as_ref()
-            .map(|m| m.height.div_ceil(CHUNK_SIZE))
-            .unwrap_or(0);
-
         let welcome = json!({
             "type": "welcome",
             "canvas": meta_opt,
             "chunkSize": CHUNK_SIZE,
-            "chunksX": chunks_x,
-            "chunksY": chunks_y,
             "revision": revision,
             "authenticated": auth_user.is_some(),
             "user": auth_user,
@@ -173,10 +192,27 @@ async fn handle_ws_client(
         .to_string();
 
         let _ = out_tx.send(welcome).await;
+
+        if let (Some(user), Some(meta)) = (&auth_user, &meta_opt) {
+            if let Some(resumed_room) = state
+                .overlays
+                .on_user_connected(conn_id, user.id, meta.id)
+                .await
+            {
+                let resumed_msg = json!({
+                    "type": "overlay_room_joined",
+                    "isHost": true,
+                    "room": resumed_room,
+                })
+                .to_string();
+                let _ = out_tx.send(resumed_msg).await;
+            }
+        }
     }
 
     let mut chunk_window: VecDeque<Instant> = VecDeque::new();
     let mut place_window: VecDeque<Instant> = VecDeque::new();
+    let mut overlay_update_window: VecDeque<Instant> = VecDeque::new();
 
     while let Some(Ok(msg)) = ws_receiver.next().await {
         match msg {
@@ -196,6 +232,264 @@ async fn handle_ws_client(
                 };
 
                 match parsed {
+                    ClientWsMessage::OverlayListRooms => {
+                        let Some(user) = auth_user.as_ref() else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": "UNAUTHORIZED",
+                                        "message": "Authentication is required for broadcast rooms."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        let active_canvas_id = {
+                            let guard = state.board.read().await;
+                            guard.as_ref().map(|b| b.meta.id)
+                        };
+                        let Some(canvas_id) = active_canvas_id else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_rooms_list",
+                                        "allianceUuid": serde_json::Value::Null,
+                                        "rooms": [],
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        match state
+                            .overlays
+                            .list_rooms_for_user(&state.app_pool, canvas_id, user.id)
+                            .await
+                        {
+                            Ok((alliance_uuid, rooms)) => {
+                                let _ = out_tx
+                                    .send(
+                                        json!({
+                                            "type": "overlay_rooms_list",
+                                            "allianceUuid": alliance_uuid,
+                                            "rooms": rooms,
+                                        })
+                                        .to_string(),
+                                    )
+                                    .await;
+                            }
+                            Err(err) => {
+                                let _ = out_tx
+                                    .send(
+                                        json!({
+                                            "type": "overlay_error",
+                                            "code": err.code,
+                                            "message": err.message,
+                                        })
+                                        .to_string(),
+                                    )
+                                    .await;
+                            }
+                        }
+                    }
+                    ClientWsMessage::OverlayCreateRoom(req) => {
+                        let Some(user) = auth_user.as_ref() else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": "UNAUTHORIZED",
+                                        "message": "Authentication is required to create a broadcast room."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        let active_canvas_id = {
+                            let guard = state.board.read().await;
+                            guard.as_ref().map(|b| b.meta.id)
+                        };
+                        let Some(canvas_id) = active_canvas_id else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": "NO_ACTIVE_CANVAS",
+                                        "message": "No active canvas is configured."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        match state
+                            .overlays
+                            .create_room(&state.app_pool, &state.config, conn_id, user, canvas_id, req)
+                            .await
+                        {
+                            Ok(room) => {
+                                let _ = out_tx
+                                    .send(
+                                        json!({
+                                            "type": "overlay_room_joined",
+                                            "isHost": true,
+                                            "room": room,
+                                        })
+                                        .to_string(),
+                                    )
+                                    .await;
+                            }
+                            Err(err) => {
+                                let _ = out_tx
+                                    .send(
+                                        json!({
+                                            "type": "overlay_error",
+                                            "code": err.code,
+                                            "message": err.message,
+                                        })
+                                        .to_string(),
+                                    )
+                                    .await;
+                            }
+                        }
+                    }
+                    ClientWsMessage::OverlayJoinRoom { room_id } => {
+                        let Some(user) = auth_user.as_ref() else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": "UNAUTHORIZED",
+                                        "message": "Authentication is required to join a broadcast room."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        let active_canvas_id = {
+                            let guard = state.board.read().await;
+                            guard.as_ref().map(|b| b.meta.id)
+                        };
+                        let Some(canvas_id) = active_canvas_id else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": "NO_ACTIVE_CANVAS",
+                                        "message": "No active canvas is configured."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        match state
+                            .overlays
+                            .join_room(&state.app_pool, conn_id, user, canvas_id, &room_id)
+                            .await
+                        {
+                            Ok((room, is_host)) => {
+                                let _ = out_tx
+                                    .send(
+                                        json!({
+                                            "type": "overlay_room_joined",
+                                            "isHost": is_host,
+                                            "room": room,
+                                        })
+                                        .to_string(),
+                                    )
+                                    .await;
+                            }
+                            Err(err) => {
+                                let _ = out_tx
+                                    .send(
+                                        json!({
+                                            "type": "overlay_error",
+                                            "code": err.code,
+                                            "message": err.message,
+                                        })
+                                        .to_string(),
+                                    )
+                                    .await;
+                            }
+                        }
+                    }
+                    ClientWsMessage::OverlayLeaveRoom { room_id } => {
+                        let Some(user) = auth_user.as_ref() else {
+                            continue;
+                        };
+                        if let Err(err) = state.overlays.leave_room(conn_id, user.id, &room_id).await {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": err.code,
+                                        "message": err.message,
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                        }
+                    }
+                    ClientWsMessage::OverlayUpdateRoom(req) => {
+                        let Some(user) = auth_user.as_ref() else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": "UNAUTHORIZED",
+                                        "message": "Authentication is required to update an overlay."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        if !check_rate_limit(&mut overlay_update_window, 120, Duration::from_secs(2)) {
+                            continue;
+                        }
+                        if let Err(err) = state
+                            .overlays
+                            .update_room(&state.config, &state.archive, user.id, req)
+                            .await
+                        {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": err.code,
+                                        "message": err.message,
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                        }
+                    }
+                    ClientWsMessage::OverlayCloseRoom { room_id } => {
+                        let Some(user) = auth_user.as_ref() else {
+                            continue;
+                        };
+                        if let Err(err) = state
+                            .overlays
+                            .close_room(&state.archive, user.id, &room_id)
+                            .await
+                        {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "overlay_error",
+                                        "code": err.code,
+                                        "message": err.message,
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                        }
+                    }
                     ClientWsMessage::Ping => {
                         let _ = out_tx.send(json!({ "type": "pong" }).to_string()).await;
                     }
@@ -220,7 +514,6 @@ async fn handle_ws_client(
                                     let msg = json!({
                                         "type": "chunk_data",
                                         "canvasId": chunk.canvas_id,
-                                        "generation": chunk.generation,
                                         "revision": chunk.revision,
                                         "cx": chunk.cx,
                                         "cy": chunk.cy,
@@ -236,6 +529,61 @@ async fn handle_ws_client(
                                     }
                                 }
                             }
+                        }
+                    }
+                    ClientWsMessage::RequestViewport {
+                        max_cx,
+                        max_cy,
+                        min_cx,
+                        min_cy,
+                    } => {
+                        if !check_rate_limit(&mut chunk_window, 40, Duration::from_secs(5)) {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "error",
+                                        "code": "RATE_LIMITED",
+                                        "message": "Too many chunk requests."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        }
+                        let guard = state.board.read().await;
+                        if let Some(board) = guard.as_ref() {
+                            let (chunks, truncated) =
+                                encode_viewport_chunks(board, min_cx, max_cx, min_cy, max_cy, 256);
+                            for chunk in chunks {
+                                let msg = json!({
+                                    "type": "chunk_data",
+                                    "canvasId": chunk.canvas_id,
+                                    "revision": chunk.revision,
+                                    "cx": chunk.cx,
+                                    "cy": chunk.cy,
+                                    "x0": chunk.x0,
+                                    "y0": chunk.y0,
+                                    "width": chunk.width,
+                                    "height": chunk.height,
+                                    "data": chunk.data,
+                                })
+                                .to_string();
+                                if out_tx.send(msg).await.is_err() {
+                                    break;
+                                }
+                            }
+                            let synced_msg = json!({
+                                "type": "viewport_synced",
+                                "canvasId": board.meta.id,
+                                "revision": board.revision,
+                                "minCx": min_cx.min(max_cx),
+                                "maxCx": min_cx.max(max_cx),
+                                "minCy": min_cy.min(max_cy),
+                                "maxCy": min_cy.max(max_cy),
+                                "truncated": truncated,
+                            })
+                            .to_string();
+                            let _ = out_tx.send(synced_msg).await;
                         }
                     }
                     ClientWsMessage::PlacePixels(req) => {
@@ -309,6 +657,7 @@ async fn handle_ws_client(
         }
     }
 
+    state.overlays.unregister_connection(conn_id).await;
     sender_task.abort();
 }
 
@@ -333,15 +682,14 @@ async fn internal_sync_handler(
 
     let prev_info = {
         let guard = state.board.read().await;
-        guard.as_ref().map(|b| (b.meta.id, b.meta.generation, b.revision))
+        guard.as_ref().map(|b| (b.meta.id, b.revision))
     };
 
-    if let Some((prev_id, prev_gen, _)) = prev_info {
+    if let Some((prev_id, _)) = prev_info {
         state
             .archive
             .record_admin_event(
                 req.canvas_id.max(prev_id),
-                prev_gen,
                 &req.event,
                 req.actor_user_id,
                 req.data.clone().unwrap_or_else(|| json!({})),
@@ -352,7 +700,6 @@ async fn internal_sync_handler(
             .archive
             .record_admin_event(
                 req.canvas_id,
-                1,
                 &req.event,
                 req.actor_user_id,
                 req.data.clone().unwrap_or_else(|| json!({})),
@@ -371,7 +718,7 @@ async fn internal_sync_handler(
         let _ = state.broadcast_tx.send(broadcast_payload);
         return (
             StatusCode::OK,
-            Json(json!({ "ok": true, "revision": prev_info.map(|p| p.2).unwrap_or(0) })),
+            Json(json!({ "ok": true, "revision": prev_info.map(|p| p.1).unwrap_or(0) })),
         );
     }
 
@@ -383,7 +730,7 @@ async fn internal_sync_handler(
         );
     };
 
-    let next_revision = prev_info.map(|p| p.2.saturating_add(1)).unwrap_or(1);
+    let next_revision = prev_info.map(|p| p.1.saturating_add(1)).unwrap_or(1);
     if let Some(ref mut board) = next_board {
         board.revision = next_revision;
     }
@@ -394,28 +741,21 @@ async fn internal_sync_handler(
         *guard = next_board;
     }
 
+    if req.event == "canvas_switched" {
+        if let Some((prev_id, _)) = prev_info {
+            state.overlays.close_rooms_for_canvas(&state.archive, prev_id).await;
+        }
+    }
+
     let event_type = match req.event.as_str() {
-        "canvas_reset" => "canvas_reset",
-        "canvas_expanded" => "canvas_expanded",
         "canvas_switched" => "canvas_switched",
         _ => "canvas_updated",
     };
-
-    let chunks_x = meta_opt
-        .as_ref()
-        .map(|m| m.width.div_ceil(CHUNK_SIZE))
-        .unwrap_or(0);
-    let chunks_y = meta_opt
-        .as_ref()
-        .map(|m| m.height.div_ceil(CHUNK_SIZE))
-        .unwrap_or(0);
 
     let broadcast_payload = json!({
         "type": event_type,
         "canvas": meta_opt,
         "chunkSize": CHUNK_SIZE,
-        "chunksX": chunks_x,
-        "chunksY": chunks_y,
         "revision": next_revision,
     })
     .to_string();
@@ -425,6 +765,34 @@ async fn internal_sync_handler(
         StatusCode::OK,
         Json(json!({ "ok": true, "revision": next_revision })),
     )
+}
+
+async fn internal_stamp_handler(
+    headers: HeaderMap,
+    State(state): State<Arc<AppRuntimeState>>,
+    body: Bytes,
+) -> impl IntoResponse {
+    if !verify_internal_signature(&headers, &body, &state.config.session_secret) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid internal signature.", "ok": false })),
+        );
+    }
+
+    let Ok(req) = serde_json::from_slice::<InternalStampRequest>(&body) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Invalid stamp sync payload.", "ok": false })),
+        );
+    };
+
+    match apply_stamp_to_board(&state, req).await {
+        Ok(revision) => (StatusCode::OK, Json(json!({ "ok": true, "revision": revision }))),
+        Err(message) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": message, "ok": false })),
+        ),
+    }
 }
 
 fn build_mysql_url(config: &AppConfig, db_name: &str) -> String {
@@ -508,6 +876,7 @@ async fn main() {
 
     let (broadcast_tx, _) = broadcast::channel::<String>(2048);
     let archive = TimelapseArchive::new(config.clone());
+    let overlays = OverlayManager::new(broadcast_tx.clone());
 
     let state = Arc::new(AppRuntimeState {
         app_pool,
@@ -516,6 +885,7 @@ async fn main() {
         broadcast_tx,
         central_pool,
         config: config.clone(),
+        overlays,
         redis_client,
     });
 
@@ -535,6 +905,7 @@ async fn main() {
         loop {
             interval.tick().await;
             check_and_expire_ended_canvas(&expire_state).await;
+            expire_state.overlays.sweep_expired_rooms(&expire_state.archive).await;
         }
     });
 
@@ -542,6 +913,7 @@ async fn main() {
         .route("/health", get(health_handler))
         .route("/ws", get(ws_upgrade_handler))
         .route("/internal/sync", post(internal_sync_handler))
+        .route("/internal/stamp", post(internal_stamp_handler))
         .with_state(state.clone());
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)

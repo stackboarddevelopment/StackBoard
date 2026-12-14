@@ -10,6 +10,7 @@ import { verifyPassword } from './auth.service.js';
 interface UserAppProfileRow extends RowDataPacket {
   ai_tokens_balance: number;
   cancel_at_period_end: number;
+  coins_balance: number;
   created_at: string;
   storage_limit_bytes: number;
   storage_used_bytes: number;
@@ -26,6 +27,7 @@ interface UserRow extends RowDataPacket {
   ai_tokens_balance?: number;
   avatar_url: string | null;
   cancel_at_period_end?: number;
+  coins_balance?: number;
   created_at: string;
   email: string;
   google_email: string | null;
@@ -71,6 +73,7 @@ const DEFAULT_PREFERENCES: UserPreferences = {
 const DEFAULT_APP_PROFILE = {
   ai_tokens_balance: 100,
   cancel_at_period_end: 0,
+  coins_balance: 0,
   storage_limit_bytes: 5368709120,
   storage_used_bytes: 0,
   stripe_customer_id: null as string | null,
@@ -112,6 +115,7 @@ async function getUserAppProfile(userId: number): Promise<typeof DEFAULT_APP_PRO
     return {
       ai_tokens_balance: Number(rows[0].ai_tokens_balance ?? 100),
       cancel_at_period_end: Number(rows[0].cancel_at_period_end ?? 0),
+      coins_balance: Number(rows[0].coins_balance ?? 0),
       storage_limit_bytes: Number(rows[0].storage_limit_bytes ?? 5368709120),
       storage_used_bytes: Number(rows[0].storage_used_bytes ?? 0),
       stripe_customer_id: rows[0].stripe_customer_id || null,
@@ -169,6 +173,7 @@ async function getEnrichedUserById(id: number): Promise<UserRow | null> {
     ...user,
     ai_tokens_balance: profile.ai_tokens_balance,
     cancel_at_period_end: profile.cancel_at_period_end,
+    coins_balance: profile.coins_balance,
     storage_limit_bytes: profile.storage_limit_bytes,
     storage_used_bytes: profile.storage_used_bytes,
     stripe_customer_id: profile.stripe_customer_id,

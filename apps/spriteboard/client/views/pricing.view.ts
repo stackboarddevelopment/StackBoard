@@ -33,10 +33,6 @@ async function createPricingView(navigate: (path: string) => void): Promise<HTML
       <div class="component-card-section component-card-section--header" data-ref="card-header-pro">
         <h2 class="component-card-title" data-ref="card-title-pro">${i18n.t('pricing.pro_title')}</h2>
         <p class="component-card-desc" data-ref="card-desc-pro">${i18n.t('pricing.pro_desc')}</p>
-        <span class="component-card-storage-badge" data-ref="storage-badge-pro">
-          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#cloud"></use></svg>
-          <span>${i18n.t('pricing.pro_storage')}</span>
-        </span>
       </div>
 
       <div class="component-card-section component-card-section--price" data-ref="card-price-pro">
@@ -55,43 +51,19 @@ async function createPricingView(navigate: (path: string) => void): Promise<HTML
 
       <div class="component-card-section component-card-section--features" data-ref="card-features-pro">
         <div class="component-card-features" data-ref="features-container-pro">
-          <div class="component-card-feature-item" data-ref="feature-item-1">
+          <div class="component-card-feature-item" data-ref="feature-item-broadcasts">
             <svg class="component-icon component-card-feature-icon" aria-hidden="true"><use href="/icons.svg#check_circle"></use></svg>
             <div class="component-card-feature-text-container">
-              <span class="component-card-feature-title">${i18n.t('pricing.feature_batch_title')}</span>
-              <span class="component-card-feature-desc">${i18n.t('pricing.feature_batch_desc')}</span>
+              <span class="component-card-feature-title">${i18n.t('pricing.feature_broadcasts_title')}</span>
+              <span class="component-card-feature-desc">${i18n.t('pricing.feature_broadcasts_desc')}</span>
             </div>
           </div>
 
-          <div class="component-card-feature-item" data-ref="feature-item-2">
+          <div class="component-card-feature-item" data-ref="feature-item-fast-recharge">
             <svg class="component-icon component-card-feature-icon" aria-hidden="true"><use href="/icons.svg#check_circle"></use></svg>
             <div class="component-card-feature-text-container">
-              <span class="component-card-feature-title">${i18n.t('pricing.feature_files_title')}</span>
-              <span class="component-card-feature-desc">${i18n.t('pricing.feature_files_desc')}</span>
-            </div>
-          </div>
-
-          <div class="component-card-feature-item" data-ref="feature-item-3">
-            <svg class="component-icon component-card-feature-icon" aria-hidden="true"><use href="/icons.svg#check_circle"></use></svg>
-            <div class="component-card-feature-text-container">
-              <span class="component-card-feature-title">${i18n.t('pricing.feature_storage_title')}</span>
-              <span class="component-card-feature-desc">${i18n.t('pricing.feature_storage_desc')}</span>
-            </div>
-          </div>
-
-          <div class="component-card-feature-item" data-ref="feature-item-4">
-            <svg class="component-icon component-card-feature-icon" aria-hidden="true"><use href="/icons.svg#check_circle"></use></svg>
-            <div class="component-card-feature-text-container">
-              <span class="component-card-feature-title">${i18n.t('pricing.feature_ocr_title')}</span>
-              <span class="component-card-feature-desc">${i18n.t('pricing.feature_ocr_desc')}</span>
-            </div>
-          </div>
-
-          <div class="component-card-feature-item" data-ref="feature-item-5">
-            <svg class="component-icon component-card-feature-icon" aria-hidden="true"><use href="/icons.svg#check_circle"></use></svg>
-            <div class="component-card-feature-text-container">
-              <span class="component-card-feature-title">${i18n.t('pricing.feature_workflows_title')}</span>
-              <span class="component-card-feature-desc">${i18n.t('pricing.feature_workflows_desc')}</span>
+              <span class="component-card-feature-title">${i18n.t('pricing.feature_fast_recharge_title')}</span>
+              <span class="component-card-feature-desc">${i18n.t('pricing.feature_fast_recharge_desc')}</span>
             </div>
           </div>
         </div>

@@ -73,6 +73,7 @@ async function cacheUserSessionData(user: ReturnType<typeof sanitizeUser>): Prom
       JSON.stringify({
         ai_tokens_balance: user.ai_tokens_balance,
         avatar_url: user.avatar_url,
+        coins_balance: user.coins_balance ?? 0,
         email: user.email,
         google_connected: user.google_connected,
         google_email: user.google_email,
@@ -631,6 +632,7 @@ async function me(req: Request, res: Response): Promise<void> {
         user.storage_limit_bytes = Number(cachedData.storage_limit_bytes) || 5368709120;
         user.storage_used_bytes = Number(cachedData.storage_used_bytes) || 0;
         user.ai_tokens_balance = cachedData.ai_tokens_balance !== undefined ? Number(cachedData.ai_tokens_balance) : 100;
+        user.coins_balance = cachedData.coins_balance !== undefined ? Number(cachedData.coins_balance) : 0;
         user.two_factor_enabled = Boolean(cachedData.two_factor_enabled);
         user.username = cachedData.username;
         user.roles = cachedData.roles || [];
@@ -654,6 +656,7 @@ async function me(req: Request, res: Response): Promise<void> {
           user.storage_limit_bytes = Number(dbUser.storage_limit_bytes) || 5368709120;
           user.storage_used_bytes = Number(dbUser.storage_used_bytes) || 0;
           user.ai_tokens_balance = dbUser.ai_tokens_balance !== undefined ? Number(dbUser.ai_tokens_balance) : 100;
+          user.coins_balance = dbUser.coins_balance !== undefined ? Number(dbUser.coins_balance) : 0;
           user.two_factor_enabled = Boolean(dbUser.two_factor_enabled);
           user.username = dbUser.username;
           user.roles = roles;
@@ -665,6 +668,7 @@ async function me(req: Request, res: Response): Promise<void> {
           updateActiveAccountInSession(res, req, {
             ai_tokens_balance: user.ai_tokens_balance,
             avatar_url: user.avatar_url,
+            coins_balance: user.coins_balance,
             email: user.email,
             google_connected: user.google_connected,
             google_email: user.google_email,

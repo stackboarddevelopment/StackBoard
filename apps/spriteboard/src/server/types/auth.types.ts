@@ -1,6 +1,7 @@
 interface UserPayload {
   ai_tokens_balance?: number;
   avatar_url?: string | null;
+  coins_balance?: number;
   created_at?: string;
   email: string;
   google_connected?: boolean;
@@ -20,6 +21,7 @@ interface UserPayload {
 interface SessionAccount {
   ai_tokens_balance?: number;
   avatar_url?: string | null;
+  coins_balance?: number;
   email: string;
   google_connected?: boolean;
   google_email?: string | null;

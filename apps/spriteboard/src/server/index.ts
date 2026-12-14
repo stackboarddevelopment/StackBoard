@@ -1,3 +1,4 @@
+import allianceRoutes from './routes/alliance.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import canvasRoutes from './routes/canvas.routes.js';
 import {
@@ -12,6 +13,7 @@ import {
   getRedisClient,
   testRedisConnection,
 } from './config/redis.config.js';
+import coinsRoutes from './routes/coins.routes.js';
 import compression from 'compression';
 import { config } from './config/env.config.js';
 import cookieParser from 'cookie-parser';
@@ -108,8 +110,10 @@ const housekeepingInterval = setInterval(() => {
 }, 3600000);
 housekeepingInterval.unref();
 
+app.use('/api', allianceRoutes);
 app.use('/api', authRoutes);
 app.use('/api', canvasRoutes);
+app.use('/api', coinsRoutes);
 app.use('/api', settingsRoutes);
 app.use('/api', subscriptionRoutes);
 
@@ -265,16 +269,14 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     description: 'Configura la seguridad de tu cuenta, autenticación de dos pasos y contraseñas.',
     title: 'Seguridad - Spriteboard',
   },
-  '/snapshots': {
-    description: 'Explora la galería de snapshots y reproduce los timelapses de cada lienzo en Spriteboard.',
-    title: 'Snapshots - Spriteboard',
+  '/store': {
+    description: 'Compra paquetes de monedas en Spriteboard con pago seguro mediante Stripe.',
+    title: 'Tienda de Monedas - Spriteboard',
   },
-};
-
-const SNAPSHOT_VIEW_ROUTE_REGEX = /^\/s\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SNAPSHOT_VIEW_SEO: RouteSeo = {
-  description: 'Visualiza el lienzo finalizado y reproduce el timelapse completo en Spriteboard.',
-  title: 'Snapshot - Spriteboard',
+  '/store/checkout': {
+    description: 'Finaliza la compra de monedas en Spriteboard con procesamiento seguro.',
+    title: 'Pago de Monedas - Spriteboard',
+  },
 };
 
 const NOT_FOUND_SEO: RouteSeo = {
@@ -363,11 +365,8 @@ app.get('*', async (req: Request, res: Response) => {
 
   try {
     let html = indexData.content;
-    const isSnapshotViewerRoute = SNAPSHOT_VIEW_ROUTE_REGEX.test(normRoute);
-    const isKnownRoute = Object.prototype.hasOwnProperty.call(ROUTE_SEO, normRoute) || isSnapshotViewerRoute;
-    const seo = Object.prototype.hasOwnProperty.call(ROUTE_SEO, normRoute)
-      ? ROUTE_SEO[normRoute]
-      : (isSnapshotViewerRoute ? SNAPSHOT_VIEW_SEO : NOT_FOUND_SEO);
+    const isKnownRoute = Object.prototype.hasOwnProperty.call(ROUTE_SEO, normRoute);
+    const seo = isKnownRoute ? ROUTE_SEO[normRoute] : NOT_FOUND_SEO;
     const appBaseUrl = config.appUrl.replace(/\/+$/, '');
     const localizedUrl = `${appBaseUrl}/${lang}${normRoute === '/' ? '' : normRoute}`;
 

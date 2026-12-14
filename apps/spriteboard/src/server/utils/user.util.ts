@@ -4,6 +4,7 @@ function sanitizeUser(user: any): UserPayload {
   return {
     ai_tokens_balance: user.ai_tokens_balance !== undefined ? Number(user.ai_tokens_balance) : 100,
     avatar_url: user.avatar_url ?? null,
+    coins_balance: user.coins_balance !== undefined ? Number(user.coins_balance) : 0,
     created_at: user.created_at ? new Date(user.created_at).toISOString() : undefined,
     email: user.email,
     google_connected: Boolean(user.google_id || user.google_connected),

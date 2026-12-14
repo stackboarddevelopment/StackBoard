@@ -794,6 +794,11 @@ body.dropdown-open {
   max-width: calc(100vw - 32px);
 }
 
+.modal-container:has(.modal-card--explorer) {
+  width: 1224px;
+  max-width: calc(100vw - 112px);
+}
+
 .modal-close-btn {
   position: absolute;
   top: 0;
@@ -967,6 +972,35 @@ body.dropdown-open {
   border-radius: 24px;
   background-color: var(--bg-surface);
   box-shadow: none;
+}
+
+.modal-card--explorer {
+  width: 1224px;
+  max-width: 100%;
+  height: 720px;
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  gap: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  background-color: var(--bg-surface);
+  box-shadow: none;
+}
+
+.modal-card--explorer .modal-card__header,
+.modal-card--explorer .modal-card__footer {
+  display: none;
+}
+
+.modal-card--explorer .modal-card__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
 }
 
 .modal-split__left {
@@ -1267,7 +1301,8 @@ body.dropdown-open {
     visibility: visible;
   }
 
-  .modal-container {
+  .modal-container,
+  .modal-container:has(.modal-card--explorer) {
     position: relative;
     bottom: 0;
     top: auto;
@@ -1282,6 +1317,11 @@ body.dropdown-open {
     align-items: stretch;
     margin: 0;
     padding: 0;
+  }
+
+  .modal-card--explorer {
+    height: calc(100vh - 56px);
+    height: calc(100dvh - env(safe-area-inset-top, 0px) - 56px);
   }
 
   .modal-card {

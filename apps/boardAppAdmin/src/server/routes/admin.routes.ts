@@ -1,15 +1,10 @@
 import {
   activateCanvasHandler,
-  cancelScheduledActionHandler,
   createCanvasHandler,
-  createManualSnapshotHandler,
-  createScheduledActionHandler,
   deactivateCanvasHandler,
   deleteCanvasHandler,
-  expandCanvasHandler,
   getCanvasDetailHandler,
   listCanvasesHandler,
-  resetCanvasHandler,
   toggleReadOnlyHandler,
   updateCanvasHandler,
   updatePaletteHandler,
@@ -60,40 +55,15 @@ router.post(
   requireScopedPermission('operations:manage', 'spriteboard'),
   asyncHandler(toggleReadOnlyHandler)
 );
-router.post(
-  '/admin/spriteboard/canvases/:id/expand',
-  requireScopedPermission('operations:manage', 'spriteboard'),
-  asyncHandler(expandCanvasHandler)
-);
-router.post(
-  '/admin/spriteboard/canvases/:id/reset',
-  requireScopedPermission('operations:manage', 'spriteboard'),
-  asyncHandler(resetCanvasHandler)
-);
 router.put(
   '/admin/spriteboard/canvases/:id/palette',
   requireScopedPermission('operations:manage', 'spriteboard'),
   asyncHandler(updatePaletteHandler)
 );
 router.post(
-  '/admin/spriteboard/canvases/:id/snapshots',
-  requireScopedPermission('operations:manage', 'spriteboard'),
-  asyncHandler(createManualSnapshotHandler)
-);
-router.post(
   '/admin/spriteboard/canvases/:id/participants/:userId/block',
   requireScopedPermission('operations:manage', 'spriteboard'),
   asyncHandler(updateParticipantBlockHandler)
-);
-router.post(
-  '/admin/spriteboard/canvases/:id/scheduled-actions',
-  requireScopedPermission('operations:manage', 'spriteboard'),
-  asyncHandler(createScheduledActionHandler)
-);
-router.delete(
-  '/admin/spriteboard/canvases/:id/scheduled-actions/:actionId',
-  requireScopedPermission('operations:manage', 'spriteboard'),
-  asyncHandler(cancelScheduledActionHandler)
 );
 router.delete(
   '/admin/spriteboard/canvases/:id',

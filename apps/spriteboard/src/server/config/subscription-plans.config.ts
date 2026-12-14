@@ -22,34 +22,21 @@ interface PlanConfig {
       yearly: number;
     };
   };
-  storageLabel: string;
   tagline: string;
 }
 
 const PRO_PLAN: PlanConfig = {
   badge: 'Most Popular',
   buttonText: 'Get Spriteboard Pro',
-  description: 'The most balanced plan for professionals, researchers, and independent creators.',
+  description: 'Unlock 2x faster pixel recharge and live alliance overlay broadcast rooms on Spriteboard.',
   features: [
     {
-      description: 'Massive processing without delays.',
-      title: 'Batch Processing',
+      description: 'Create ephemeral live template overlay rooms for your alliance directly on the canvas.',
+      title: 'Alliance Broadcast Rooms',
     },
     {
-      description: 'High capacity files up to 1,000 MB.',
-      title: 'Large File Support',
-    },
-    {
-      description: '100 GB of secure encrypted cloud storage.',
-      title: '100 GB Secure Storage',
-    },
-    {
-      description: 'Advanced AI and OCR automation tools.',
-      title: 'AI Tools',
-    },
-    {
-      description: '50 customized productivity workflows.',
-      title: 'Custom Workflows',
+      description: 'Recharge pixels twice as fast by cutting the cooldown interval in half on the active canvas.',
+      title: '2x Faster Pixel Recharge',
     },
   ],
   id: 'pro',
@@ -66,8 +53,7 @@ const PRO_PLAN: PlanConfig = {
       yearly: 7.99,
     },
   },
-  storageLabel: '100 GB cloud storage',
-  tagline: 'Maximum speed, advanced tools, and expanded limits for your daily productivity.',
+  tagline: 'Recharge pixels 2x faster and host live overlay broadcasts with your alliance.',
 };
 
 function getPriceAmount(billingType: 'one_time' | 'recurring', period: '1_month' | '6_months' | '12_months' | 'monthly' | 'yearly'): number {

@@ -993,6 +993,13 @@ html.no-user-session [data-ref="rail-item-login"] {
   padding: 0;
 }
 
+.component-button--icon-only.component-button--h36 {
+  width: 36px !important;
+  min-width: 36px !important;
+  padding: 0;
+  flex-shrink: 0;
+}
+
 .component-button--icon-only.component-button--h40 {
   width: 40px !important;
   min-width: 40px !important;

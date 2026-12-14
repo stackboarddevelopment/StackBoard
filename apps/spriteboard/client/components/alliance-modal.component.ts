@@ -1,0 +1,1287 @@
+import {
+  type AllianceBanItem,
+  type AllianceMemberItem,
+  type AllianceRole,
+  type AllianceSort,
+  type AllianceSummary,
+  createAlliance,
+  disbandAlliance,
+  getAllianceDetail,
+  getMyAlliance,
+  joinAlliance,
+  kickAllianceMember,
+  leaveAlliance,
+  listAllianceBans,
+  listAllianceMembers,
+  listAlliances,
+  renameAlliance,
+  transferAllianceLeadership,
+  unbanAllianceMember,
+  updateAllianceMemberRole,
+  uploadAllianceAvatar,
+  uploadAllianceBanner,
+} from '../services/alliance.service.js';
+import { currentUser, linkedAccounts, setAuthState } from '../services/api.service.js';
+import { escapeHtml, setupDropdown } from '../utils/dom.util.js';
+import { i18n } from '../i18n/i18n.service.js';
+import { openConfirmModal, openModal } from './modal.component.js';
+import { renderIcons } from '../services/icon.service.js';
+import { toast } from '../services/toast.service.js';
+
+interface AlliancesModalCallbacks {
+  onAllianceChanged?: () => void | Promise<void>;
+  onOpenOverlays?: () => void;
+  onStartSetHq?: (alliance: AllianceSummary) => void;
+  onTeleportHq?: (alliance: AllianceSummary) => void;
+}
+
+const ROLE_RANK: Record<AllianceRole, number> = {
+  admin: 3,
+  leader: 4,
+  member: 1,
+  moderator: 2,
+};
+
+function getRoleLabel(role: AllianceRole): string {
+  return i18n.t(`alliances.role_${role}`);
+}
+
+function getRoleBadgeClass(role: AllianceRole): string {
+  if (role === 'leader') return 'component-badge--warning';
+  if (role === 'admin') return 'component-badge--info';
+  if (role === 'moderator') return 'component-badge--success';
+  return 'component-badge--neutral';
+}
+
+function openCreateAllianceModal(options: {
+  onCreated?: (alliance: AllianceSummary) => void | Promise<void>;
+} = {}): void {
+  const modal = openModal({
+    bodyHtml: `
+      <div class="component-stack" data-ref="create-alliance-form">
+        <div class="component-field-group">
+          <label class="component-field-label" for="field-alliance-name">${escapeHtml(i18n.t('alliances.name_label'))}</label>
+          <input
+            id="field-alliance-name"
+            type="text"
+            class="component-input"
+            data-ref="alliance-name-input"
+            maxlength="40"
+            placeholder="${escapeHtml(i18n.t('alliances.name_placeholder'))}"
+            autocomplete="off"
+          />
+          <div class="component-field-hint">${escapeHtml(i18n.t('alliances.name_hint'))}</div>
+          <div class="component-field-hint" data-ref="create-alliance-cost-hint">${escapeHtml(i18n.t('alliances.create_cost_hint', { cost: 500 }))}</div>
+        </div>
+      </div>
+    `,
+    cancelText: i18n.t('common.cancel'),
+    confirmClass: 'component-button--black',
+    confirmText: i18n.t('alliances.create_submit'),
+    description: i18n.t('alliances.create_desc'),
+    showCancel: true,
+    showConfirm: true,
+    size: 'sm',
+    title: i18n.t('alliances.create_title'),
+    async onConfirm(inst) {
+      inst.clearError();
+      const inputEl = inst.body.querySelector<HTMLInputElement>('[data-ref="alliance-name-input"]');
+      const rawName = (inputEl?.value || '').trim().replace(/\s+/g, ' ');
+      if (rawName.length < 3 || rawName.length > 40) {
+        inst.showError(i18n.t('alliances.name_hint'));
+        return false;
+      }
+
+      inst.setConfirmLoading(true, i18n.t('common.saving'));
+      try {
+        const res = await createAlliance(rawName);
+        if (!res.ok || !res.alliance) {
+          inst.showError(res.error || i18n.t('common.error'));
+          inst.setConfirmLoading(false);
+          return false;
+        }
+        if (typeof res.coinsBalance === 'number' && currentUser) {
+          setAuthState({ ...currentUser, coins_balance: res.coinsBalance }, linkedAccounts);
+        }
+        toast.success(i18n.t('alliances.created_success'));
+        if (options.onCreated) {
+          await options.onCreated(res.alliance);
+        }
+        return true;
+      } catch (error) {
+        inst.showError(error instanceof Error ? error.message : i18n.t('common.error'));
+        inst.setConfirmLoading(false);
+        return false;
+      }
+    },
+  });
+
+  const inputEl = modal.body.querySelector<HTMLInputElement>('[data-ref="alliance-name-input"]');
+  inputEl?.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      modal.btnConfirm?.click();
+    }
+  });
+}
+
+function openRenameAllianceModal(
+  alliance: AllianceSummary,
+  options: {
+    onRenamed?: (updated: AllianceSummary) => void | Promise<void>;
+  } = {}
+): void {
+  const modal = openModal({
+    bodyHtml: `
+      <div class="component-stack" data-ref="rename-alliance-form">
+        <div class="component-field-group">
+          <label class="component-field-label" for="field-alliance-rename">${escapeHtml(i18n.t('alliances.name_label'))}</label>
+          <input
+            id="field-alliance-rename"
+            type="text"
+            class="component-input"
+            data-ref="alliance-rename-input"
+            maxlength="40"
+            value="${escapeHtml(alliance.name)}"
+            placeholder="${escapeHtml(i18n.t('alliances.name_placeholder'))}"
+            autocomplete="off"
+          />
+          <div class="component-field-hint">${escapeHtml(i18n.t('alliances.name_hint'))}</div>
+        </div>
+      </div>
+    `,
+    cancelText: i18n.t('common.cancel'),
+    confirmClass: 'component-button--black',
+    confirmText: i18n.t('alliances.rename_submit', { cost: 150 }),
+    description: i18n.t('alliances.rename_desc', { cost: 150 }),
+    showCancel: true,
+    showConfirm: true,
+    size: 'sm',
+    title: i18n.t('alliances.rename_title'),
+    async onConfirm(inst) {
+      inst.clearError();
+      const inputEl = inst.body.querySelector<HTMLInputElement>('[data-ref="alliance-rename-input"]');
+      const rawName = (inputEl?.value || '').trim().replace(/\s+/g, ' ');
+      if (rawName.length < 3 || rawName.length > 40) {
+        inst.showError(i18n.t('alliances.name_hint'));
+        return false;
+      }
+
+      inst.setConfirmLoading(true, i18n.t('common.saving'));
+      try {
+        const res = await renameAlliance(alliance.uuid, rawName);
+        if (!res.ok || !res.alliance) {
+          inst.showError(res.error || i18n.t('common.error'));
+          inst.setConfirmLoading(false);
+          return false;
+        }
+        if (typeof res.coinsBalance === 'number' && currentUser) {
+          setAuthState({ ...currentUser, coins_balance: res.coinsBalance }, linkedAccounts);
+        }
+        toast.success(i18n.t('alliances.renamed_success'));
+        if (options.onRenamed) {
+          await options.onRenamed(res.alliance);
+        }
+        return true;
+      } catch (error) {
+        inst.showError(error instanceof Error ? error.message : i18n.t('common.error'));
+        inst.setConfirmLoading(false);
+        return false;
+      }
+    },
+  });
+
+  const inputEl = modal.body.querySelector<HTMLInputElement>('[data-ref="alliance-rename-input"]');
+  inputEl?.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      modal.btnConfirm?.click();
+    }
+  });
+}
+
+function getSortLabel(sort: AllianceSort): string {
+  if (sort === 'members') return i18n.t('alliances.sort_members');
+  if (sort === 'newest') return i18n.t('alliances.sort_newest');
+  return i18n.t('alliances.sort_pixels');
+}
+
+function getAllianceInitials(name: string): string {
+  const clean = name.trim();
+  if (!clean) return 'A';
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+}
+
+function renderAllianceAvatarHtml(
+  alliance: AllianceSummary,
+  imgClass: string
+): string {
+  if (alliance.avatarUrl) {
+    return `<img class="${imgClass}" src="${escapeHtml(alliance.avatarUrl)}" alt="${escapeHtml(alliance.name)}" />`;
+  }
+  return `<span>${escapeHtml(getAllianceInitials(alliance.name))}</span>`;
+}
+
+function openAlliancesModal(
+  callbacks: AlliancesModalCallbacks = {},
+  initialAllianceUuid?: string
+): void {
+  let activeFilterDropdown: { destroy: () => void } | null = null;
+
+  const modal = openModal({
+    bodyHtml: '<div class="component-explorer" data-ref="alliances-modal-root"></div>',
+    onClose: () => {
+      activeFilterDropdown?.destroy();
+      activeFilterDropdown = null;
+    },
+    showCancel: false,
+    showConfirm: false,
+    size: 'explorer',
+    title: i18n.t('alliances.title'),
+  });
+
+  const root = modal.body.querySelector<HTMLElement>('[data-ref="alliances-modal-root"]');
+  if (!root) return;
+
+  let mode: 'list' | 'detail' = initialAllianceUuid ? 'detail' : 'list';
+  let detailTab: 'overview' | 'members' | 'bans' = 'overview';
+  let myAlliance: AllianceSummary | null = null;
+  let selectedAlliance: AllianceSummary | null = null;
+
+  let listSearch = '';
+  let listSort: AllianceSort = 'pixels';
+  let listPage = 1;
+  let listTotalPages = 1;
+  let listItems: AllianceSummary[] = [];
+  let listLoading = false;
+
+  let membersSearch = '';
+  let membersPage = 1;
+  let membersTotalPages = 1;
+  let membersTotal = 0;
+  let membersItems: AllianceMemberItem[] = [];
+  let membersLoading = false;
+
+  let bansItems: AllianceBanItem[] = [];
+  let bansLoading = false;
+
+  let listDebounceTimer: number | null = null;
+  let membersDebounceTimer: number | null = null;
+
+  const renderExplorerShell = (topHtml: string, bottomHtml: string): void => {
+    activeFilterDropdown?.destroy();
+    activeFilterDropdown = null;
+    const canCreate = Boolean(currentUser && !myAlliance);
+
+    root.innerHTML = `
+      <aside class="component-explorer__sidebar" data-ref="alliances-sidebar">
+        <div class="component-explorer__sidebar-top">
+          <div class="component-explorer__heading">
+            <h2 class="component-explorer__title">${escapeHtml(i18n.t('alliances.title'))}</h2>
+            <p class="component-explorer__subtitle">${escapeHtml(i18n.t('alliances.subtitle'))}</p>
+          </div>
+          <nav class="component-explorer__nav" data-ref="alliances-sidebar-nav">
+            <button
+              type="button"
+              class="component-menu__item ${mode === 'list' ? 'is-active' : ''}"
+              data-action="nav-explore"
+            >
+              <span class="component-menu__item-icon">
+                <span class="component-icon">groups</span>
+              </span>
+              <span class="component-menu__item-text">${escapeHtml(i18n.t('alliances.explore_nav'))}</span>
+            </button>
+          </nav>
+        </div>
+        ${
+          canCreate
+            ? `<div class="component-explorer__sidebar-footer">
+                 <button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-create-alliance">
+                   <span class="component-icon">add</span>
+                   <span>${escapeHtml(i18n.t('alliances.create_button'))}</span>
+                 </button>
+               </div>`
+            : ''
+        }
+      </aside>
+      <section class="component-explorer__main" data-ref="alliances-main">
+        <div class="component-explorer__top" data-ref="alliances-explorer-top">${topHtml}</div>
+        <div class="component-explorer__bottom" data-ref="alliances-explorer-bottom">${bottomHtml}</div>
+      </section>
+    `;
+
+    root.querySelector<HTMLElement>('[data-action="nav-explore"]')?.addEventListener('click', () => {
+      if (mode !== 'list') {
+        mode = 'list';
+        selectedAlliance = null;
+        void loadList();
+      }
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-create-alliance"]')?.addEventListener('click', () => {
+      openCreateAllianceModal({
+        async onCreated(created) {
+          myAlliance = created;
+          selectedAlliance = created;
+          mode = 'detail';
+          detailTab = 'overview';
+          await notifyParent();
+          await openDetail(created.uuid);
+        },
+      });
+    });
+  };
+
+  const notifyParent = async (): Promise<void> => {
+    if (callbacks.onAllianceChanged) {
+      await callbacks.onAllianceChanged();
+    }
+  };
+
+  const loadMyAllianceState = async (): Promise<void> => {
+    if (!currentUser) {
+      myAlliance = null;
+      return;
+    }
+    try {
+      const res = await getMyAlliance();
+      myAlliance = res.ok ? res.alliance : null;
+    } catch {
+      myAlliance = null;
+    }
+  };
+
+  const loadList = async (): Promise<void> => {
+    listLoading = true;
+    renderContent();
+    try {
+      const [res] = await Promise.all([
+        listAlliances({
+          limit: 12,
+          page: listPage,
+          search: listSearch,
+          sort: listSort,
+        }),
+        loadMyAllianceState(),
+      ]);
+      if (res.ok) {
+        listItems = res.alliances || [];
+        listPage = res.page || 1;
+        listTotalPages = res.totalPages || 1;
+      }
+    } catch {
+      toast.error(i18n.t('common.error'));
+    } finally {
+      listLoading = false;
+      renderContent();
+    }
+  };
+
+  const loadMembers = async (uuid: string): Promise<void> => {
+    membersLoading = true;
+    renderContent();
+    try {
+      const res = await listAllianceMembers(uuid, {
+        limit: 15,
+        page: membersPage,
+        search: membersSearch,
+      });
+      if (res.ok) {
+        membersItems = res.members || [];
+        membersPage = res.page || 1;
+        membersTotalPages = res.totalPages || 1;
+        membersTotal = res.total || 0;
+      }
+    } catch {
+      toast.error(i18n.t('common.error'));
+    } finally {
+      membersLoading = false;
+      renderContent();
+    }
+  };
+
+  const loadBans = async (uuid: string): Promise<void> => {
+    bansLoading = true;
+    renderContent();
+    try {
+      const res = await listAllianceBans(uuid);
+      if (res.ok) {
+        bansItems = res.bans || [];
+      }
+    } catch {
+      bansItems = [];
+    } finally {
+      bansLoading = false;
+      renderContent();
+    }
+  };
+
+  const openDetail = async (uuid: string): Promise<void> => {
+    mode = 'detail';
+    detailTab = 'overview';
+    membersSearch = '';
+    membersPage = 1;
+    selectedAlliance = null;
+    renderContent();
+
+    try {
+      const [detailRes] = await Promise.all([
+        getAllianceDetail(uuid),
+        loadMyAllianceState(),
+      ]);
+      if (!detailRes.ok || !detailRes.alliance) {
+        toast.error(detailRes.error || i18n.t('common.error'));
+        mode = 'list';
+        await loadList();
+        return;
+      }
+      selectedAlliance = detailRes.alliance;
+      renderContent();
+    } catch {
+      toast.error(i18n.t('common.error'));
+      mode = 'list';
+      await loadList();
+    }
+  };
+
+  const renderListMode = (): void => {
+    const cardsHtml = listLoading
+      ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('common.loading'))}</div></div>`
+      : listItems.length === 0
+        ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('alliances.empty_list'))}</div></div>`
+        : `<div class="component-media-grid" data-ref="alliances-list">
+            ${listItems
+              .map((a) => {
+                const isMine = a.myRole !== null;
+                const isFull = a.memberCount >= a.maxMembers;
+                const canJoin = Boolean(currentUser && !myAlliance && !a.isBanned && !isFull);
+                const hqText =
+                  a.hqPlaced && a.hqX !== null && a.hqY !== null
+                    ? i18n.t('alliances.hq_coords', { x: a.hqX, y: a.hqY })
+                    : i18n.t('alliances.hq_not_set');
+
+                return `
+                  <article class="component-media-card" data-ref="alliance-card-${escapeHtml(a.uuid)}" data-action="view-alliance" data-uuid="${escapeHtml(a.uuid)}">
+                    <div class="component-media-card__banner">
+                      ${
+                        a.bannerUrl
+                          ? `<img class="component-media-card__banner-img" src="${escapeHtml(a.bannerUrl)}" alt="${escapeHtml(a.name)}" />`
+                          : ''
+                      }
+                    </div>
+                    <div class="component-media-card__body">
+                      <div class="component-media-card__avatar-wrap">
+                        <div class="component-media-card__avatar">
+                          ${renderAllianceAvatarHtml(a, 'component-media-card__avatar-img')}
+                        </div>
+                        <div class="component-list-row__actions">
+                          ${isMine ? `<span class="component-badge component-badge--sm component-badge--info">${escapeHtml(i18n.t('alliances.your_alliance_badge'))}</span>` : ''}
+                          ${a.isBanned ? `<span class="component-badge component-badge--sm component-badge--danger">${escapeHtml(i18n.t('alliances.banned_badge'))}</span>` : ''}
+                          ${isFull ? `<span class="component-badge component-badge--sm component-badge--warning">${escapeHtml(i18n.t('alliances.full_badge'))}</span>` : ''}
+                        </div>
+                      </div>
+                      <div class="component-media-card__title">
+                        <span>${escapeHtml(a.name)}</span>
+                      </div>
+                      <div class="component-media-card__meta">
+                        <span>${escapeHtml(i18n.t('alliances.leader_label', { username: a.leaderUsername }))}</span>
+                        <span>${escapeHtml(i18n.t('alliances.members_ratio', { count: a.memberCount.toLocaleString(), max: a.maxMembers.toLocaleString() }))}</span>
+                        <span>${escapeHtml(i18n.t('alliances.pixels_count', { count: a.totalPixelsPlaced.toLocaleString() }))}</span>
+                        <span>${escapeHtml(hqText)}</span>
+                      </div>
+                      <div class="component-media-card__actions">
+                        ${
+                          a.hqPlaced
+                            ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-action="row-go-hq" data-uuid="${escapeHtml(a.uuid)}" title="${escapeHtml(i18n.t('alliances.go_hq_btn'))}">
+                                 <span class="component-icon">center_focus_strong</span>
+                               </button>`
+                            : ''
+                        }
+                        ${
+                          canJoin
+                            ? `<button type="button" class="component-button component-button--h34 component-button--black" data-action="row-join" data-uuid="${escapeHtml(a.uuid)}">
+                                 ${escapeHtml(i18n.t('alliances.join_btn'))}
+                               </button>`
+                            : ''
+                        }
+                        <button type="button" class="component-button component-button--h34 component-button--secondary" data-action="view-alliance" data-uuid="${escapeHtml(a.uuid)}">
+                          ${escapeHtml(i18n.t('alliances.view_btn'))}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              })
+              .join('')}
+          </div>`;
+
+    const topHtml = `
+      <div class="component-search">
+        <div class="component-search__icon"><span class="component-icon">search</span></div>
+        <div class="component-search__input-box">
+          <input
+            type="text"
+            class="component-search__input"
+            data-ref="alliances-search-input"
+            value="${escapeHtml(listSearch)}"
+            placeholder="${escapeHtml(i18n.t('alliances.search_placeholder'))}"
+          />
+        </div>
+      </div>
+      <div class="component-dropdown component-explorer__filter" data-ref="alliances-filter-dropdown">
+        <button
+          type="button"
+          class="component-dropdown__trigger"
+          data-ref="alliances-filter-trigger"
+          title="${escapeHtml(`${i18n.t('alliances.filter_btn')}: ${getSortLabel(listSort)}`)}"
+          aria-label="${escapeHtml(`${i18n.t('alliances.filter_btn')}: ${getSortLabel(listSort)}`)}"
+        >
+          <span class="component-icon component-dropdown__trigger-icon">tune</span>
+        </button>
+        <div class="component-menu-backdrop" data-ref="alliances-filter-backdrop"></div>
+        <div class="component-menu component-menu--dropdown" data-ref="alliances-filter-menu">
+          <button type="button" class="component-menu__item ${listSort === 'pixels' ? 'is-active' : ''}" data-value="pixels">
+            <span class="component-menu__item-text">${escapeHtml(i18n.t('alliances.sort_pixels'))}</span>
+          </button>
+          <button type="button" class="component-menu__item ${listSort === 'members' ? 'is-active' : ''}" data-value="members">
+            <span class="component-menu__item-text">${escapeHtml(i18n.t('alliances.sort_members'))}</span>
+          </button>
+          <button type="button" class="component-menu__item ${listSort === 'newest' ? 'is-active' : ''}" data-value="newest">
+            <span class="component-menu__item-text">${escapeHtml(i18n.t('alliances.sort_newest'))}</span>
+          </button>
+        </div>
+      </div>
+      ${
+        myAlliance
+          ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-my-alliance">
+               <span class="component-icon">groups</span>
+               <span>${escapeHtml(i18n.t('alliances.my_alliance_btn'))}</span>
+             </button>`
+          : ''
+      }
+    `;
+
+    const bottomHtml = `
+      ${
+        !currentUser
+          ? `<div class="component-banner component-banner--neutral" data-ref="alliances-auth-banner">${escapeHtml(i18n.t('alliances.login_required'))}</div>`
+          : ''
+      }
+      ${cardsHtml}
+      ${
+        listTotalPages > 1
+          ? `<div class="component-pagination">
+               <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-list-prev" ${listPage <= 1 ? 'disabled' : ''}>${escapeHtml(i18n.t('alliances.prev_page'))}</button>
+               <span class="component-pagination__info">${escapeHtml(i18n.t('alliances.page_info', { page: listPage, total: listTotalPages }))}</span>
+               <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-list-next" ${listPage >= listTotalPages ? 'disabled' : ''}>${escapeHtml(i18n.t('alliances.next_page'))}</button>
+             </div>`
+          : ''
+      }
+    `;
+
+    renderExplorerShell(topHtml, bottomHtml);
+    renderIcons(root);
+
+    const searchInput = root.querySelector<HTMLInputElement>('[data-ref="alliances-search-input"]');
+    if (searchInput && document.activeElement !== searchInput && listSearch.length > 0) {
+      searchInput.focus();
+      searchInput.setSelectionRange(listSearch.length, listSearch.length);
+    }
+    searchInput?.addEventListener('input', () => {
+      listSearch = searchInput.value;
+      listPage = 1;
+      if (listDebounceTimer) window.clearTimeout(listDebounceTimer);
+      listDebounceTimer = window.setTimeout(() => {
+        void loadList();
+      }, 260);
+    });
+
+    const filterWrapper = root.querySelector<HTMLElement>('[data-ref="alliances-filter-dropdown"]');
+    activeFilterDropdown = setupDropdown(filterWrapper, {
+      onSelect(value) {
+        listSort = (value as AllianceSort) || 'pixels';
+        listPage = 1;
+        void loadList();
+      },
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-my-alliance"]')?.addEventListener('click', () => {
+      if (myAlliance) {
+        void openDetail(myAlliance.uuid);
+      }
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-list-prev"]')?.addEventListener('click', () => {
+      if (listPage > 1) {
+        listPage -= 1;
+        void loadList();
+      }
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-list-next"]')?.addEventListener('click', () => {
+      if (listPage < listTotalPages) {
+        listPage += 1;
+        void loadList();
+      }
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="row-go-hq"]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const uuid = btn.getAttribute('data-uuid') || '';
+        const target = listItems.find((item) => item.uuid === uuid);
+        if (target && target.hqPlaced) {
+          modal.close();
+          callbacks.onTeleportHq?.(target);
+        }
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="row-join"]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const uuid = btn.getAttribute('data-uuid') || '';
+        btn.setAttribute('disabled', 'true');
+        try {
+          const res = await joinAlliance(uuid);
+          if (!res.ok || !res.alliance) {
+            toast.error(res.error || i18n.t('common.error'));
+            btn.removeAttribute('disabled');
+            return;
+          }
+          toast.success(i18n.t('alliances.joined_success'));
+          await notifyParent();
+          await openDetail(uuid);
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+          btn.removeAttribute('disabled');
+        }
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="view-alliance"]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const uuid = el.getAttribute('data-uuid') || '';
+        if (uuid) {
+          void openDetail(uuid);
+        }
+      });
+    });
+  };
+
+  const renderDetailMode = (): void => {
+    if (!selectedAlliance) {
+      renderExplorerShell(
+        `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-back-list">
+           <span class="component-icon">arrow_back</span>
+           <span>${escapeHtml(i18n.t('alliances.back_to_list'))}</span>
+         </button>`,
+        `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('common.loading'))}</div></div>`
+      );
+      renderIcons(root);
+      root.querySelector<HTMLElement>('[data-ref="btn-back-list"]')?.addEventListener('click', () => {
+        mode = 'list';
+        selectedAlliance = null;
+        void loadList();
+      });
+      return;
+    }
+
+    const d = selectedAlliance;
+    const isMember = d.myRole !== null;
+    const isLeader = d.myRole === 'leader';
+    const isStaff = d.myRole === 'leader' || d.myRole === 'admin' || d.myRole === 'moderator';
+    const isAdminOrLeader = d.myRole === 'leader' || d.myRole === 'admin';
+    const myRank = d.myRole ? ROLE_RANK[d.myRole] : 0;
+    const isFull = d.memberCount >= d.maxMembers;
+    const canJoin = Boolean(currentUser && !myAlliance && !d.isBanned && !isFull);
+
+    const hqDisplay =
+      d.hqPlaced && d.hqX !== null && d.hqY !== null
+        ? i18n.t('alliances.hq_coords', { x: d.hqX, y: d.hqY })
+        : i18n.t('alliances.hq_not_set');
+
+    let tabBodyHtml = '';
+
+    if (detailTab === 'overview') {
+      tabBodyHtml = `
+        <div class="component-stats-grid">
+          <div class="component-stat-card">
+            <span class="component-stat-card__label">${escapeHtml(i18n.t('alliances.stat_pixels'))}</span>
+            <span class="component-stat-card__value" data-ref="stat-alliance-pixels">${escapeHtml(d.totalPixelsPlaced.toLocaleString())}</span>
+          </div>
+          <div class="component-stat-card">
+            <span class="component-stat-card__label">${escapeHtml(i18n.t('alliances.stat_members'))}</span>
+            <span class="component-stat-card__value" data-ref="stat-alliance-members">${escapeHtml(i18n.t('alliances.members_ratio', { count: d.memberCount.toLocaleString(), max: d.maxMembers.toLocaleString() }))}</span>
+          </div>
+          <div class="component-stat-card">
+            <span class="component-stat-card__label">${escapeHtml(i18n.t('alliances.stat_hq'))}</span>
+            <span class="component-stat-card__value" data-ref="stat-alliance-hq">${escapeHtml(hqDisplay)}</span>
+          </div>
+        </div>
+        <div class="component-list-row">
+          <div class="component-list-row__main">
+            <div class="component-list-row__title">${escapeHtml(i18n.t('alliances.leader_label', { username: d.leaderUsername }))}</div>
+            ${
+              currentUser && myAlliance && myAlliance.uuid !== d.uuid
+                ? `<div class="component-list-row__meta">${escapeHtml(i18n.t('alliances.already_member_notice'))}</div>`
+                : ''
+            }
+          </div>
+          <div class="component-list-row__actions">
+            ${
+              isLeader
+                ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-detail-rename-alliance">
+                     <span class="component-icon">edit</span>
+                     <span>${escapeHtml(i18n.t('alliances.rename_btn', { cost: 150 }))}</span>
+                   </button>`
+                : ''
+            }
+            ${
+              isMember && callbacks.onOpenOverlays
+                ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-detail-open-overlays">
+                     <span class="component-icon">layers</span>
+                     <span>${escapeHtml(i18n.t('overlays.title'))}</span>
+                   </button>`
+                : ''
+            }
+            ${
+              isLeader && !d.hqPlaced
+                ? `<button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-detail-define-hq">
+                     <span class="component-icon">crop_square</span>
+                     <span>${escapeHtml(i18n.t('alliances.define_hq_btn'))}</span>
+                   </button>`
+                : ''
+            }
+            ${
+              d.hqPlaced
+                ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-detail-go-hq">
+                     <span class="component-icon">center_focus_strong</span>
+                     <span>${escapeHtml(i18n.t('alliances.go_hq_btn'))}</span>
+                   </button>`
+                : ''
+            }
+          </div>
+        </div>
+      `;
+    } else if (detailTab === 'members') {
+      const membersHtml = membersLoading
+        ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('common.loading'))}</div></div>`
+        : membersItems.length === 0
+          ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('alliances.empty_members'))}</div></div>`
+          : membersItems
+              .map((m) => {
+                const targetRank = ROLE_RANK[m.role];
+                const isSelf = currentUser?.id === m.userId;
+                const canKick = !isSelf && myRank >= ROLE_RANK.moderator && m.role !== 'leader' && myRank > targetRank;
+                const canChangeRole =
+                  !isSelf &&
+                  m.role !== 'leader' &&
+                  ((isLeader && myRank > targetRank) || (d.myRole === 'admin' && targetRank < ROLE_RANK.admin));
+                const canTransfer = isLeader && !isSelf;
+
+                return `
+                  <div class="component-list-row" data-member-id="${m.userId}">
+                    <div class="component-list-row__main">
+                      <div class="component-list-row__title">
+                        <span>${escapeHtml(m.username)}</span>
+                        <span class="component-badge component-badge--sm ${getRoleBadgeClass(m.role)}">${escapeHtml(getRoleLabel(m.role))}</span>
+                      </div>
+                      <div class="component-list-row__meta">
+                        <span>${escapeHtml(i18n.t('alliances.pixels_count', { count: m.pixelsPlacedCount.toLocaleString() }))}</span>
+                      </div>
+                    </div>
+                    <div class="component-list-row__actions">
+                      ${
+                        canChangeRole
+                          ? `<select class="component-select component-select--sm" data-action="change-role" data-user-id="${m.userId}">
+                               ${isLeader ? `<option value="admin" ${m.role === 'admin' ? 'selected' : ''}>${escapeHtml(i18n.t('alliances.role_admin'))}</option>` : ''}
+                               <option value="moderator" ${m.role === 'moderator' ? 'selected' : ''}>${escapeHtml(i18n.t('alliances.role_moderator'))}</option>
+                               <option value="member" ${m.role === 'member' ? 'selected' : ''}>${escapeHtml(i18n.t('alliances.role_member'))}</option>
+                             </select>`
+                          : ''
+                      }
+                      ${
+                        canTransfer
+                          ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-action="transfer-leader" data-user-id="${m.userId}" data-username="${escapeHtml(m.username)}" title="${escapeHtml(i18n.t('alliances.transfer_btn'))}">
+                               <span class="component-icon">swap_horiz</span>
+                             </button>`
+                          : ''
+                      }
+                      ${
+                        canKick
+                          ? `<button type="button" class="component-button component-button--h34 component-button--danger" data-action="kick-member" data-user-id="${m.userId}" data-username="${escapeHtml(m.username)}">
+                               ${escapeHtml(i18n.t('alliances.kick_btn'))}
+                             </button>`
+                          : ''
+                      }
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+      tabBodyHtml = `
+        <div class="component-toolbar-row">
+          <div class="component-search">
+            <div class="component-search__icon"><span class="component-icon">search</span></div>
+            <div class="component-search__input-box">
+              <input
+                type="text"
+                class="component-search__input"
+                data-ref="members-search-input"
+                value="${escapeHtml(membersSearch)}"
+                placeholder="${escapeHtml(i18n.t('alliances.search_members_placeholder'))}"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="component-list" data-ref="members-list">${membersHtml}</div>
+        ${
+          membersTotalPages > 1
+            ? `<div class="component-pagination">
+                 <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-members-prev" ${membersPage <= 1 ? 'disabled' : ''}>${escapeHtml(i18n.t('alliances.prev_page'))}</button>
+                 <span class="component-pagination__info">${escapeHtml(i18n.t('alliances.page_info', { page: membersPage, total: membersTotalPages }))}</span>
+                 <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-members-next" ${membersPage >= membersTotalPages ? 'disabled' : ''}>${escapeHtml(i18n.t('alliances.next_page'))}</button>
+               </div>`
+            : ''
+        }
+      `;
+    } else if (detailTab === 'bans') {
+      const bansHtml = bansLoading
+        ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('common.loading'))}</div></div>`
+        : bansItems.length === 0
+          ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('alliances.empty_bans'))}</div></div>`
+          : bansItems
+              .map((b) => `
+                <div class="component-list-row" data-ban-user-id="${b.userId}">
+                  <div class="component-list-row__main">
+                    <div class="component-list-row__title">${escapeHtml(b.username)}</div>
+                    <div class="component-list-row__meta">
+                      <span>${escapeHtml(i18n.t('alliances.banned_by', { username: b.bannedByUsername }))}</span>
+                    </div>
+                  </div>
+                  <div class="component-list-row__actions">
+                    ${
+                      isAdminOrLeader
+                        ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-action="unban-member" data-user-id="${b.userId}">
+                             ${escapeHtml(i18n.t('alliances.unban_btn'))}
+                           </button>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              `)
+              .join('');
+
+      tabBodyHtml = `<div class="component-list" data-ref="bans-list">${bansHtml}</div>`;
+    }
+
+    const topHtml = `
+      <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-back-list">
+        <span class="component-icon">arrow_back</span>
+        <span>${escapeHtml(i18n.t('alliances.back_to_list'))}</span>
+      </button>
+      <div class="component-list-row__main">
+        <div class="component-list-row__title">
+          <span>${escapeHtml(d.name)}</span>
+          ${d.myRole ? `<span class="component-badge component-badge--sm ${getRoleBadgeClass(d.myRole)}">${escapeHtml(getRoleLabel(d.myRole))}</span>` : ''}
+          ${d.isBanned ? `<span class="component-badge component-badge--sm component-badge--danger">${escapeHtml(i18n.t('alliances.banned_badge'))}</span>` : ''}
+        </div>
+      </div>
+      <div class="component-list-row__actions">
+        ${
+          canJoin
+            ? `<button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-join-alliance">${escapeHtml(i18n.t('alliances.join_btn'))}</button>`
+            : ''
+        }
+        ${
+          isMember && !isLeader
+            ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-leave-alliance">${escapeHtml(i18n.t('alliances.leave_btn'))}</button>`
+            : ''
+        }
+        ${
+          isLeader
+            ? `<button type="button" class="component-button component-button--h34 component-button--danger" data-ref="btn-disband-alliance">${escapeHtml(i18n.t('alliances.disband_btn'))}</button>`
+            : ''
+        }
+      </div>
+    `;
+
+    const bottomHtml = `
+      <div class="component-profile-hero" data-ref="alliance-profile-hero">
+        <div class="component-profile-hero__banner">
+          ${
+            d.bannerUrl
+              ? `<img class="component-profile-hero__banner-img" data-ref="alliance-hero-banner-img" src="${escapeHtml(d.bannerUrl)}" alt="${escapeHtml(d.name)}" />`
+              : ''
+          }
+          ${
+            isAdminOrLeader
+              ? `<button type="button" class="component-button component-button--h34 component-button--secondary component-profile-hero__banner-action" data-ref="btn-upload-alliance-banner">
+                   <span class="component-icon">photo_camera</span>
+                   <span>${escapeHtml(i18n.t('alliances.change_banner_btn'))}</span>
+                 </button>
+                 <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" data-ref="alliance-banner-input" />`
+              : ''
+          }
+        </div>
+        <div class="component-profile-hero__bar">
+          <div class="component-profile-hero__identity">
+            <div class="component-profile-hero__avatar">
+              ${renderAllianceAvatarHtml(d, 'component-profile-hero__avatar-img')}
+              ${
+                isAdminOrLeader
+                  ? `<button type="button" class="component-profile-hero__avatar-btn" data-ref="btn-upload-alliance-avatar" title="${escapeHtml(i18n.t('alliances.change_avatar_btn'))}" aria-label="${escapeHtml(i18n.t('alliances.change_avatar_btn'))}">
+                       <span class="component-icon">photo_camera</span>
+                     </button>
+                     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" data-ref="alliance-avatar-input" />`
+                  : ''
+              }
+            </div>
+            <div class="component-profile-hero__text">
+              <div class="component-list-row__title">${escapeHtml(d.name)}</div>
+              <div class="component-list-row__meta">
+                <span>${escapeHtml(i18n.t('alliances.leader_label', { username: d.leaderUsername }))}</span>
+                <span>${escapeHtml(i18n.t('alliances.members_ratio', { count: d.memberCount.toLocaleString(), max: d.maxMembers.toLocaleString() }))}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="component-tabs">
+        <button type="button" class="component-tab ${detailTab === 'overview' ? 'is-active' : ''}" data-action="switch-tab" data-tab="overview">${escapeHtml(i18n.t('alliances.tab_overview'))}</button>
+        <button type="button" class="component-tab ${detailTab === 'members' ? 'is-active' : ''}" data-action="switch-tab" data-tab="members">${escapeHtml(i18n.t('alliances.tab_members'))} (${d.memberCount.toLocaleString()})</button>
+        ${
+          isStaff
+            ? `<button type="button" class="component-tab ${detailTab === 'bans' ? 'is-active' : ''}" data-action="switch-tab" data-tab="bans">${escapeHtml(i18n.t('alliances.tab_bans'))}</button>`
+            : ''
+        }
+      </div>
+
+      <div class="component-stack" data-ref="alliance-detail-body">${tabBodyHtml}</div>
+    `;
+
+    renderExplorerShell(topHtml, bottomHtml);
+    renderIcons(root);
+
+    const bindMediaUpload = (
+      kind: 'avatar' | 'banner',
+      btnSelector: string,
+      inputSelector: string,
+      successKey: string
+    ): void => {
+      const triggerBtn = root.querySelector<HTMLButtonElement>(btnSelector);
+      const fileInput = root.querySelector<HTMLInputElement>(inputSelector);
+      if (!triggerBtn || !fileInput) return;
+
+      triggerBtn.addEventListener('click', () => {
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files?.[0];
+        fileInput.value = '';
+        if (!file) return;
+        triggerBtn.disabled = true;
+        try {
+          const res =
+            kind === 'avatar'
+              ? await uploadAllianceAvatar(d.uuid, file)
+              : await uploadAllianceBanner(d.uuid, file);
+          if (!res.ok || !res.alliance) {
+            toast.error(res.error || i18n.t('common.error'));
+            return;
+          }
+          selectedAlliance = res.alliance;
+          if (myAlliance && myAlliance.uuid === res.alliance.uuid) {
+            myAlliance = res.alliance;
+          }
+          toast.success(i18n.t(successKey));
+          await notifyParent();
+          renderContent();
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+        } finally {
+          triggerBtn.disabled = false;
+        }
+      });
+    };
+
+    if (isAdminOrLeader) {
+      bindMediaUpload(
+        'avatar',
+        '[data-ref="btn-upload-alliance-avatar"]',
+        '[data-ref="alliance-avatar-input"]',
+        'alliances.avatar_updated_success'
+      );
+      bindMediaUpload(
+        'banner',
+        '[data-ref="btn-upload-alliance-banner"]',
+        '[data-ref="alliance-banner-input"]',
+        'alliances.banner_updated_success'
+      );
+    }
+
+    root.querySelector<HTMLElement>('[data-ref="btn-back-list"]')?.addEventListener('click', () => {
+      mode = 'list';
+      selectedAlliance = null;
+      void loadList();
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="switch-tab"]').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const nextTab = tabBtn.getAttribute('data-tab') as 'overview' | 'members' | 'bans';
+        detailTab = nextTab;
+        if (nextTab === 'members') {
+          membersPage = 1;
+          void loadMembers(d.uuid);
+        } else if (nextTab === 'bans') {
+          void loadBans(d.uuid);
+        } else {
+          renderContent();
+        }
+      });
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-detail-rename-alliance"]')?.addEventListener('click', () => {
+      openRenameAllianceModal(d, {
+        async onRenamed(updated) {
+          selectedAlliance = updated;
+          myAlliance = updated;
+          await notifyParent();
+          renderContent();
+        },
+      });
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-detail-define-hq"]')?.addEventListener('click', () => {
+      modal.close();
+      callbacks.onStartSetHq?.(d);
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-detail-open-overlays"]')?.addEventListener('click', () => {
+      modal.close();
+      callbacks.onOpenOverlays?.();
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-detail-go-hq"]')?.addEventListener('click', () => {
+      modal.close();
+      callbacks.onTeleportHq?.(d);
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-join-alliance"]')?.addEventListener('click', async () => {
+      try {
+        const res = await joinAlliance(d.uuid);
+        if (!res.ok) {
+          toast.error(res.error || i18n.t('common.error'));
+          return;
+        }
+        toast.success(i18n.t('alliances.joined_success'));
+        await notifyParent();
+        await openDetail(d.uuid);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+      }
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-leave-alliance"]')?.addEventListener('click', () => {
+      openConfirmModal({
+        confirmText: i18n.t('alliances.leave_btn'),
+        description: i18n.t('alliances.leave_confirm_desc', { name: d.name }),
+        isDanger: true,
+        title: i18n.t('alliances.leave_confirm_title'),
+        async onConfirm() {
+          try {
+            const res = await leaveAlliance(d.uuid);
+            if (!res.ok) {
+              toast.error(res.error || i18n.t('common.error'));
+              return;
+            }
+            toast.success(i18n.t('alliances.left_success'));
+            await notifyParent();
+            await openDetail(d.uuid);
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+          }
+        },
+      });
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-disband-alliance"]')?.addEventListener('click', () => {
+      openConfirmModal({
+        confirmText: i18n.t('alliances.disband_btn'),
+        description: i18n.t('alliances.disband_confirm_desc', { name: d.name }),
+        isDanger: true,
+        title: i18n.t('alliances.disband_confirm_title'),
+        async onConfirm() {
+          try {
+            const res = await disbandAlliance(d.uuid);
+            if (!res.ok) {
+              toast.error(res.error || i18n.t('common.error'));
+              return;
+            }
+            toast.success(i18n.t('alliances.disbanded_success'));
+            await notifyParent();
+            mode = 'list';
+            selectedAlliance = null;
+            await loadList();
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+          }
+        },
+      });
+    });
+
+    const mSearchInput = root.querySelector<HTMLInputElement>('[data-ref="members-search-input"]');
+    if (mSearchInput && document.activeElement !== mSearchInput && membersSearch.length > 0 && detailTab === 'members') {
+      mSearchInput.focus();
+      mSearchInput.setSelectionRange(membersSearch.length, membersSearch.length);
+    }
+    mSearchInput?.addEventListener('input', () => {
+      membersSearch = mSearchInput.value;
+      membersPage = 1;
+      if (membersDebounceTimer) window.clearTimeout(membersDebounceTimer);
+      membersDebounceTimer = window.setTimeout(() => {
+        void loadMembers(d.uuid);
+      }, 260);
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-members-prev"]')?.addEventListener('click', () => {
+      if (membersPage > 1) {
+        membersPage -= 1;
+        void loadMembers(d.uuid);
+      }
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-members-next"]')?.addEventListener('click', () => {
+      if (membersPage < membersTotalPages) {
+        membersPage += 1;
+        void loadMembers(d.uuid);
+      }
+    });
+
+    root.querySelectorAll<HTMLSelectElement>('[data-action="change-role"]').forEach((select) => {
+      select.addEventListener('change', async () => {
+        const userId = Number(select.getAttribute('data-user-id'));
+        const nextRole = select.value as 'admin' | 'moderator' | 'member';
+        try {
+          const res = await updateAllianceMemberRole(d.uuid, userId, nextRole);
+          if (!res.ok) {
+            toast.error(res.error || i18n.t('common.error'));
+            await loadMembers(d.uuid);
+            return;
+          }
+          toast.success(i18n.t('alliances.role_updated_success'));
+          await loadMembers(d.uuid);
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+          await loadMembers(d.uuid);
+        }
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="transfer-leader"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const userId = Number(btn.getAttribute('data-user-id'));
+        const username = btn.getAttribute('data-username') || '';
+        openConfirmModal({
+          confirmText: i18n.t('alliances.transfer_btn'),
+          description: i18n.t('alliances.transfer_confirm_desc', { username }),
+          title: i18n.t('alliances.transfer_confirm_title'),
+          async onConfirm() {
+            try {
+              const res = await transferAllianceLeadership(d.uuid, userId);
+              if (!res.ok) {
+                toast.error(res.error || i18n.t('common.error'));
+                return;
+              }
+              toast.success(i18n.t('alliances.transferred_success'));
+              await notifyParent();
+              await openDetail(d.uuid);
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+            }
+          },
+        });
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="kick-member"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const userId = Number(btn.getAttribute('data-user-id'));
+        const username = btn.getAttribute('data-username') || '';
+        openConfirmModal({
+          confirmText: i18n.t('alliances.kick_btn'),
+          description: i18n.t('alliances.kick_confirm_desc', { username }),
+          isDanger: true,
+          title: i18n.t('alliances.kick_confirm_title'),
+          async onConfirm() {
+            try {
+              const res = await kickAllianceMember(d.uuid, userId);
+              if (!res.ok) {
+                toast.error(res.error || i18n.t('common.error'));
+                return;
+              }
+              toast.success(i18n.t('alliances.kicked_success'));
+              const detailRes = await getAllianceDetail(d.uuid);
+              if (detailRes.ok && detailRes.alliance) {
+                selectedAlliance = detailRes.alliance;
+              }
+              await notifyParent();
+              await loadMembers(d.uuid);
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+            }
+          },
+        });
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="unban-member"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const userId = Number(btn.getAttribute('data-user-id'));
+        try {
+          const res = await unbanAllianceMember(d.uuid, userId);
+          if (!res.ok) {
+            toast.error(res.error || i18n.t('common.error'));
+            return;
+          }
+          toast.success(i18n.t('alliances.unbanned_success'));
+          await loadBans(d.uuid);
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+        }
+      });
+    });
+  };
+
+  const renderContent = (): void => {
+    if (mode === 'detail') {
+      renderDetailMode();
+    } else {
+      renderListMode();
+    }
+  };
+
+  if (initialAllianceUuid) {
+    void openDetail(initialAllianceUuid);
+  } else {
+    void loadList();
+  }
+}
+
+export {
+  openAlliancesModal,
+  openCreateAllianceModal,
+};
+
+export type {
+  AlliancesModalCallbacks,
+};

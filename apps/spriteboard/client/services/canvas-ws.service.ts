@@ -6,32 +6,18 @@ interface WsPaletteColor {
   sortOrder: number;
 }
 
-interface WsScheduledAction {
-  actionType: 'expand' | 'reset' | string;
-  id: number;
-  scheduledAt: string;
-  targetHeight: number | null;
-  targetWidth: number | null;
-}
-
 interface WsCanvasMeta {
-  backgroundColor: string;
-  description: string | null;
   endsAt: string | null;
-  generation: number;
-  height: number;
   id: number;
   isReadOnly: boolean;
   name: string;
   palette: WsPaletteColor[];
   pixelBatchLimit: number;
   pixelRechargeSeconds: number;
-  scheduledActions?: WsScheduledAction[];
   slug: string;
   startsAt: string | null;
   status: string;
   uuid: string;
-  width: number;
 }
 
 interface WsQuotaInfo {
@@ -53,7 +39,6 @@ interface WsChunkPayload {
   cx: number;
   cy: number;
   data: string;
-  generation: number;
   height: number;
   revision: number;
   width: number;
@@ -68,13 +53,68 @@ interface WsPlacedPixel {
   y: number;
 }
 
+interface WsOverlayRoom {
+  allianceUuid: string;
+  canvasId: number;
+  createdAt: string;
+  height: number;
+  hostConnected: boolean;
+  hostUserId: number;
+  hostUsername: string;
+  imageS3Key: string | null;
+  imageUrl: string | null;
+  locked: boolean;
+  maxMembers: number;
+  memberCount: number;
+  naturalHeight: number;
+  naturalWidth: number;
+  opacity: number;
+  pixelated: boolean;
+  roomId: string;
+  title: string;
+  updatedAt: string;
+  width: number;
+  x: number;
+  y: number;
+}
+
+interface WsCreateOverlayRoomPayload {
+  height?: number;
+  imageS3Key?: string;
+  imageUrl?: string;
+  maxMembers?: number;
+  naturalHeight?: number;
+  naturalWidth?: number;
+  opacity?: number;
+  pixelated?: boolean;
+  title: string;
+  width?: number;
+  x?: number;
+  y?: number;
+}
+
+interface WsUpdateOverlayRoomPayload {
+  height?: number;
+  imageS3Key?: string;
+  imageUrl?: string;
+  locked?: boolean;
+  maxMembers?: number;
+  naturalHeight?: number;
+  naturalWidth?: number;
+  opacity?: number;
+  pixelated?: boolean;
+  roomId: string;
+  title?: string;
+  width?: number;
+  x?: number;
+  y?: number;
+}
+
 type WsServerMessage =
   | {
       authenticated: boolean;
       canvas: WsCanvasMeta | null;
       chunkSize: number;
-      chunksX: number;
-      chunksY: number;
       quota: WsQuotaInfo | null;
       revision: number;
       type: 'welcome';
@@ -83,7 +123,16 @@ type WsServerMessage =
   | ({ type: 'chunk_data' } & WsChunkPayload)
   | {
       canvasId: number;
-      generation: number;
+      maxCx: number;
+      maxCy: number;
+      minCx: number;
+      minCy: number;
+      revision: number;
+      truncated?: boolean;
+      type: 'viewport_synced';
+    }
+  | {
+      canvasId: number;
       pixels: WsPlacedPixel[];
       revision: number;
       type: 'pixels_placed';
@@ -99,10 +148,8 @@ type WsServerMessage =
   | {
       canvas: WsCanvasMeta | null;
       chunkSize: number;
-      chunksX: number;
-      chunksY: number;
       revision: number;
-      type: 'canvas_expanded' | 'canvas_reset' | 'canvas_switched' | 'canvas_updated';
+      type: 'canvas_switched' | 'canvas_updated';
     }
   | {
       canvasId: number;
@@ -118,6 +165,47 @@ type WsServerMessage =
       message: string;
       quota?: WsQuotaInfo | null;
       type: 'error';
+    }
+  | {
+      allianceUuid: string | null;
+      rooms: WsOverlayRoom[];
+      type: 'overlay_rooms_list';
+    }
+  | {
+      isHost: boolean;
+      room: WsOverlayRoom;
+      type: 'overlay_room_joined';
+    }
+  | {
+      room: WsOverlayRoom;
+      type: 'overlay_room_updated';
+    }
+  | {
+      reason: string;
+      roomId: string;
+      type: 'overlay_room_closed';
+    }
+  | {
+      allianceUuid: string;
+      canvasId: number;
+      type: 'overlay_rooms_changed';
+    }
+  | {
+      code: string;
+      message: string;
+      type: 'overlay_error';
+    }
+  | {
+      canvasId: number;
+      data: string;
+      height: number;
+      revision: number;
+      type: 'stamp_applied';
+      userId: number;
+      username: string;
+      width: number;
+      x: number;
+      y: number;
     }
   | {
       type: 'pong';
@@ -242,9 +330,18 @@ class CanvasWsClient {
     this.send({ chunks, type: 'request_chunks' });
   }
 
+  public requestViewport(minCx: number, maxCx: number, minCy: number, maxCy: number): boolean {
+    return this.send({
+      maxCx,
+      maxCy,
+      minCx,
+      minCy,
+      type: 'request_viewport',
+    });
+  }
+
   public placePixels(
     canvasId: number,
-    generation: number,
     pixels: Array<{ colorIndex: number; x: number; y: number }>
   ): boolean {
     if (pixels.length === 0) {
@@ -252,9 +349,47 @@ class CanvasWsClient {
     }
     return this.send({
       canvasId,
-      generation,
       pixels,
       type: 'place_pixels',
+    });
+  }
+
+  public listOverlayRooms(): boolean {
+    return this.send({ type: 'overlay_list_rooms' });
+  }
+
+  public createOverlayRoom(payload: WsCreateOverlayRoomPayload): boolean {
+    return this.send({
+      ...payload,
+      type: 'overlay_create_room',
+    });
+  }
+
+  public joinOverlayRoom(roomId: string): boolean {
+    return this.send({
+      roomId,
+      type: 'overlay_join_room',
+    });
+  }
+
+  public leaveOverlayRoom(roomId: string): boolean {
+    return this.send({
+      roomId,
+      type: 'overlay_leave_room',
+    });
+  }
+
+  public updateOverlayRoom(payload: WsUpdateOverlayRoomPayload): boolean {
+    return this.send({
+      ...payload,
+      type: 'overlay_update_room',
+    });
+  }
+
+  public closeOverlayRoom(roomId: string): boolean {
+    return this.send({
+      roomId,
+      type: 'overlay_close_room',
     });
   }
 
@@ -308,9 +443,11 @@ export type {
   WsAuthUser,
   WsCanvasMeta,
   WsChunkPayload,
+  WsCreateOverlayRoomPayload,
+  WsOverlayRoom,
   WsPaletteColor,
   WsPlacedPixel,
   WsQuotaInfo,
-  WsScheduledAction,
-  WsServerMessage
+  WsServerMessage,
+  WsUpdateOverlayRoomPayload
 };

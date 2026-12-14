@@ -10,8 +10,34 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::{broadcast, RwLock};
 
-pub const CHUNK_SIZE: u32 = 64;
+pub const CHUNK_SIZE: i32 = 64;
+pub const CHUNK_CELLS: usize = (CHUNK_SIZE as usize) * (CHUNK_SIZE as usize);
+pub const MAX_BONUS_PIXEL_BATCH: u32 = 200;
+pub const MAX_COORD: i32 = 1_000_000;
+pub const STAMP_MAX_DIMENSION: u32 = 256;
+pub const STAMP_MIN_DIMENSION: u32 = 4;
 pub const UNPAINTED_SENTINEL: u8 = 255;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InternalStampRequest {
+    pub canvas_id: i32,
+    pub height: u32,
+    pub pixels_base64: String,
+    pub user_id: i32,
+    pub username: String,
+    pub width: u32,
+    pub x: i32,
+    pub y: i32,
+}
+
+pub fn pixel_to_chunk(x: i32, y: i32) -> (i32, i32, usize) {
+    let cx = x.div_euclid(CHUNK_SIZE);
+    let cy = y.div_euclid(CHUNK_SIZE);
+    let lx = x.rem_euclid(CHUNK_SIZE) as usize;
+    let ly = y.rem_euclid(CHUNK_SIZE) as usize;
+    (cx, cy, ly * (CHUNK_SIZE as usize) + lx)
+}
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,39 +51,23 @@ pub struct PaletteColor {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ScheduledActionSummary {
-    pub action_type: String,
-    pub id: i64,
-    pub scheduled_at: String,
-    pub target_height: Option<u32>,
-    pub target_width: Option<u32>,
-}
-
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct CanvasMeta {
-    pub background_color: String,
-    pub description: Option<String>,
     pub ends_at: Option<String>,
-    pub generation: u32,
-    pub height: u32,
     pub id: i32,
     pub is_read_only: bool,
     pub name: String,
     pub palette: Vec<PaletteColor>,
     pub pixel_batch_limit: u32,
     pub pixel_recharge_seconds: u32,
-    pub scheduled_actions: Vec<ScheduledActionSummary>,
     pub slug: String,
     pub starts_at: Option<String>,
     pub status: String,
     pub uuid: String,
-    pub width: u32,
 }
 
 #[derive(Clone, Debug)]
 pub struct BoardState {
-    pub grid: Vec<u8>,
+    pub chunks: HashMap<(i32, i32), Vec<u8>>,
     pub meta: CanvasMeta,
     pub palette_map: HashMap<u8, PaletteColor>,
     pub revision: u64,
@@ -67,15 +77,14 @@ pub struct BoardState {
 #[serde(rename_all = "camelCase")]
 pub struct ChunkPayload {
     pub canvas_id: i32,
-    pub cx: u32,
-    pub cy: u32,
+    pub cx: i32,
+    pub cy: i32,
     pub data: String,
-    pub generation: u32,
     pub height: u32,
     pub revision: u64,
     pub width: u32,
-    pub x0: u32,
-    pub y0: u32,
+    pub x0: i32,
+    pub y0: i32,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -93,15 +102,14 @@ pub struct QuotaInfo {
 #[serde(rename_all = "camelCase")]
 pub struct PixelInput {
     pub color_index: u8,
-    pub x: u32,
-    pub y: u32,
+    pub x: i32,
+    pub y: i32,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlacePixelsRequest {
     pub canvas_id: i32,
-    pub generation: u32,
     pub pixels: Vec<PixelInput>,
 }
 
@@ -110,8 +118,8 @@ pub struct PlacePixelsRequest {
 pub struct PlacedPixelOutput {
     pub color_index: u8,
     pub hex_color: String,
-    pub x: u32,
-    pub y: u32,
+    pub x: i32,
+    pub y: i32,
 }
 
 #[derive(Clone, Debug)]
@@ -134,13 +142,14 @@ pub struct AppRuntimeState {
     pub broadcast_tx: broadcast::Sender<String>,
     pub central_pool: MySqlPool,
     pub config: crate::config::AppConfig,
+    pub overlays: Arc<crate::overlays::OverlayManager>,
     pub redis_client: redis::Client,
 }
 
 pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState>, String> {
     let canvas_row = sqlx::query(
-        "SELECT id, uuid, slug, name, description, width, height, background_color,
-                pixel_batch_limit, pixel_recharge_seconds, status, is_read_only, generation,
+        "SELECT id, uuid, slug, name,
+                pixel_batch_limit, pixel_recharge_seconds, status, is_read_only,
                 DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i:%sZ') AS starts_at_iso,
                 DATE_FORMAT(ends_at, '%Y-%m-%dT%H:%i:%sZ') AS ends_at_iso
          FROM canvases
@@ -156,8 +165,6 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
     };
 
     let id: i32 = row.try_get("id").map_err(|e| e.to_string())?;
-    let width: u32 = row.try_get("width").map_err(|e| e.to_string())?;
-    let height: u32 = row.try_get("height").map_err(|e| e.to_string())?;
 
     let palette_rows = sqlx::query(
         "SELECT color_index, hex_color, name, sort_order, is_enabled
@@ -184,8 +191,7 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
         palette.push(color);
     }
 
-    let total_cells = (width as usize).saturating_mul(height as usize);
-    let mut grid = vec![UNPAINTED_SENTINEL; total_cells];
+    let mut chunks: HashMap<(i32, i32), Vec<u8>> = HashMap::new();
 
     let pixel_rows = sqlx::query("SELECT x, y, color_index FROM canvas_pixels WHERE canvas_id = ?")
         .bind(id)
@@ -194,105 +200,114 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
         .map_err(|e| format!("Failed to load canvas pixels: {}", e))?;
 
     for px_row in pixel_rows {
-        let x: u32 = px_row.try_get("x").map_err(|e| e.to_string())?;
-        let y: u32 = px_row.try_get("y").map_err(|e| e.to_string())?;
+        let x: i32 = px_row.try_get("x").map_err(|e| e.to_string())?;
+        let y: i32 = px_row.try_get("y").map_err(|e| e.to_string())?;
         let color_index: u8 = px_row.try_get("color_index").map_err(|e| e.to_string())?;
-        if x < width && y < height {
-            let idx = (y as usize) * (width as usize) + (x as usize);
-            grid[idx] = color_index;
+        if x.abs() <= MAX_COORD && y.abs() <= MAX_COORD {
+            let (cx, cy, idx) = pixel_to_chunk(x, y);
+            let chunk = chunks
+                .entry((cx, cy))
+                .or_insert_with(|| vec![UNPAINTED_SENTINEL; CHUNK_CELLS]);
+            chunk[idx] = color_index;
         }
     }
 
-    let scheduled_rows = sqlx::query(
-        "SELECT CAST(id AS SIGNED) AS id_val,
-                CAST(action_type AS CHAR) AS action_type_str,
-                DATE_FORMAT(scheduled_at, '%Y-%m-%dT%H:%i:%sZ') AS scheduled_at_iso,
-                CAST(target_width AS SIGNED) AS target_width_val,
-                CAST(target_height AS SIGNED) AS target_height_val
-         FROM canvas_scheduled_actions
-         WHERE canvas_id = ? AND status = 'pending'
-         ORDER BY scheduled_at ASC, id ASC",
-    )
-    .bind(id)
-    .fetch_all(app_pool)
-    .await
-    .map_err(|e| format!("Failed to load scheduled actions: {}", e))?;
-
-    let mut scheduled_actions = Vec::with_capacity(scheduled_rows.len());
-    for srow in scheduled_rows {
-        scheduled_actions.push(ScheduledActionSummary {
-            action_type: srow.try_get("action_type_str").map_err(|e| e.to_string())?,
-            id: srow.try_get("id_val").map_err(|e| e.to_string())?,
-            scheduled_at: srow.try_get("scheduled_at_iso").map_err(|e| e.to_string())?,
-            target_height: srow
-                .try_get::<Option<i64>, _>("target_height_val")
-                .map_err(|e| e.to_string())?
-                .map(|v| v as u32),
-            target_width: srow
-                .try_get::<Option<i64>, _>("target_width_val")
-                .map_err(|e| e.to_string())?
-                .map(|v| v as u32),
-        });
-    }
-
     let meta = CanvasMeta {
-        background_color: row.try_get("background_color").map_err(|e| e.to_string())?,
-        description: row.try_get("description").map_err(|e| e.to_string())?,
         ends_at: row.try_get("ends_at_iso").map_err(|e| e.to_string())?,
-        generation: row.try_get("generation").map_err(|e| e.to_string())?,
-        height,
         id,
         is_read_only: row.try_get::<bool, _>("is_read_only").map_err(|e| e.to_string())?,
         name: row.try_get("name").map_err(|e| e.to_string())?,
         palette,
         pixel_batch_limit: row.try_get("pixel_batch_limit").map_err(|e| e.to_string())?,
         pixel_recharge_seconds: row.try_get("pixel_recharge_seconds").map_err(|e| e.to_string())?,
-        scheduled_actions,
         slug: row.try_get("slug").map_err(|e| e.to_string())?,
         starts_at: row.try_get("starts_at_iso").map_err(|e| e.to_string())?,
         status: row.try_get("status").map_err(|e| e.to_string())?,
         uuid: row.try_get("uuid").map_err(|e| e.to_string())?,
-        width,
     };
 
     Ok(Some(BoardState {
-        grid,
+        chunks,
         meta,
         palette_map,
         revision: 1,
     }))
 }
 
-pub fn encode_chunk(board: &BoardState, cx: u32, cy: u32) -> Option<ChunkPayload> {
-    let x0 = cx.saturating_mul(CHUNK_SIZE);
-    let y0 = cy.saturating_mul(CHUNK_SIZE);
-    if x0 >= board.meta.width || y0 >= board.meta.height {
-        return None;
-    }
-
-    let cw = (board.meta.width - x0).min(CHUNK_SIZE);
-    let ch = (board.meta.height - y0).min(CHUNK_SIZE);
-    let mut raw = Vec::with_capacity((cw as usize) * (ch as usize));
-
-    for row_offset in 0..ch {
-        let y = (y0 + row_offset) as usize;
-        let start = y * (board.meta.width as usize) + (x0 as usize);
-        let end = start + (cw as usize);
-        raw.extend_from_slice(&board.grid[start..end]);
-    }
-
+pub fn encode_chunk(board: &BoardState, cx: i32, cy: i32) -> Option<ChunkPayload> {
+    let chunk = board.chunks.get(&(cx, cy))?;
     Some(ChunkPayload {
         canvas_id: board.meta.id,
         cx,
         cy,
-        data: STANDARD.encode(&raw),
-        generation: board.meta.generation,
-        height: ch,
+        data: STANDARD.encode(chunk),
+        height: CHUNK_SIZE as u32,
         revision: board.revision,
-        width: cw,
-        x0,
-        y0,
+        width: CHUNK_SIZE as u32,
+        x0: cx.saturating_mul(CHUNK_SIZE),
+        y0: cy.saturating_mul(CHUNK_SIZE),
     })
+}
+
+pub fn encode_viewport_chunks(
+    board: &BoardState,
+    min_cx: i32,
+    max_cx: i32,
+    min_cy: i32,
+    max_cy: i32,
+    max_results: usize,
+) -> (Vec<ChunkPayload>, bool) {
+    let (lo_cx, hi_cx) = if min_cx <= max_cx {
+        (min_cx, max_cx)
+    } else {
+        (max_cx, min_cx)
+    };
+    let (lo_cy, hi_cy) = if min_cy <= max_cy {
+        (min_cy, max_cy)
+    } else {
+        (max_cy, min_cy)
+    };
+
+    let span_x = (hi_cx as i64 - lo_cx as i64).saturating_add(1);
+    let span_y = (hi_cy as i64 - lo_cy as i64).saturating_add(1);
+    let area = span_x.saturating_mul(span_y);
+
+    let mut matched: Vec<(i32, i32)> = Vec::new();
+    if area > 0 && area <= 4096 && (area as usize) <= board.chunks.len() {
+        for cy in lo_cy..=hi_cy {
+            for cx in lo_cx..=hi_cx {
+                if board.chunks.contains_key(&(cx, cy)) {
+                    matched.push((cx, cy));
+                }
+            }
+        }
+    } else {
+        for &(cx, cy) in board.chunks.keys() {
+            if cx >= lo_cx && cx <= hi_cx && cy >= lo_cy && cy <= hi_cy {
+                matched.push((cx, cy));
+            }
+        }
+    }
+
+    let truncated = matched.len() > max_results;
+    if truncated {
+        let center_cx = (lo_cx as i64 + hi_cx as i64) / 2;
+        let center_cy = (lo_cy as i64 + hi_cy as i64) / 2;
+        matched.sort_unstable_by_key(|&(cx, cy)| {
+            let dx = (cx as i64) - center_cx;
+            let dy = (cy as i64) - center_cy;
+            dx.saturating_mul(dx).saturating_add(dy.saturating_mul(dy))
+        });
+        matched.truncate(max_results);
+    }
+
+    let mut out = Vec::with_capacity(matched.len());
+    for (cx, cy) in matched {
+        if let Some(payload) = encode_chunk(board, cx, cy) {
+            out.push(payload);
+        }
+    }
+    (out, truncated)
 }
 
 fn compute_recharged_quota(
@@ -321,11 +336,48 @@ fn compute_recharged_quota(
     }
 }
 
+fn compute_effective_recharge_seconds(base_seconds: u32, is_pro: bool) -> u32 {
+    if is_pro && base_seconds > 0 {
+        (base_seconds / 2).max(1)
+    } else {
+        base_seconds
+    }
+}
+
+async fn get_user_profile_perks(app_pool: &MySqlPool, user_id: i32) -> Result<(u32, bool), String> {
+    let row = sqlx::query(
+        "SELECT bonus_pixel_batch,
+                (subscription_tier = 'pro'
+                 AND subscription_status = 'active'
+                 AND (subscription_period_end IS NULL OR subscription_period_end > CURRENT_TIMESTAMP)) AS is_active_pro
+         FROM user_app_profiles
+         WHERE user_id = ?
+         LIMIT 1",
+    )
+    .bind(user_id)
+    .fetch_optional(app_pool)
+    .await
+    .map_err(|e| format!("Failed to fetch user profile perks: {}", e))?;
+
+    let Some(r) = row else {
+        return Ok((0, false));
+    };
+
+    let bonus: u32 = r.try_get("bonus_pixel_batch").unwrap_or(0);
+    let is_active_pro: i64 = r.try_get("is_active_pro").unwrap_or(0);
+    Ok((bonus.min(MAX_BONUS_PIXEL_BATCH), is_active_pro != 0))
+}
+
 pub async fn get_user_quota(
     app_pool: &MySqlPool,
     meta: &CanvasMeta,
     user_id: i32,
 ) -> Result<QuotaInfo, String> {
+    let (bonus_batch, is_active_pro) = get_user_profile_perks(app_pool, user_id).await?;
+    let effective_max_batch = meta.pixel_batch_limit.saturating_add(bonus_batch);
+    let effective_recharge_seconds =
+        compute_effective_recharge_seconds(meta.pixel_recharge_seconds, is_active_pro);
+
     let row = sqlx::query(
         "SELECT available_pixels,
                 TIMESTAMPDIFF(SECOND, last_recharge_at, CURRENT_TIMESTAMP(3)) AS elapsed_secs,
@@ -343,12 +395,12 @@ pub async fn get_user_quota(
 
     let Some(r) = row else {
         return Ok(QuotaInfo {
-            available: meta.pixel_batch_limit,
+            available: effective_max_batch,
             blocked_until: None,
             is_blocked: false,
-            max_batch: meta.pixel_batch_limit,
+            max_batch: effective_max_batch,
             next_recharge_seconds: 0,
-            recharge_seconds: meta.pixel_recharge_seconds,
+            recharge_seconds: effective_recharge_seconds,
         });
     };
 
@@ -360,17 +412,17 @@ pub async fn get_user_quota(
     let (available, next_recharge_seconds) = compute_recharged_quota(
         stored_available,
         elapsed_secs,
-        meta.pixel_batch_limit,
-        meta.pixel_recharge_seconds,
+        effective_max_batch,
+        effective_recharge_seconds,
     );
 
     Ok(QuotaInfo {
         available,
         blocked_until,
         is_blocked: effectively_blocked != 0,
-        max_batch: meta.pixel_batch_limit,
+        max_batch: effective_max_batch,
         next_recharge_seconds,
-        recharge_seconds: meta.pixel_recharge_seconds,
+        recharge_seconds: effective_recharge_seconds,
     })
 }
 
@@ -404,7 +456,7 @@ pub async fn place_pixels(
             });
         };
 
-        if board.meta.id != req.canvas_id || board.meta.generation != req.generation {
+        if board.meta.id != req.canvas_id {
             return Err(PlacementError {
                 code: "STALE_CANVAS_STATE",
                 message: "Canvas state has changed. Refreshing board.".to_string(),
@@ -423,7 +475,10 @@ pub async fn place_pixels(
             });
         }
 
-        let max_allowed = board.meta.pixel_batch_limit.min(100) as usize;
+        let max_allowed = board
+            .meta
+            .pixel_batch_limit
+            .saturating_add(MAX_BONUS_PIXEL_BATCH) as usize;
         if deduped.len() > max_allowed {
             return Err(PlacementError {
                 code: "BATCH_TOO_LARGE",
@@ -433,10 +488,10 @@ pub async fn place_pixels(
 
         let mut resolved = Vec::with_capacity(deduped.len());
         for p in &deduped {
-            if p.x >= board.meta.width || p.y >= board.meta.height {
+            if p.x.abs() > MAX_COORD || p.y.abs() > MAX_COORD {
                 return Err(PlacementError {
                     code: "OUT_OF_BOUNDS",
-                    message: "Pixel coordinates are outside the canvas bounds.".to_string(),
+                    message: "Pixel coordinates exceed the allowed coordinate range.".to_string(),
                 });
             }
             let Some(color) = board.palette_map.get(&p.color_index) else {
@@ -467,7 +522,7 @@ pub async fn place_pixels(
         })?;
 
     let canvas_check = sqlx::query(
-        "SELECT status, is_read_only, generation, width, height, pixel_batch_limit, pixel_recharge_seconds,
+        "SELECT status, is_read_only, pixel_batch_limit, pixel_recharge_seconds,
                 (starts_at IS NOT NULL AND starts_at > CURRENT_TIMESTAMP) AS not_started,
                 (ends_at IS NOT NULL AND ends_at <= CURRENT_TIMESTAMP) AS is_expired
          FROM canvases
@@ -491,11 +546,13 @@ pub async fn place_pixels(
 
     let db_status: String = c_row.try_get("status").unwrap_or_default();
     let db_read_only: bool = c_row.try_get("is_read_only").unwrap_or(true);
-    let db_gen: u32 = c_row.try_get("generation").unwrap_or(0);
+    let db_recharge_seconds: u32 = c_row
+        .try_get("pixel_recharge_seconds")
+        .unwrap_or(meta.pixel_recharge_seconds);
     let not_started: i64 = c_row.try_get("not_started").unwrap_or(0);
     let is_expired: i64 = c_row.try_get("is_expired").unwrap_or(0);
 
-    if db_status != "active" || db_gen != meta.generation {
+    if db_status != "active" {
         return Err(PlacementError {
             code: "STALE_CANVAS_STATE",
             message: "Canvas state changed while placing pixels.".to_string(),
@@ -520,13 +577,49 @@ pub async fn place_pixels(
         });
     }
 
+    let bonus_row = sqlx::query(
+        "SELECT bonus_pixel_batch,
+                (subscription_tier = 'pro'
+                 AND subscription_status = 'active'
+                 AND (subscription_period_end IS NULL OR subscription_period_end > CURRENT_TIMESTAMP)) AS is_active_pro
+         FROM user_app_profiles
+         WHERE user_id = ?
+         LIMIT 1",
+    )
+    .bind(auth_user.id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|e| PlacementError {
+        code: "DB_ERROR",
+        message: format!("Failed to fetch user bonus limit: {}", e),
+    })?;
+
+    let (bonus_batch, is_active_pro) = match bonus_row {
+        Some(r) => {
+            let bonus = r.try_get::<u32, _>("bonus_pixel_batch").unwrap_or(0);
+            let pro_flag = r.try_get::<i64, _>("is_active_pro").unwrap_or(0);
+            (bonus.min(MAX_BONUS_PIXEL_BATCH), pro_flag != 0)
+        }
+        None => (0, false),
+    };
+    let effective_max_batch = meta.pixel_batch_limit.saturating_add(bonus_batch);
+    let effective_recharge_seconds =
+        compute_effective_recharge_seconds(db_recharge_seconds, is_active_pro);
+
+    if deduped.len() > effective_max_batch as usize {
+        return Err(PlacementError {
+            code: "BATCH_TOO_LARGE",
+            message: "Pixel batch exceeds your allowed limit.".to_string(),
+        });
+    }
+
     sqlx::query(
         "INSERT IGNORE INTO canvas_participants (canvas_id, user_id, available_pixels, last_recharge_at)
          VALUES (?, ?, ?, CURRENT_TIMESTAMP(3))",
     )
     .bind(meta.id)
     .bind(auth_user.id)
-    .bind(meta.pixel_batch_limit)
+    .bind(effective_max_batch)
     .execute(&mut *tx)
     .await
     .map_err(|e| PlacementError {
@@ -567,8 +660,8 @@ pub async fn place_pixels(
     let (current_available, _) = compute_recharged_quota(
         stored_available,
         elapsed_secs,
-        meta.pixel_batch_limit,
-        meta.pixel_recharge_seconds,
+        effective_max_batch,
+        effective_recharge_seconds,
     );
 
     let needed = deduped.len() as u32;
@@ -580,8 +673,8 @@ pub async fn place_pixels(
     }
 
     let remaining = current_available - needed;
-    let next_recharge_seconds = if remaining < meta.pixel_batch_limit && meta.pixel_recharge_seconds > 0 {
-        meta.pixel_recharge_seconds
+    let next_recharge_seconds = if remaining < effective_max_batch && effective_recharge_seconds > 0 {
+        effective_recharge_seconds
     } else {
         0
     };
@@ -608,11 +701,10 @@ pub async fn place_pixels(
         })?;
 
         sqlx::query(
-            "INSERT INTO canvas_pixel_history (canvas_id, generation, x, y, color_index, user_id)
-             VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO canvas_pixel_history (canvas_id, x, y, color_index, user_id)
+             VALUES (?, ?, ?, ?, ?)",
         )
         .bind(meta.id)
-        .bind(meta.generation)
         .bind(pixel.x)
         .bind(pixel.y)
         .bind(pixel.color_index)
@@ -645,6 +737,56 @@ pub async fn place_pixels(
         message: format!("Failed to update participant quota: {}", e),
     })?;
 
+    let alliance_row = sqlx::query(
+        "SELECT alliance_id FROM alliance_members WHERE canvas_id = ? AND user_id = ? LIMIT 1",
+    )
+    .bind(meta.id)
+    .bind(auth_user.id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|e| PlacementError {
+        code: "DB_ERROR",
+        message: format!("Failed to inspect user alliance: {}", e),
+    })?;
+
+    if let Some(row) = alliance_row {
+        let alliance_id: i32 = row.try_get("alliance_id").map_err(|e| PlacementError {
+            code: "DB_ERROR",
+            message: format!("Failed to read alliance id: {}", e),
+        })?;
+
+        sqlx::query(
+            "UPDATE alliance_members
+             SET pixels_placed_count = pixels_placed_count + ?
+             WHERE alliance_id = ? AND canvas_id = ? AND user_id = ?",
+        )
+        .bind(needed as u64)
+        .bind(alliance_id)
+        .bind(meta.id)
+        .bind(auth_user.id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| PlacementError {
+            code: "DB_ERROR",
+            message: format!("Failed to update alliance member stats: {}", e),
+        })?;
+
+        sqlx::query(
+            "UPDATE alliances
+             SET total_pixels_placed = total_pixels_placed + ?
+             WHERE id = ? AND canvas_id = ?",
+        )
+        .bind(needed as u64)
+        .bind(alliance_id)
+        .bind(meta.id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| PlacementError {
+            code: "DB_ERROR",
+            message: format!("Failed to update alliance stats: {}", e),
+        })?;
+    }
+
     tx.commit().await.map_err(|e| PlacementError {
         code: "DB_ERROR",
         message: format!("Failed to commit pixel transaction: {}", e),
@@ -658,14 +800,16 @@ pub async fn place_pixels(
     {
         let mut guard = state.board.write().await;
         if let Some(board) = guard.as_mut() {
-            if board.meta.id == meta.id && board.meta.generation == meta.generation {
+            if board.meta.id == meta.id {
                 board.revision = board.revision.saturating_add(1);
                 new_revision = board.revision;
                 for (i, p) in deduped.iter().enumerate() {
-                    if p.x < board.meta.width && p.y < board.meta.height {
-                        let idx = (p.y as usize) * (board.meta.width as usize) + (p.x as usize);
-                        board.grid[idx] = p.color_index;
-                    }
+                    let (cx, cy, idx) = pixel_to_chunk(p.x, p.y);
+                    let chunk = board
+                        .chunks
+                        .entry((cx, cy))
+                        .or_insert_with(|| vec![UNPAINTED_SENTINEL; CHUNK_CELLS]);
+                    chunk[idx] = p.color_index;
                     let hex_color = resolved_colors[i].clone();
                     placed_outputs.push(PlacedPixelOutput {
                         color_index: p.color_index,
@@ -689,13 +833,12 @@ pub async fn place_pixels(
 
     state
         .archive
-        .record_pixel_events(meta.id, meta.generation, archive_events)
+        .record_pixel_events(meta.id, archive_events)
         .await;
 
     let broadcast_json = json!({
         "type": "pixels_placed",
         "canvasId": meta.id,
-        "generation": meta.generation,
         "revision": new_revision,
         "userId": auth_user.id,
         "username": auth_user.username,
@@ -709,21 +852,123 @@ pub async fn place_pixels(
             available: remaining,
             blocked_until,
             is_blocked: false,
-            max_batch: meta.pixel_batch_limit,
+            max_batch: effective_max_batch,
             next_recharge_seconds,
-            recharge_seconds: meta.pixel_recharge_seconds,
+            recharge_seconds: effective_recharge_seconds,
         },
         revision: new_revision,
     })
 }
 
+pub async fn apply_stamp_to_board(
+    state: &Arc<AppRuntimeState>,
+    req: InternalStampRequest,
+) -> Result<u64, String> {
+    if req.width < STAMP_MIN_DIMENSION
+        || req.width > STAMP_MAX_DIMENSION
+        || req.height < STAMP_MIN_DIMENSION
+        || req.height > STAMP_MAX_DIMENSION
+    {
+        return Err("Invalid stamp dimensions.".to_string());
+    }
+
+    let max_x = req.x.saturating_add(req.width as i32 - 1);
+    let max_y = req.y.saturating_add(req.height as i32 - 1);
+    if req.x.abs() > MAX_COORD
+        || req.y.abs() > MAX_COORD
+        || max_x.abs() > MAX_COORD
+        || max_y.abs() > MAX_COORD
+    {
+        return Err("Stamp coordinates exceed allowed range.".to_string());
+    }
+
+    let decoded = STANDARD
+        .decode(req.pixels_base64.trim())
+        .map_err(|_| "Invalid pixels base64 payload.".to_string())?;
+    let expected_len = (req.width as usize).saturating_mul(req.height as usize);
+    if decoded.len() != expected_len {
+        return Err("Pixel payload length does not match dimensions.".to_string());
+    }
+
+    let placed_at = Utc::now().to_rfc3339();
+    let mut new_revision = 1u64;
+    let mut archive_events = Vec::new();
+
+    {
+        let mut guard = state.board.write().await;
+        let Some(board) = guard.as_mut() else {
+            return Err("No active board loaded.".to_string());
+        };
+        if board.meta.id != req.canvas_id {
+            return Err("Canvas ID mismatch with active board.".to_string());
+        }
+
+        board.revision = board.revision.saturating_add(1);
+        new_revision = board.revision;
+
+        for dy in 0..req.height {
+            for dx in 0..req.width {
+                let idx = (dy as usize) * (req.width as usize) + (dx as usize);
+                let color_index = decoded[idx];
+                if color_index == UNPAINTED_SENTINEL {
+                    continue;
+                }
+                let Some(color) = board.palette_map.get(&color_index) else {
+                    continue;
+                };
+                let px = req.x + dx as i32;
+                let py = req.y + dy as i32;
+                let (cx, cy, cell_idx) = pixel_to_chunk(px, py);
+                let chunk = board
+                    .chunks
+                    .entry((cx, cy))
+                    .or_insert_with(|| vec![UNPAINTED_SENTINEL; CHUNK_CELLS]);
+                chunk[cell_idx] = color_index;
+                archive_events.push(PixelArchiveEvent {
+                    color_index,
+                    hex_color: color.hex_color.clone(),
+                    placed_at: placed_at.clone(),
+                    user_id: req.user_id,
+                    username: req.username.clone(),
+                    x: px,
+                    y: py,
+                });
+            }
+        }
+    }
+
+    if !archive_events.is_empty() {
+        state
+            .archive
+            .record_pixel_events(req.canvas_id, archive_events)
+            .await;
+    }
+
+    let broadcast_payload = json!({
+        "type": "stamp_applied",
+        "canvasId": req.canvas_id,
+        "revision": new_revision,
+        "userId": req.user_id,
+        "username": req.username,
+        "x": req.x,
+        "y": req.y,
+        "width": req.width,
+        "height": req.height,
+        "data": req.pixels_base64,
+    })
+    .to_string();
+    let _ = state.broadcast_tx.send(broadcast_payload);
+
+    Ok(new_revision)
+}
+
 pub async fn check_and_expire_ended_canvas(state: &Arc<AppRuntimeState>) {
-    let active_info = {
+    let active_id = {
         let guard = state.board.read().await;
-        guard.as_ref().map(|b| (b.meta.id, b.meta.generation))
+        guard.as_ref().map(|b| b.meta.id)
     };
 
-    let Some((canvas_id, generation)) = active_info else {
+    let Some(canvas_id) = active_id else {
         return;
     };
 
@@ -757,7 +1002,6 @@ pub async fn check_and_expire_ended_canvas(state: &Arc<AppRuntimeState>) {
             .archive
             .record_admin_event(
                 canvas_id,
-                generation,
                 "ended",
                 None,
                 json!({ "reason": "Scheduled end time reached" }),

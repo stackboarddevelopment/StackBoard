@@ -50,6 +50,9 @@ function formatInvoiceDate(isoDate?: string): string {
 
 function getPeriodLabel(period?: string | null): string {
   const bp = String(period || '');
+  if (bp === 'starter' || bp === 'builder' || bp === 'creator' || bp === 'alliance' || bp === 'legend') {
+    return i18n.t(`store.pack_${bp}_name`);
+  }
   if (bp === 'one_time_monthly' || bp === '1_month' || bp === 'monthly') {
     return i18n.t('settings.billing.period_1_month');
   } else if (bp === 'one_time_yearly' || bp === '12_months' || bp === 'yearly') {
@@ -62,6 +65,9 @@ function getPeriodLabel(period?: string | null): string {
 
 function getPlanLabel(planId?: string | null): string {
   const raw = (planId || 'pro').toLowerCase();
+  if (raw === 'coins') {
+    return i18n.t('store.purchases_plan_label');
+  }
   return raw === 'free' ? i18n.t('settings.billing.free_plan_name') : `Spriteboard ${raw.toUpperCase()}`;
 }
 

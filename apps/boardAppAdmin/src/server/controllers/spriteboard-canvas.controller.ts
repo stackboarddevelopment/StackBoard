@@ -1,16 +1,11 @@
 import {
   CanvasServiceError,
   activateCanvas,
-  cancelScheduledAction,
   createCanvas,
-  createManualSnapshot,
-  createScheduledAction,
   deactivateCanvas,
   deleteCanvas,
-  expandCanvas,
   getCanvasDetail,
   listCanvases,
-  resetCanvas,
   toggleReadOnly,
   updateCanvas,
   updatePalette,
@@ -132,46 +127,6 @@ async function toggleReadOnlyHandler(req: Request, res: Response): Promise<void>
   }
 }
 
-async function expandCanvasHandler(req: Request, res: Response): Promise<void> {
-  const id = parseCanvasId(req);
-  if (!id) {
-    sendError(res, 'Invalid canvas ID.', 400);
-    return;
-  }
-  try {
-    const detail = await expandCanvas(
-      id,
-      Number(req.body?.width),
-      Number(req.body?.height),
-      typeof req.body?.reason === 'string' ? req.body.reason : null,
-      getActorUserId(req),
-      getClientIp(req)
-    );
-    sendSuccess(res, detail);
-  } catch (err) {
-    handleControllerError(res, err, 'Failed to expand canvas.');
-  }
-}
-
-async function resetCanvasHandler(req: Request, res: Response): Promise<void> {
-  const id = parseCanvasId(req);
-  if (!id) {
-    sendError(res, 'Invalid canvas ID.', 400);
-    return;
-  }
-  try {
-    const detail = await resetCanvas(
-      id,
-      typeof req.body?.reason === 'string' ? req.body.reason : null,
-      getActorUserId(req),
-      getClientIp(req)
-    );
-    sendSuccess(res, detail);
-  } catch (err) {
-    handleControllerError(res, err, 'Failed to reset canvas.');
-  }
-}
-
 async function updatePaletteHandler(req: Request, res: Response): Promise<void> {
   const id = parseCanvasId(req);
   if (!id) {
@@ -183,20 +138,6 @@ async function updatePaletteHandler(req: Request, res: Response): Promise<void> 
     sendSuccess(res, detail);
   } catch (err) {
     handleControllerError(res, err, 'Failed to update canvas palette.');
-  }
-}
-
-async function createManualSnapshotHandler(req: Request, res: Response): Promise<void> {
-  const id = parseCanvasId(req);
-  if (!id) {
-    sendError(res, 'Invalid canvas ID.', 400);
-    return;
-  }
-  try {
-    const detail = await createManualSnapshot(id, getActorUserId(req), getClientIp(req));
-    sendSuccess(res, detail, 201);
-  } catch (err) {
-    handleControllerError(res, err, 'Failed to create canvas snapshot.');
   }
 }
 
@@ -237,62 +178,13 @@ async function deleteCanvasHandler(req: Request, res: Response): Promise<void> {
   }
 }
 
-async function createScheduledActionHandler(req: Request, res: Response): Promise<void> {
-  const id = parseCanvasId(req);
-  if (!id) {
-    sendError(res, 'Invalid canvas ID.', 400);
-    return;
-  }
-  try {
-    const detail = await createScheduledAction(
-      id,
-      {
-        actionType: req.body?.actionType,
-        reason: typeof req.body?.reason === 'string' ? req.body.reason : null,
-        replaceActionId:
-          req.body?.replaceActionId !== undefined && req.body?.replaceActionId !== null && req.body?.replaceActionId !== ''
-            ? Number(req.body.replaceActionId)
-            : undefined,
-        scheduledAt: String(req.body?.scheduledAt || ''),
-        targetHeight: req.body?.targetHeight !== undefined ? Number(req.body.targetHeight) : undefined,
-        targetWidth: req.body?.targetWidth !== undefined ? Number(req.body.targetWidth) : undefined,
-      },
-      getActorUserId(req),
-      getClientIp(req)
-    );
-    sendSuccess(res, detail, 201);
-  } catch (err) {
-    handleControllerError(res, err, 'Failed to schedule canvas action.');
-  }
-}
-
-async function cancelScheduledActionHandler(req: Request, res: Response): Promise<void> {
-  const id = parseCanvasId(req);
-  const actionId = Number(req.params.actionId);
-  if (!id || !Number.isInteger(actionId) || actionId <= 0) {
-    sendError(res, 'Invalid canvas or action ID.', 400);
-    return;
-  }
-  try {
-    const detail = await cancelScheduledAction(id, actionId, getActorUserId(req), getClientIp(req));
-    sendSuccess(res, detail);
-  } catch (err) {
-    handleControllerError(res, err, 'Failed to cancel scheduled action.');
-  }
-}
-
 export {
   activateCanvasHandler,
-  cancelScheduledActionHandler,
   createCanvasHandler,
-  createManualSnapshotHandler,
-  createScheduledActionHandler,
   deactivateCanvasHandler,
   deleteCanvasHandler,
-  expandCanvasHandler,
   getCanvasDetailHandler,
   listCanvasesHandler,
-  resetCanvasHandler,
   toggleReadOnlyHandler,
   updateCanvasHandler,
   updatePaletteHandler,

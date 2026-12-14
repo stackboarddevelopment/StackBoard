@@ -1,6 +1,6 @@
 import { adminContextService } from '../services/admin-context.service.js';
 import type { AdminPageItem, AdminScopeContext } from '../types/auth.types.js';
-import { createCanvasesEventsView, createCanvasesSchedulesView, createCanvasesSnapshotsView, createCanvasesView } from '../views/canvases.view.js';
+import { createCanvasesEventsView, createCanvasesView } from '../views/canvases.view.js';
 import { createForgotPasswordView, createLoginView, createResetPasswordView } from '../views/auth.view.js';
 import { createNotFoundView } from '../views/not-found.view.js';
 import { createSettingsAccessibilityView } from '../views/settings/settings-accessibility.view.js';
@@ -31,8 +31,6 @@ const ROUTES: Record<string, RouteConfig> = {
   '/': { path: '/', titleKey: 'seo.home_title' },
   '/canvases': { path: '/canvases', titleKey: 'admin.pages.canvases' },
   '/canvases/events': { path: '/canvases/events', titleKey: 'admin.canvases.events_section' },
-  '/canvases/schedules': { path: '/canvases/schedules', titleKey: 'admin.canvases.schedules_section' },
-  '/canvases/snapshots': { path: '/canvases/snapshots', titleKey: 'admin.canvases.snapshots_section' },
   '/forgot-password': { path: '/forgot-password', titleKey: 'seo.forgot_password_title' },
   '/login': { path: '/login', titleKey: 'seo.login_title' },
   '/reset-password': { path: '/reset-password', titleKey: 'seo.reset_password_title' },
@@ -632,10 +630,6 @@ class LayoutNavController {
             nextView = await createCanvasesView((p) => this.navigate(p));
           } else if (targetRoute.path === '/canvases/events') {
             nextView = await createCanvasesEventsView((p) => this.navigate(p));
-          } else if (targetRoute.path === '/canvases/schedules') {
-            nextView = await createCanvasesSchedulesView((p) => this.navigate(p));
-          } else if (targetRoute.path === '/canvases/snapshots') {
-            nextView = await createCanvasesSnapshotsView((p) => this.navigate(p));
           } else {
             const emptyView = document.createElement('div');
             emptyView.className = 'component-container';
