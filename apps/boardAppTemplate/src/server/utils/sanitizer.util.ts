@@ -148,7 +148,7 @@ function scanForMaliciousPayloads(buffer: Buffer, category: FileCategory): void 
     }
   }
 
-  const sampleSize = Math.min(buffer.length, 512 * 1024);
+  const sampleSize = category === 'image' ? buffer.length : Math.min(buffer.length, 512 * 1024);
   const sampleString = buffer.subarray(0, sampleSize).toString('utf-8', 0, sampleSize);
 
   for (const pattern of MALICIOUS_SCRIPT_PATTERNS) {

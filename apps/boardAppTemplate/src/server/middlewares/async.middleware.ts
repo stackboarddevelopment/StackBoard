@@ -1,16 +1,5 @@
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
-
-type AsyncRequestHandler = (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => Promise<unknown>;
-
-function asyncHandler(fn: AsyncRequestHandler): RequestHandler {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    Promise.resolve(fn(req, res, next)).catch(next);
-  };
-}
+import { asyncHandler } from '@boardstack/shared/server';
+import type { AsyncRequestHandler } from '@boardstack/shared/server';
 
 export {
   asyncHandler

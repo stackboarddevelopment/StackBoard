@@ -1,9 +1,44 @@
-import { confirmSubscriptionPaymentApi, createSubscriptionIntentApi, currentUser, linkedAccounts, setAuthState } from '../services/api.service.js';
+import {
+  type MountedStripePaymentHandle,
+  confirmStripePaymentElement,
+  extractRedirectPaymentIntentId,
+  mountStripePaymentElement,
+} from '@boardstack/shared/client';
+import {
+  confirmSubscriptionPaymentApi,
+  createSubscriptionIntentApi,
+  currentUser,
+  getApi,
+  linkedAccounts,
+  setAuthState,
+} from '../services/api.service.js';
 import { getStripeAppearance, loadStripeSdk } from '../services/stripe.service.js';
 import { i18n } from '../i18n/i18n.service.js';
+import { registerViewCleanup, setupSliderPill } from '../utils/dom.util.js';
 import { renderIcons } from '../services/icon.service.js';
-import { setupSliderPill } from '../utils/dom.util.js';
 import { showToast } from '../services/toast.service.js';
+
+interface PlanPricingState {
+  oneTime: {
+    '12_months': number;
+    '1_month': number;
+    '6_months': number;
+  };
+  recurring: {
+    monthly: number;
+    yearlyMonthly: number;
+  };
+}
+
+interface OptionCardConfig {
+  badge?: string;
+  desc: string;
+  isSelected: boolean;
+  onSelect: () => void;
+  priceText: string;
+  refName: string;
+  title: string;
+}
 
 async function createCheckoutView(navigate: (path: string) => void): Promise<HTMLElement> {
   const container = document.createElement('div');
@@ -16,23 +51,94 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
     return container;
   }
 
+  const redirectPiId = extractRedirectPaymentIntentId();
+  if (redirectPiId) {
+    window.history.replaceState({}, '', window.location.pathname);
+    try {
+      const confirmRes = await confirmSubscriptionPaymentApi(redirectPiId);
+      if (confirmRes?.success) {
+        setAuthState({ ...currentUser, subscription_tier: 'pro' }, linkedAccounts);
+        document.querySelector<HTMLElement>('[data-ref="btn-avatar"]')?.setAttribute('data-tier', 'pro');
+        showToast(i18n.t('checkout.payment_success'), 'success');
+        navigate('/');
+        return container;
+      }
+      if (confirmRes?.error) {
+        showToast(confirmRes.error, 'error');
+      }
+    } catch (err: any) {
+      showToast(err?.message || i18n.t('common.error'), 'error');
+    }
+  }
+
+  let planPricing: PlanPricingState = {
+    oneTime: {
+      '12_months': 89.99,
+      '1_month': 9.99,
+      '6_months': 49.99,
+    },
+    recurring: {
+      monthly: 9.99,
+      yearlyMonthly: 7.99,
+    },
+  };
+
+  try {
+    const cfg = await getApi<{
+      plan?: {
+        prices?: {
+          oneTime?: { '12_months'?: number; '1_month'?: number; '6_months'?: number };
+          recurring?: { monthly?: number; yearly?: number };
+        };
+      };
+    }>('/api/subscription/config');
+    const p = cfg?.plan?.prices;
+    if (p) {
+      planPricing = {
+        oneTime: {
+          '12_months': Number(p.oneTime?.['12_months'] ?? planPricing.oneTime['12_months']),
+          '1_month': Number(p.oneTime?.['1_month'] ?? planPricing.oneTime['1_month']),
+          '6_months': Number(p.oneTime?.['6_months'] ?? planPricing.oneTime['6_months']),
+        },
+        recurring: {
+          monthly: Number(p.recurring?.monthly ?? planPricing.recurring.monthly),
+          yearlyMonthly: Number(p.recurring?.yearly ?? planPricing.recurring.yearlyMonthly),
+        },
+      };
+    }
+  } catch {}
+
   const urlParams = new URLSearchParams(window.location.search);
   const initialCycle = urlParams.get('cycle') === 'yearly' ? 'yearly' : 'monthly';
   const initialMode = urlParams.get('mode') === 'one_time' ? 'one_time' : 'recurring';
 
-  let currentStep: 1 | 2 = 1;
   let currentMode: 'one_time' | 'recurring' = initialMode;
   let recurringPeriod: 'monthly' | 'yearly' = initialCycle;
   let oneTimePeriod: '1_month' | '6_months' | '12_months' = '1_month';
 
   let stripe: any = null;
-  let elements: any = null;
-  let paymentElement: any = null;
+  let mountedHandle: MountedStripePaymentHandle | null = null;
   let currentIntent: any = null;
   let isInitializing = false;
   let isSubmitting = false;
+  let isDestroyed = false;
+  let mountSeq = 0;
+  let redirectTimer = 0;
 
   const isAlreadyPro = currentUser.subscription_tier === 'pro';
+
+  const getSelectedPrice = (): number => {
+    if (currentMode === 'recurring') {
+      return recurringPeriod === 'yearly'
+        ? Number((planPricing.recurring.yearlyMonthly * 12).toFixed(2))
+        : planPricing.recurring.monthly;
+    }
+    if (oneTimePeriod === '6_months') return planPricing.oneTime['6_months'];
+    if (oneTimePeriod === '12_months') return planPricing.oneTime['12_months'];
+    return planPricing.oneTime['1_month'];
+  };
+
+  const initialPriceText = `USD $${getSelectedPrice().toFixed(2)}`;
 
   container.innerHTML = `
     <div class="component-body component-body--scrollable" data-ref="checkout-scrollable">
@@ -144,7 +250,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
               <div class="component-list component-list--summary" data-ref="summary-plan-details">
                 <div class="component-summary-row" data-ref="summary-row-plan">
                   <span class="component-summary-row__title" data-ref="summary-plan-name">${i18n.t('checkout.plan_pro')}</span>
-                  <span class="component-summary-row__price" data-ref="summary-plan-price">USD $9.99</span>
+                  <span class="component-summary-row__price" data-ref="summary-plan-price">${initialPriceText}</span>
                 </div>
                 <div class="component-summary-row__meta" data-ref="summary-plan-cycle">${i18n.t('pricing.billing_monthly')}</div>
                 <div class="component-summary-row__meta" data-ref="summary-plan-end-date"></div>
@@ -154,7 +260,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
             <div class="component-card component-card--summary ${isAlreadyPro ? 'is-hidden' : ''}" data-ref="summary-price-card">
               <div class="component-price-row" data-ref="summary-price-row">
                 <span class="component-price-row__label">${i18n.t('checkout.total_due')}</span>
-                <span class="component-price-row__val" data-ref="summary-price-val">USD $9.99</span>
+                <span class="component-price-row__val" data-ref="summary-price-val">${initialPriceText}</span>
               </div>
               
               <button type="button" class="component-button component-button--h55 component-button--black component-button--w-full" data-ref="btn-checkout-next">
@@ -162,7 +268,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
               </button>
               
               <button type="button" class="component-button component-button--h55 component-button--black component-button--w-full is-hidden" data-ref="btn-submit-payment" disabled>
-                <span data-ref="btn-submit-text">USD $9.99</span>
+                <span data-ref="btn-submit-text">${initialPriceText}</span>
               </button>
 
               <div class="component-banner component-banner--danger is-hidden component-block--w-full" data-ref="checkout-error-banner"></div>
@@ -207,26 +313,17 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
     return container;
   }
 
-  const getSelectedPrice = (): number => {
-    if (currentMode === 'recurring') {
-      return recurringPeriod === 'yearly' ? 95.88 : 9.99;
-    }
-    if (oneTimePeriod === '6_months') return 49.99;
-    if (oneTimePeriod === '12_months') return 89.99;
-    return 9.99;
-  };
-
   const getSelectedPeriod = (): '1_month' | '6_months' | '12_months' | 'monthly' | 'yearly' => {
     return currentMode === 'recurring' ? recurringPeriod : oneTimePeriod;
   };
 
   const invalidateGateway = () => {
-    if (paymentElement) {
-      try {
-        paymentElement.destroy();
-      } catch {}
-      paymentElement = null;
+    mountSeq += 1;
+    if (mountedHandle) {
+      mountedHandle.unmount();
+      mountedHandle = null;
     }
+    stripe = null;
     currentIntent = null;
     isInitializing = false;
     if (btnSubmit) btnSubmit.disabled = true;
@@ -234,133 +331,108 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
     if (errorBanner) errorBanner.classList.add('is-hidden');
   };
 
+  const appendOptionCard = (cfg: OptionCardConfig): void => {
+    if (!optionsContainer) return;
+    const card = document.createElement('div');
+    card.className = `component-card component-card--selectable ${cfg.isSelected ? 'is-selected' : ''}`;
+    card.setAttribute('data-ref', cfg.refName);
+    const badgeHtml = cfg.badge
+      ? `<span class="component-badge component-badge--sm component-badge--success">${cfg.badge}</span>`
+      : '';
+    card.innerHTML = `
+      <div class="component-card__left">
+        <div class="component-radio"></div>
+        <div class="component-card__info">
+          <div class="component-card__title-row">
+            <h3 class="component-card__title">${cfg.title}</h3>
+            ${badgeHtml}
+          </div>
+          <p class="component-card__desc">${cfg.desc}</p>
+        </div>
+      </div>
+      <div class="component-card__price">${cfg.priceText}</div>
+    `;
+    card.addEventListener('click', cfg.onSelect);
+    optionsContainer.appendChild(card);
+  };
+
   const updateOptions = () => {
     if (!optionsContainer) return;
     optionsContainer.innerHTML = '';
 
     if (currentMode === 'recurring') {
-      const cardMonthly = document.createElement('div');
-      cardMonthly.className = `component-card component-card--selectable ${recurringPeriod === 'monthly' ? 'is-selected' : ''}`;
-      cardMonthly.setAttribute('data-ref', 'option-card-monthly');
-      cardMonthly.innerHTML = `
-        <div class="component-card__left">
-          <div class="component-radio"></div>
-          <div class="component-card__info">
-            <div class="component-card__title-row">
-              <h3 class="component-card__title">${i18n.t('settings.billing.period_monthly')}</h3>
-            </div>
-            <p class="component-card__desc">${i18n.t('pricing.billing_monthly')}</p>
-          </div>
-        </div>
-        <div class="component-card__price">USD $9.99 ${i18n.t('pricing.price_month')}</div>
-      `;
-      cardMonthly.addEventListener('click', () => {
-        if (recurringPeriod === 'monthly') return;
-        recurringPeriod = 'monthly';
-        updateOptions();
-        updateSummary();
-        invalidateGateway();
+      const yearlyTotal = Number((planPricing.recurring.yearlyMonthly * 12).toFixed(2));
+      appendOptionCard({
+        desc: i18n.t('pricing.billing_monthly'),
+        isSelected: recurringPeriod === 'monthly',
+        onSelect: () => {
+          if (recurringPeriod === 'monthly') return;
+          recurringPeriod = 'monthly';
+          updateOptions();
+          updateSummary();
+          invalidateGateway();
+        },
+        priceText: `USD $${planPricing.recurring.monthly.toFixed(2)} ${i18n.t('pricing.price_month')}`,
+        refName: 'option-card-monthly',
+        title: i18n.t('settings.billing.period_monthly'),
       });
-
-      const cardYearly = document.createElement('div');
-      cardYearly.className = `component-card component-card--selectable ${recurringPeriod === 'yearly' ? 'is-selected' : ''}`;
-      cardYearly.setAttribute('data-ref', 'option-card-yearly');
-      cardYearly.innerHTML = `
-        <div class="component-card__left">
-          <div class="component-radio"></div>
-          <div class="component-card__info">
-            <div class="component-card__title-row">
-              <h3 class="component-card__title">${i18n.t('settings.billing.period_yearly')}</h3>
-              <span class="component-badge component-badge--sm component-badge--success">${i18n.t('checkout.cycle_yearly')}</span>
-            </div>
-            <p class="component-card__desc">${i18n.t('pricing.billing_yearly')}</p>
-          </div>
-        </div>
-        <div class="component-card__price">USD $95.88</div>
-      `;
-      cardYearly.addEventListener('click', () => {
-        if (recurringPeriod === 'yearly') return;
-        recurringPeriod = 'yearly';
-        updateOptions();
-        updateSummary();
-        invalidateGateway();
+      appendOptionCard({
+        badge: i18n.t('checkout.cycle_yearly'),
+        desc: i18n.t('pricing.billing_yearly'),
+        isSelected: recurringPeriod === 'yearly',
+        onSelect: () => {
+          if (recurringPeriod === 'yearly') return;
+          recurringPeriod = 'yearly';
+          updateOptions();
+          updateSummary();
+          invalidateGateway();
+        },
+        priceText: `USD $${yearlyTotal.toFixed(2)}`,
+        refName: 'option-card-yearly',
+        title: i18n.t('settings.billing.period_yearly'),
       });
-
-      optionsContainer.appendChild(cardMonthly);
-      optionsContainer.appendChild(cardYearly);
     } else {
-      const card1M = document.createElement('div');
-      card1M.className = `component-card component-card--selectable ${oneTimePeriod === '1_month' ? 'is-selected' : ''}`;
-      card1M.setAttribute('data-ref', 'option-card-1m');
-      card1M.innerHTML = `
-        <div class="component-card__left">
-          <div class="component-radio"></div>
-          <div class="component-card__info">
-            <div class="component-card__title-row">
-              <h3 class="component-card__title">${i18n.t('checkout.cycle_1_month')}</h3>
-            </div>
-            <p class="component-card__desc">${i18n.t('checkout.mode_one_time_benefit')}</p>
-          </div>
-        </div>
-        <div class="component-card__price">USD $9.99</div>
-      `;
-      card1M.addEventListener('click', () => {
-        if (oneTimePeriod === '1_month') return;
-        oneTimePeriod = '1_month';
-        updateOptions();
-        updateSummary();
-        invalidateGateway();
-      });
-
-      const card6M = document.createElement('div');
-      card6M.className = `component-card component-card--selectable ${oneTimePeriod === '6_months' ? 'is-selected' : ''}`;
-      card6M.setAttribute('data-ref', 'option-card-6m');
-      card6M.innerHTML = `
-        <div class="component-card__left">
-          <div class="component-radio"></div>
-          <div class="component-card__info">
-            <div class="component-card__title-row">
-              <h3 class="component-card__title">${i18n.t('checkout.cycle_6_months')}</h3>
-            </div>
-            <p class="component-card__desc">${i18n.t('checkout.mode_one_time_benefit')}</p>
-          </div>
-        </div>
-        <div class="component-card__price">USD $49.99</div>
-      `;
-      card6M.addEventListener('click', () => {
-        if (oneTimePeriod === '6_months') return;
-        oneTimePeriod = '6_months';
-        updateOptions();
-        updateSummary();
-        invalidateGateway();
-      });
-
-      const card12M = document.createElement('div');
-      card12M.className = `component-card component-card--selectable ${oneTimePeriod === '12_months' ? 'is-selected' : ''}`;
-      card12M.setAttribute('data-ref', 'option-card-12m');
-      card12M.innerHTML = `
-        <div class="component-card__left">
-          <div class="component-radio"></div>
-          <div class="component-card__info">
-            <div class="component-card__title-row">
-              <h3 class="component-card__title">${i18n.t('checkout.cycle_12_months')}</h3>
-            </div>
-            <p class="component-card__desc">${i18n.t('checkout.mode_one_time_benefit')}</p>
-          </div>
-        </div>
-        <div class="component-card__price">USD $89.99</div>
-      `;
-      card12M.addEventListener('click', () => {
-        if (oneTimePeriod === '12_months') return;
-        oneTimePeriod = '12_months';
-        updateOptions();
-        updateSummary();
-        invalidateGateway();
-      });
-
-      optionsContainer.appendChild(card1M);
-      optionsContainer.appendChild(card6M);
-      optionsContainer.appendChild(card12M);
+      const oneTimeEntries: Array<{
+        period: '1_month' | '6_months' | '12_months';
+        price: number;
+        refName: string;
+        titleKey: string;
+      }> = [
+        {
+          period: '1_month',
+          price: planPricing.oneTime['1_month'],
+          refName: 'option-card-1m',
+          titleKey: 'checkout.cycle_1_month',
+        },
+        {
+          period: '6_months',
+          price: planPricing.oneTime['6_months'],
+          refName: 'option-card-6m',
+          titleKey: 'checkout.cycle_6_months',
+        },
+        {
+          period: '12_months',
+          price: planPricing.oneTime['12_months'],
+          refName: 'option-card-12m',
+          titleKey: 'checkout.cycle_12_months',
+        },
+      ];
+      for (const entry of oneTimeEntries) {
+        appendOptionCard({
+          desc: i18n.t('checkout.mode_one_time_benefit'),
+          isSelected: oneTimePeriod === entry.period,
+          onSelect: () => {
+            if (oneTimePeriod === entry.period) return;
+            oneTimePeriod = entry.period;
+            updateOptions();
+            updateSummary();
+            invalidateGateway();
+          },
+          priceText: `USD $${entry.price.toFixed(2)}`,
+          refName: entry.refName,
+          title: i18n.t(entry.titleKey),
+        });
+      }
     }
   };
 
@@ -404,7 +476,6 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
   };
 
   const goToStep = (step: 1 | 2) => {
-    currentStep = step;
     if (step === 1) {
       step1El?.classList.remove('is-hidden');
       step2El?.classList.add('is-hidden');
@@ -445,8 +516,9 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
   });
 
   const initializeGateway = async () => {
-    if (isInitializing || paymentElement) return;
+    if (isDestroyed || isInitializing || mountedHandle) return;
     isInitializing = true;
+    const seq = ++mountSeq;
 
     if (btnSubmit) btnSubmit.disabled = true;
     if (loadingEl) loadingEl.classList.remove('is-hidden');
@@ -455,6 +527,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
     try {
       const period = getSelectedPeriod();
       const res = await createSubscriptionIntentApi(currentMode, period, 'pro');
+      if (isDestroyed || seq !== mountSeq) return;
 
       if (!res.success || !res.clientSecret || !res.publishableKey) {
         if (errorBanner) {
@@ -465,57 +538,47 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
         return;
       }
 
-      currentIntent = res;
-      stripe = await loadStripeSdk(res.publishableKey);
+      const loadedStripe = await loadStripeSdk(res.publishableKey);
+      if (isDestroyed || seq !== mountSeq || !mountPoint) return;
 
-      elements = stripe.elements({
+      stripe = loadedStripe;
+      currentIntent = res;
+      mountedHandle = mountStripePaymentElement({
         appearance: getStripeAppearance(),
         clientSecret: res.clientSecret,
-      });
-
-      paymentElement = elements.create('payment', {
-        fields: {
-          billingDetails: {
-            address: { country: 'never' },
-          },
-        },
-        terms: { card: 'never' },
-        wallets: {
-          applePay: 'never',
-          googlePay: 'never',
-          link: 'never',
-        },
-      });
-
-      if (mountPoint) {
-        paymentElement.mount(mountPoint);
-        paymentElement.on('ready', () => {
-          if (loadingEl) loadingEl.classList.add('is-hidden');
-          if (btnSubmit) btnSubmit.disabled = false;
-        });
-
-        paymentElement.on('change', (e: any) => {
+        mountPoint,
+        onChange: (e) => {
+          if (isDestroyed || seq !== mountSeq || isSubmitting || !btnSubmit) return;
           if (e.empty) {
-            if (btnSubmit) btnSubmit.disabled = true;
+            btnSubmit.disabled = true;
           } else if (e.complete) {
-            if (btnSubmit) btnSubmit.disabled = false;
+            btnSubmit.disabled = false;
             errorBanner?.classList.add('is-hidden');
           }
-        });
-      }
+        },
+        onReady: () => {
+          if (isDestroyed || seq !== mountSeq) return;
+          if (loadingEl) loadingEl.classList.add('is-hidden');
+          if (!isSubmitting && btnSubmit) btnSubmit.disabled = false;
+        },
+        stripe: loadedStripe,
+      });
     } catch (err: any) {
+      if (isDestroyed || seq !== mountSeq) return;
       if (loadingEl) loadingEl.classList.add('is-hidden');
       if (errorBanner) {
-        errorBanner.textContent = err.message || i18n.t('common.error');
+        errorBanner.textContent = err?.message || i18n.t('common.error');
         errorBanner.classList.remove('is-hidden');
       }
     } finally {
-      isInitializing = false;
+      if (seq === mountSeq) {
+        isInitializing = false;
+      }
     }
   };
 
   const handlePaymentSubmit = async () => {
-    if (isSubmitting || !stripe || !elements || !currentIntent) return;
+    if (isDestroyed || isSubmitting || !stripe || !mountedHandle || !currentIntent) return;
 
     isSubmitting = true;
     if (btnSubmit) btnSubmit.disabled = true;
@@ -523,24 +586,12 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
     if (errorBanner) errorBanner.classList.add('is-hidden');
 
     try {
-      const userLang = navigator.language || 'es-ES';
-      const detectedCountry = (userLang.includes('-') ? userLang.split('-')[1] : 'US').toUpperCase();
-      const fallbackCountry = detectedCountry.length === 2 ? detectedCountry : 'US';
-
-      const { error, paymentIntent } = await stripe.confirmPayment({
-        confirmParams: {
-          payment_method_data: {
-            billing_details: {
-              address: {
-                country: fallbackCountry,
-              },
-            },
-          },
-          return_url: `${window.location.origin}/pricing`,
-        },
-        elements,
-        redirect: 'if_required',
+      const { error, paymentIntent } = await confirmStripePaymentElement({
+        elements: mountedHandle.elements,
+        returnUrl: `${window.location.origin}/checkout`,
+        stripe,
       });
+      if (isDestroyed) return;
 
       if (error) {
         if (errorBanner) {
@@ -555,6 +606,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
 
       if (paymentIntent && (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing')) {
         const confirmRes = await confirmSubscriptionPaymentApi(paymentIntent.id);
+        if (isDestroyed) return;
 
         if (!confirmRes.success) {
           if (errorBanner) {
@@ -568,7 +620,6 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
         }
 
         if (currentUser) {
-          currentUser.subscription_tier = 'pro';
           setAuthState({ ...currentUser, subscription_tier: 'pro' }, linkedAccounts);
         }
 
@@ -579,16 +630,20 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
 
         showToast(i18n.t('checkout.payment_success'), 'success');
 
-        setTimeout(() => {
-          navigate('/');
+        redirectTimer = window.setTimeout(() => {
+          redirectTimer = 0;
+          if (!isDestroyed) {
+            navigate('/');
+          }
         }, 1200);
       } else {
         showToast(i18n.t('common.loading'), 'info');
         navigate('/');
       }
     } catch (err: any) {
+      if (isDestroyed) return;
       if (errorBanner) {
-        errorBanner.textContent = err.message || i18n.t('common.error');
+        errorBanner.textContent = err?.message || i18n.t('common.error');
         errorBanner.classList.remove('is-hidden');
       }
       isSubmitting = false;
@@ -599,6 +654,15 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
 
   btnSubmit?.addEventListener('click', () => {
     void handlePaymentSubmit();
+  });
+
+  registerViewCleanup(container, () => {
+    isDestroyed = true;
+    if (redirectTimer !== 0) {
+      window.clearTimeout(redirectTimer);
+      redirectTimer = 0;
+    }
+    invalidateGateway();
   });
 
   updateOptions();

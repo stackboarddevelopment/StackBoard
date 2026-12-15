@@ -3,6 +3,7 @@ import { clearSessionCookie, getMultiAccountSession } from '../services/auth.ser
 import { findUserById } from '../services/user.service.js';
 import { getAdminAccessSummary, hasPermissionInScope } from '../services/admin-rbac.service.js';
 import { getRedisClient } from '../config/redis.config.js';
+import { logger } from '../utils/logger.js';
 import type { NextFunction, Request, Response } from 'express';
 
 interface ValidatedAdminSession {
@@ -28,57 +29,138 @@ function getLinkedAccounts(req: Request): SessionAccount[] {
   return session.accounts;
 }
 
+interface CachedAdminUserRecord {
+  avatar_url: string | null;
+  email: string;
+  google_connected: boolean;
+  google_email: string | null;
+  has_password: boolean;
+  id: number;
+  status: string;
+  two_factor_enabled: boolean;
+  username: string;
+}
+
 async function getValidatedAdminSession(
   req: Request,
   res?: Response
 ): Promise<ValidatedAdminSession | null> {
-  const sessionUser = getCurrentUser(req);
-  if (!sessionUser || typeof sessionUser.id !== 'number') {
-    return null;
+  if ((req as any)._validatedAdminSession !== undefined) {
+    return (req as any)._validatedAdminSession;
   }
 
-  const dbUser = await findUserById(sessionUser.id);
-  if (!dbUser || dbUser.status !== 'active') {
-    if (res) {
-      clearSessionCookie(res);
-    }
+  const sessionUser = getCurrentUser(req);
+  if (!sessionUser || typeof sessionUser.id !== 'number') {
+    (req as any)._validatedAdminSession = null;
     return null;
   }
 
   const session = getMultiAccountSession(req);
-  if (session) {
-    try {
-      const redis = getRedisClient();
-      const effectiveIat = typeof sessionUser.iat === 'number' ? sessionUser.iat : session.iat;
-      if (effectiveIat) {
-        const revokedAt = await redis.get(`user:session_revoked:${sessionUser.id}`);
-        if (revokedAt && effectiveIat < Number(revokedAt)) {
-          if (res) {
-            clearSessionCookie(res);
-          }
-          return null;
-        }
+  const effectiveIat = typeof sessionUser.iat === 'number' ? sessionUser.iat : session?.iat;
+  const effectiveSid = sessionUser.sid || session?.sid;
+
+  let cachedAuthStatus: string | null = null;
+  let cachedUserJson: string | null = null;
+  let redisError = false;
+
+  try {
+    const redis = getRedisClient();
+    const keys = [
+      `user:session_revoked:${sessionUser.id}`,
+      `user:auth_status:${sessionUser.id}`,
+      `user:cache:board_app_admin:${sessionUser.id}`,
+    ];
+    if (effectiveSid) {
+      keys.push(`admin:session_revoked:${sessionUser.id}:${effectiveSid}`);
+    }
+    const values = await redis.mget(...keys);
+    const revokedAt = values[0];
+    cachedAuthStatus = values[1];
+    cachedUserJson = values[2];
+    const sidRevoked = effectiveSid ? values[3] : null;
+
+    if ((revokedAt && effectiveIat && effectiveIat < Number(revokedAt)) || sidRevoked) {
+      if (res) {
+        clearSessionCookie(res);
       }
-      const effectiveSid = sessionUser.sid || session.sid;
-      if (effectiveSid) {
-        const sidRevoked = await redis.get(`admin:session_revoked:${sessionUser.id}:${effectiveSid}`);
-        if (sidRevoked) {
-          if (res) {
-            clearSessionCookie(res);
-          }
-          return null;
-        }
-      }
-    } catch {
+      (req as any)._validatedAdminSession = null;
       return null;
     }
+  } catch (err) {
+    redisError = true;
+    logger.auth.warn(`[AdminAuth] Redis auth check failed for user ${sessionUser.id}, falling back to database`, err);
   }
 
-  const adminContext = await getAdminAccessSummary(dbUser.id);
+  if (cachedAuthStatus && cachedAuthStatus !== 'active') {
+    if (res) {
+      clearSessionCookie(res);
+    }
+    (req as any)._validatedAdminSession = null;
+    return null;
+  }
+
+  let profileRecord: CachedAdminUserRecord | null = null;
+  if (!redisError && cachedAuthStatus === 'active' && cachedUserJson) {
+    try {
+      const parsed = JSON.parse(cachedUserJson) as Partial<CachedAdminUserRecord>;
+      if (parsed && parsed.id === sessionUser.id && parsed.status === 'active') {
+        profileRecord = {
+          avatar_url: parsed.avatar_url ?? null,
+          email: String(parsed.email || ''),
+          google_connected: Boolean(parsed.google_connected),
+          google_email: parsed.google_email || null,
+          has_password: Boolean(parsed.has_password),
+          id: Number(parsed.id),
+          status: String(parsed.status),
+          two_factor_enabled: Boolean(parsed.two_factor_enabled),
+          username: String(parsed.username || ''),
+        };
+      }
+    } catch {}
+  }
+
+  if (!profileRecord) {
+    const dbUser = await findUserById(sessionUser.id);
+    if (!dbUser || dbUser.status !== 'active') {
+      if (dbUser?.status) {
+        try {
+          await getRedisClient().set(`user:auth_status:${sessionUser.id}`, dbUser.status, 'EX', 60);
+        } catch {}
+      }
+      if (res) {
+        clearSessionCookie(res);
+      }
+      (req as any)._validatedAdminSession = null;
+      return null;
+    }
+
+    profileRecord = {
+      avatar_url: dbUser.avatar_url ?? null,
+      email: dbUser.email,
+      google_connected: Boolean(dbUser.google_id),
+      google_email: dbUser.google_email || null,
+      has_password: Boolean(dbUser.password_hash),
+      id: dbUser.id,
+      status: dbUser.status,
+      two_factor_enabled: Boolean(dbUser.two_factor_enabled),
+      username: dbUser.username,
+    };
+
+    try {
+      const redis = getRedisClient();
+      const pipeline = redis.pipeline();
+      pipeline.set(`user:auth_status:${dbUser.id}`, dbUser.status, 'EX', 60);
+      pipeline.set(`user:cache:board_app_admin:${dbUser.id}`, JSON.stringify(profileRecord), 'EX', 60);
+      await pipeline.exec();
+    } catch {}
+  }
+
+  const adminContext = await getAdminAccessSummary(profileRecord.id);
   if (!adminContext.hasAdminAccess) {
     if (res) {
       clearSessionCookie(res);
     }
+    (req as any)._validatedAdminSession = null;
     return null;
   }
 
@@ -90,25 +172,27 @@ async function getValidatedAdminSession(
   ).sort();
 
   const liveUser: SessionAccount = {
-    avatar_url: dbUser.avatar_url ?? null,
-    email: dbUser.email,
-    google_connected: Boolean(dbUser.google_id),
-    google_email: dbUser.google_email || null,
-    has_password: Boolean(dbUser.password_hash),
-    id: dbUser.id,
+    avatar_url: profileRecord.avatar_url,
+    email: profileRecord.email,
+    google_connected: profileRecord.google_connected,
+    google_email: profileRecord.google_email,
+    has_password: profileRecord.has_password,
+    id: profileRecord.id,
     last_accessed: sessionUser.last_accessed || Date.now(),
     permissions: primaryPermissions,
     roles: primaryRoles,
-    status: dbUser.status,
-    two_factor_enabled: Boolean(dbUser.two_factor_enabled),
-    username: dbUser.username,
+    status: profileRecord.status,
+    two_factor_enabled: profileRecord.two_factor_enabled,
+    username: profileRecord.username,
   };
 
-  return {
+  const validated: ValidatedAdminSession = {
     accounts: getLinkedAccounts(req),
     adminContext,
     user: liveUser,
   };
+  (req as any)._validatedAdminSession = validated;
+  return validated;
 }
 
 async function requireAdminAuth(req: Request, res: Response, next: NextFunction): Promise<void> {

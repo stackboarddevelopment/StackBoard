@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1169.0",
+    "@boardstack/shared": "*",
     "@popperjs/core": "^2.11.8",
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.2",

@@ -1,6 +1,7 @@
 import { clearSessionCookie, getMultiAccountSession } from '../services/auth.service.js';
 import { getRedisClient } from '../config/redis.config.js';
 import { getUserStatusById } from '../services/user.service.js';
+import { logger } from '../utils/logger.js';
 import type { NextFunction, Request, Response } from 'express';
 import type { SessionAccount } from '../types/auth.types.js';
 
@@ -41,12 +42,12 @@ async function getValidatedCurrentUser(req: Request, res?: Response): Promise<Se
     const values = await redis.mget(`user:session_revoked:${user.id}`, `user:auth_status:${user.id}`);
     revokedAt = values[0];
     cachedStatus = values[1];
-  } catch {
-    (req as any)._validatedCurrentUser = null;
-    return null;
+  } catch (err) {
+    logger.auth.warn(`[Auth] Redis auth check failed for user ${user.id}, falling back to database`, err);
   }
 
-  if (revokedAt && session?.iat && session.iat < Number(revokedAt)) {
+  const tokenIssuedAt = user.iat ?? session?.iat ?? 0;
+  if (revokedAt && tokenIssuedAt < Number(revokedAt)) {
     if (res) {
       clearSessionCookie(res);
     }
@@ -103,49 +104,10 @@ async function requireAuth(req: Request, res: Response, next: NextFunction): Pro
   next();
 }
 
-function requirePermission(permissionName: string) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const user = await getValidatedCurrentUser(req, res);
-    if (!user) {
-      res.status(401).json({ error: 'Authentication required.', ok: false });
-      return;
-    }
-    const permissions = Array.isArray(user.permissions) ? user.permissions : [];
-    if (!permissions.includes(permissionName)) {
-      res.status(403).json({ error: 'Access denied: insufficient permissions.', ok: false });
-      return;
-    }
-    next();
-  };
-}
-
-function requireRole(roleName: string) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const user = await getValidatedCurrentUser(req, res);
-    if (!user) {
-      res.status(401).json({ error: 'Authentication required.', ok: false });
-      return;
-    }
-    const roles = Array.isArray(user.roles) ? user.roles : [];
-    const normalizedTarget = roleName.trim().toUpperCase();
-    const hasMatch = roles.some((r) => {
-      const norm = String(r).trim().toUpperCase();
-      return norm === normalizedTarget || (normalizedTarget === 'ADMIN' && (norm === 'SUPER_ADMIN' || norm === 'PLATFORM_ADMIN'));
-    });
-    if (!hasMatch) {
-      res.status(403).json({ error: 'Access denied: insufficient role privileges.', ok: false });
-      return;
-    }
-    next();
-  };
-}
-
 export {
   getCurrentUser,
   getLinkedAccounts,
   getValidatedCurrentUser,
   requireAuth,
-  requirePermission,
-  requireRole,
   resetAuthStatusCache
 };

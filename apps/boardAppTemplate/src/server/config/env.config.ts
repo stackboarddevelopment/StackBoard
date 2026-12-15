@@ -1,3 +1,5 @@
+import { parseDbPoolLimit } from '@boardstack/shared/server';
+
 interface AppConfig {
   appCode: string;
   appUrl: string;
@@ -16,6 +18,7 @@ interface AppConfig {
     host: string;
     name: string;
     password?: string;
+    poolLimit: number;
     port: number;
     user: string;
   };
@@ -25,6 +28,8 @@ interface AppConfig {
     clientSecret: string;
   };
   host: string;
+  logLevel: string;
+  logToFiles: boolean;
   nodeEnv: string;
   port: number;
   redis: {
@@ -47,6 +52,7 @@ interface AppConfig {
     webhookSecret: string;
   };
   totpEncryptionKey: string;
+  trustCloudflare: boolean;
   trustProxy: boolean | number;
   turnstile: {
     enabled: boolean;
@@ -85,6 +91,7 @@ const config: AppConfig = {
     host: process.env.DB_HOST || '',
     name: process.env.CENTRAL_DB_NAME || process.env.DB_NAME || '',
     password: process.env.DB_PASSWORD || undefined,
+    poolLimit: parseDbPoolLimit(process.env.DB_POOL_LIMIT, 20),
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || '',
   },
@@ -94,6 +101,8 @@ const config: AppConfig = {
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
   },
   host: process.env.HOST || '0.0.0.0',
+  logLevel: process.env.LOG_LEVEL || 'info',
+  logToFiles: process.env.LOG_TO_FILES === 'true',
   nodeEnv: process.env.NODE_ENV || 'production',
   port: Number(process.env.PORT) || 3000,
   redis: {
@@ -116,6 +125,7 @@ const config: AppConfig = {
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
   },
   totpEncryptionKey: process.env.TOTP_ENCRYPTION_KEY || '',
+  trustCloudflare: process.env.TRUST_CLOUDFLARE === 'true',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   turnstile: {
     enabled: process.env.CLOUDFLARE_TURNSTILE_ENABLED === 'true',

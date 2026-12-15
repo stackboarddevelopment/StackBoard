@@ -1,8 +1,8 @@
 {
   "files": [],
   "references": [
+    { "path": "./packages/shared" },
     { "path": "./apps/boardAppTemplate" },
-    { "path": "./apps/boardAppAdmin" },
-    { "path": "./apps/spriteboard" }
+    { "path": "./apps/boardAppAdmin" }
   ]
 }

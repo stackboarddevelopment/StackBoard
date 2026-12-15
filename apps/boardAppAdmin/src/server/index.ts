@@ -1,3 +1,4 @@
+import { acquireDistributedLock, releaseDistributedLock } from '@boardstack/shared/server';
 import adminRoutes from './routes/admin.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import {
@@ -24,7 +25,7 @@ import fs from 'fs';
 import { getValidatedAdminSession } from './middlewares/auth.middleware.js';
 import http from 'http';
 import { initS3Bucket } from './services/s3.service.js';
-import { logger } from './utils/logger.js';
+import { closeLogger, logger } from './utils/logger.js';
 import path from 'path';
 import settingsRoutes from './routes/settings.routes.js';
 
@@ -93,11 +94,21 @@ app.use(httpLoggerMiddleware);
 app.use(csrfProtectionMiddleware);
 
 async function runDatabaseHousekeeping(): Promise<void> {
+  const redis = getRedisClient();
+  let lockToken: string | null = null;
   try {
-    await pool.execute('DELETE FROM verification_codes WHERE expires_at < CURRENT_TIMESTAMP');
-    await pool.execute('DELETE FROM password_resets WHERE expires_at < CURRENT_TIMESTAMP OR used = TRUE');
+    lockToken = await acquireDistributedLock(redis as any, 'lock:housekeeping:central', 3300);
+    if (!lockToken) {
+      return;
+    }
+    await pool.execute('DELETE FROM verification_codes WHERE expires_at < CURRENT_TIMESTAMP LIMIT 1000');
+    await pool.execute('DELETE FROM password_resets WHERE expires_at < CURRENT_TIMESTAMP OR used = TRUE LIMIT 1000');
   } catch (error) {
     logger.system.error('[Housekeeping] Error cleaning expired tokens:', error);
+  } finally {
+    if (lockToken) {
+      await releaseDistributedLock(redis as any, 'lock:housekeeping:central', lockToken);
+    }
   }
 }
 
@@ -268,14 +279,6 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
   '/': {
     description: 'Centralized administration console for BoardStack.',
     title: 'BoardAppAdmin - Administration Console',
-  },
-  '/canvases': {
-    description: 'Manage Spriteboard infinite pixel canvases, palettes, and live rules.',
-    title: 'Canvases - BoardAppAdmin',
-  },
-  '/canvases/events': {
-    description: 'Review Spriteboard canvas audit events and administrative actions.',
-    title: 'Audit Events - BoardAppAdmin',
   },
   '/forgot-password': {
     description: 'Recover access to your BoardStack administrative account.',
@@ -520,6 +523,7 @@ const gracefulShutdown = async (signal: string, exitCode = 0): Promise<void> => 
   await Promise.allSettled([closeDatabasePools(), closeRedisConnection()]);
   clearTimeout(forceExitTimer);
   logger.system.info('[BoardAppAdmin] Database pools and Redis closed. Exiting.');
+  await closeLogger();
   process.exit(exitCode);
 };
 

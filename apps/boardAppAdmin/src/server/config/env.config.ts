@@ -1,3 +1,5 @@
+import { parseDbPoolLimit } from '@boardstack/shared/server';
+
 interface AdminAppConfig {
   appCode: string;
   appUrl: string;
@@ -15,6 +17,7 @@ interface AdminAppConfig {
     host: string;
     name: string;
     password?: string;
+    poolLimit: number;
     port: number;
     user: string;
   };
@@ -24,6 +27,8 @@ interface AdminAppConfig {
     clientSecret: string;
   };
   host: string;
+  logLevel: string;
+  logToFiles: boolean;
   nodeEnv: string;
   port: number;
   redis: {
@@ -40,8 +45,8 @@ interface AdminAppConfig {
     port: number;
     user: string;
   };
-  spriteboardWsInternalUrl: string;
   totpEncryptionKey: string;
+  trustCloudflare: boolean;
   trustProxy: boolean | number;
   turnstile: {
     enabled: boolean;
@@ -79,6 +84,7 @@ const config: AdminAppConfig = {
     host: process.env.DB_HOST || '',
     name: process.env.CENTRAL_DB_NAME || process.env.DB_NAME || '',
     password: process.env.DB_PASSWORD || undefined,
+    poolLimit: parseDbPoolLimit(process.env.DB_POOL_LIMIT, 20),
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || '',
   },
@@ -88,6 +94,8 @@ const config: AdminAppConfig = {
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
   },
   host: process.env.HOST || '0.0.0.0',
+  logLevel: process.env.LOG_LEVEL || 'info',
+  logToFiles: process.env.LOG_TO_FILES === 'true',
   nodeEnv: process.env.NODE_ENV || 'production',
   port: Number(process.env.PORT) || 3001,
   redis: {
@@ -104,8 +112,8 @@ const config: AdminAppConfig = {
     port: Number(process.env.SMTP_PORT) || 465,
     user: process.env.SMTP_USER || '',
   },
-  spriteboardWsInternalUrl: process.env.SPRITEBOARD_WS_INTERNAL_URL || '',
   totpEncryptionKey: process.env.TOTP_ENCRYPTION_KEY || '',
+  trustCloudflare: process.env.TRUST_CLOUDFLARE === 'true',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   turnstile: {
     enabled: process.env.CLOUDFLARE_TURNSTILE_ENABLED === 'true',

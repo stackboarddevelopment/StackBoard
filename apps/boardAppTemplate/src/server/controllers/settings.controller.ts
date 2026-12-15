@@ -15,7 +15,6 @@ import {
   verifyAndConsumeEmailChangeCode,
   verifyAndConsumeEmailChangeTicket,
   verifyAndConsumeSecurityActionTicket,
-  verifySecurityActionTicket,
 } from '../services/verification.service.js';
 import { deleteFromS3, sanitizeAndUploadToS3 } from '../services/s3.service.js';
 import {
@@ -277,12 +276,13 @@ async function handleUpdateAvatar(req: Request, res: Response): Promise<void> {
     });
 
     const previousUser = await findUserById(user.id);
-    if (previousUser?.avatar_url) {
-      void deleteFromS3(previousUser.avatar_url);
-    }
 
     await updateUserAvatar(user.id, uploadResult.url);
     updateActiveAccountInSession(res, req, { avatar_url: uploadResult.url });
+
+    if (previousUser?.avatar_url && previousUser.avatar_url !== uploadResult.url) {
+      void deleteFromS3(previousUser.avatar_url);
+    }
 
     res.json({
       avatar_url: uploadResult.url,
@@ -308,12 +308,13 @@ async function handleDeleteAvatar(req: Request, res: Response): Promise<void> {
     }
 
     const fullUser = await findUserById(user.id);
-    if (fullUser?.avatar_url) {
-      await deleteFromS3(fullUser.avatar_url);
-    }
 
     await updateUserAvatar(user.id, null);
     updateActiveAccountInSession(res, req, { avatar_url: null });
+
+    if (fullUser?.avatar_url) {
+      void deleteFromS3(fullUser.avatar_url);
+    }
 
     res.json({
       avatar_url: null,

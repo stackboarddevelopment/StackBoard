@@ -53,31 +53,9 @@ async function invalidateAdminUserCaches(userId: number): Promise<void> {
       `user:cache:${userId}`,
       `user:cache:board_app_template:${userId}`,
       `user:cache:board_app_admin:${userId}`,
-      `user:cache:spriteboard:${userId}`,
-      `user:sub:board_app_template:${userId}`,
-      `user:sub:spriteboard:${userId}`
-    );
-    await redis.publish(
-      'boardstack:cache:inval:v1',
-      JSON.stringify({ scope: 'user', userId })
+      `user:sub:board_app_template:${userId}`
     );
   } catch {}
-}
-
-async function invalidateAllAdminAccessCaches(): Promise<void> {
-  try {
-    const redis = getRedisClient();
-    let cursor = '0';
-    do {
-      const [nextCursor, keys] = await redis.scan(cursor, 'MATCH', 'admin:access:*', 'COUNT', 100);
-      cursor = nextCursor;
-      if (keys.length > 0) {
-        await redis.del(...keys);
-      }
-    } while (cursor !== '0');
-  } catch (err) {
-    logger.system.error('[AdminRBAC] Failed to invalidate all admin access caches:', err);
-  }
 }
 
 async function getAdminAccessSummary(userId: number, bypassCache = false): Promise<AdminAccessSummary> {
@@ -92,29 +70,28 @@ async function getAdminAccessSummary(userId: number, bypassCache = false): Promi
     } catch {}
   }
 
-  const [roleRows] = await centralPool.execute<UserRoleJoinRow[]>(
-    `SELECT ur.app_id, r.code AS role_code, r.can_access_admin
-     FROM user_roles ur
-     INNER JOIN roles r ON r.id = ur.role_id
-     WHERE ur.user_id = ?
-       AND (ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP)`,
-    [userId]
-  );
-
-  const [appRows] = await centralPool.execute<AppRow[]>(
-    'SELECT * FROM apps WHERE is_active = TRUE ORDER BY id ASC'
-  );
-
-  const [pageRows] = await centralPool.execute<AdminPageRow[]>(
-    'SELECT * FROM app_admin_pages WHERE is_enabled = TRUE ORDER BY sort_order ASC, id ASC'
-  );
-
-  const [rolePermRows] = await centralPool.execute<RolePermRow[]>(
-    `SELECT r.code AS role_code, p.code AS permission_code
-     FROM role_permissions rp
-     INNER JOIN roles r ON r.id = rp.role_id
-     INNER JOIN permissions p ON p.id = rp.permission_id`
-  );
+  const [[roleRows], [appRows], [pageRows], [rolePermRows]] = await Promise.all([
+    centralPool.execute<UserRoleJoinRow[]>(
+      `SELECT ur.app_id, r.code AS role_code, r.can_access_admin
+       FROM user_roles ur
+       INNER JOIN roles r ON r.id = ur.role_id
+       WHERE ur.user_id = ?
+         AND (ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP)`,
+      [userId]
+    ),
+    centralPool.execute<AppRow[]>(
+      'SELECT * FROM apps WHERE is_active = TRUE ORDER BY id ASC'
+    ),
+    centralPool.execute<AdminPageRow[]>(
+      'SELECT * FROM app_admin_pages WHERE is_enabled = TRUE ORDER BY sort_order ASC, id ASC'
+    ),
+    centralPool.execute<RolePermRow[]>(
+      `SELECT r.code AS role_code, p.code AS permission_code
+       FROM role_permissions rp
+       INNER JOIN roles r ON r.id = rp.role_id
+       INNER JOIN permissions p ON p.id = rp.permission_id`
+    ),
+  ]);
 
   const permsByRole = new Map<string, string[]>();
   for (const row of rolePermRows) {
@@ -287,7 +264,6 @@ export {
   getScopePermissions,
   hasPermissionInScope,
   invalidateAdminUserCaches,
-  invalidateAllAdminAccessCaches,
   recordAdminAuditLog
 };
 

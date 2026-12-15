@@ -30,6 +30,9 @@ async function verifyPassword(password: string, hash: string): Promise<boolean> 
 }
 
 function createMultiAccountToken(session: MultiAccountSessionPayload): string {
+  if (!config.sessionSecret) {
+    throw new Error('Session secret is not configured.');
+  }
   const now = Date.now();
   const sessionWithMeta: MultiAccountSessionPayload = {
     ...session,
@@ -43,6 +46,9 @@ function createMultiAccountToken(session: MultiAccountSessionPayload): string {
 }
 
 function verifyMultiAccountToken(token: string): MultiAccountSessionPayload | null {
+  if (!config.sessionSecret) {
+    return null;
+  }
   try {
     const parts = token.split('.');
     if (parts.length !== 2) return null;
@@ -61,7 +67,7 @@ function verifyMultiAccountToken(token: string): MultiAccountSessionPayload | nu
     const parsed = JSON.parse(payloadStr);
 
     if (parsed && typeof parsed === 'object') {
-      if (parsed.exp && typeof parsed.exp === 'number' && Date.now() > parsed.exp) {
+      if (typeof parsed.exp !== 'number' || !Number.isFinite(parsed.exp) || Date.now() > parsed.exp) {
         return null;
       }
 
@@ -126,6 +132,7 @@ async function addAccountToSession(
     google_connected: Boolean(user.google_connected),
     google_email: user.google_email || null,
     has_password: Boolean(user.has_password),
+    iat: now,
     id: user.id,
     last_accessed: now,
     storage_limit_bytes: user.storage_limit_bytes || 5368709120,
@@ -218,6 +225,7 @@ function updateActiveAccountInSession(
       last_accessed: now,
     };
     if (options?.refreshIssuedAt) {
+      session.accounts[idx].iat = now;
       session.iat = now;
       session.exp = now + SESSION_TTL_MS;
     }

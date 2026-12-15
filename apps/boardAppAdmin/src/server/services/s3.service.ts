@@ -2,7 +2,6 @@ import { config } from '../config/env.config.js';
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
-  GetObjectCommand,
   HeadBucketCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
@@ -223,29 +222,13 @@ async function deleteFromS3(keyOrUrl: string): Promise<boolean> {
   }
 }
 
-async function getS3Object(keyOrUrl: string) {
-  const key = cleanS3Key(keyOrUrl);
-  return await s3Client.send(
-    new GetObjectCommand({
-      Bucket: config.awsS3.bucket,
-      Key: key,
-    })
-  );
-}
-
 export {
-  cleanS3Key,
   deleteFromS3,
-  getS3Object,
-  getS3PublicUrl,
   initS3Bucket,
-  sanitizeAndUploadToS3,
-  uploadToS3
+  sanitizeAndUploadToS3
 };
 
 export type {
   SanitizeAndUploadParams,
-  SanitizeAndUploadResult,
-  UploadS3Params,
-  UploadS3Result
+  SanitizeAndUploadResult
 };

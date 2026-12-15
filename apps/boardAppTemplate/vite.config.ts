@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import path from 'path';
 
-export default defineConfig({
+const viteConfig = defineConfig({
   build: {
     chunkSizeWarningLimit: 700,
     copyPublicDir: true,
@@ -29,9 +29,14 @@ export default defineConfig({
     },
   },
   server: {
+    fs: {
+      allow: ['../..'],
+    },
     port: 5173,
     proxy: {
       '/api': 'http://localhost:3000',
     },
   },
 });
+
+export default viteConfig;

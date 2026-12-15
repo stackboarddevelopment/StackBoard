@@ -65,7 +65,27 @@ function getUserCacheKey(userId: number): string {
   return `user:cache:${getConfiguredAppCode()}:${userId}`;
 }
 
-async function cacheUserSessionData(user: ReturnType<typeof sanitizeUser>): Promise<void> {
+function parseUtcTimestampMs(raw?: string | null): number {
+  if (!raw) return 0;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return 0;
+  const iso = trimmed.includes('T') ? trimmed : trimmed.replace(' ', 'T');
+  const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`;
+  const ms = Date.parse(normalized);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function resolveEffectiveSubscriptionTier(tier?: string | null, periodEnd?: string | null, status?: string | null): string {
+  if (tier !== 'pro') {
+    return tier || 'free';
+  }
+  if (periodEnd) {
+    return parseUtcTimestampMs(periodEnd) > Date.now() ? 'pro' : 'free';
+  }
+  return status === 'active' ? 'pro' : 'free';
+}
+
+async function cacheUserSessionData(user: ReturnType<typeof sanitizeUser>, subscriptionPeriodEnd?: string | null): Promise<void> {
   try {
     const redis = getRedisClient();
     await redis.set(
@@ -81,6 +101,7 @@ async function cacheUserSessionData(user: ReturnType<typeof sanitizeUser>): Prom
         roles: user.roles,
         storage_limit_bytes: user.storage_limit_bytes,
         storage_used_bytes: user.storage_used_bytes,
+        subscription_period_end: subscriptionPeriodEnd ?? null,
         subscription_status: user.subscription_status,
         subscription_tier: user.subscription_tier,
         two_factor_enabled: Boolean(user.two_factor_enabled),
@@ -627,7 +648,13 @@ async function me(req: Request, res: Response): Promise<void> {
         user.google_connected = Boolean(cachedData.google_connected);
         user.google_email = cachedData.google_email || null;
         user.has_password = Boolean(cachedData.has_password);
-        user.subscription_tier = cachedData.subscription_tier || 'free';
+        const effectiveTier = resolveEffectiveSubscriptionTier(
+          cachedData.subscription_tier,
+          cachedData.subscription_period_end,
+          cachedData.subscription_status
+        );
+        user.subscription_tier = effectiveTier;
+        user.subscription_status = effectiveTier === 'pro' ? (cachedData.subscription_status || 'active') : 'inactive';
         user.storage_limit_bytes = Number(cachedData.storage_limit_bytes) || 5368709120;
         user.storage_used_bytes = Number(cachedData.storage_used_bytes) || 0;
         user.ai_tokens_balance = cachedData.ai_tokens_balance !== undefined ? Number(cachedData.ai_tokens_balance) : 100;
@@ -650,7 +677,13 @@ async function me(req: Request, res: Response): Promise<void> {
           user.google_connected = Boolean(dbUser.google_id);
           user.google_email = dbUser.google_email || null;
           user.has_password = Boolean(dbUser.password_hash);
-          user.subscription_tier = dbUser.subscription_tier || 'free';
+          const effectiveTier = resolveEffectiveSubscriptionTier(
+            dbUser.subscription_tier,
+            dbUser.subscription_period_end,
+            dbUser.subscription_status
+          );
+          user.subscription_tier = effectiveTier;
+          user.subscription_status = effectiveTier === 'pro' ? (dbUser.subscription_status || 'active') : 'inactive';
           user.storage_limit_bytes = Number(dbUser.storage_limit_bytes) || 5368709120;
           user.storage_used_bytes = Number(dbUser.storage_used_bytes) || 0;
           user.ai_tokens_balance = dbUser.ai_tokens_balance !== undefined ? Number(dbUser.ai_tokens_balance) : 100;
@@ -660,7 +693,7 @@ async function me(req: Request, res: Response): Promise<void> {
           user.permissions = permissions;
           preferences = prefs;
 
-          await cacheUserSessionData(sanitizeUser(user));
+          await cacheUserSessionData(sanitizeUser(user), dbUser.subscription_period_end);
 
           updateActiveAccountInSession(res, req, {
             ai_tokens_balance: user.ai_tokens_balance,
@@ -704,6 +737,12 @@ async function switchAccount(req: Request, res: Response): Promise<void> {
 
     if (!targetUserId || isNaN(targetUserId)) {
       res.status(400).json({ error: 'Invalid user identifier.' });
+      return;
+    }
+
+    const linkedAccounts = getLinkedAccounts(req);
+    if (!linkedAccounts.some((acc) => acc.id === targetUserId)) {
+      res.status(403).json({ error: 'Account is not linked to the current session.' });
       return;
     }
 

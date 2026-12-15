@@ -96,79 +96,6 @@ async function registerOrTouchAdminSession(
   } catch {}
 }
 
-async function listActiveAdminSessions(
-  userId: number,
-  currentSid?: string
-): Promise<Array<ActiveAdminSessionRecord & { isCurrent: boolean }>> {
-  try {
-    const redis = getRedisClient();
-    const key = `admin:sessions:${userId}`;
-    const [rawMap, globalRevokedAt] = await Promise.all([
-      redis.hgetall(key),
-      redis.get(`user:session_revoked:${userId}`),
-    ]);
-    const revokedBefore = globalRevokedAt ? Number(globalRevokedAt) : 0;
-    const now = Date.now();
-    const sids = Object.keys(rawMap || {});
-    if (sids.length === 0) return [];
-
-    const revokedFlags = await Promise.all(
-      sids.map((sid) => redis.get(`admin:session_revoked:${userId}:${sid}`))
-    );
-
-    const results: Array<ActiveAdminSessionRecord & { isCurrent: boolean }> = [];
-    const staleSids: string[] = [];
-
-    for (let i = 0; i < sids.length; i++) {
-      const sid = sids[i];
-      if (revokedFlags[i]) {
-        staleSids.push(sid);
-        continue;
-      }
-      try {
-        const parsed = JSON.parse(rawMap[sid]) as ActiveAdminSessionRecord;
-        const isExpired = !parsed.lastSeenAt || now - parsed.lastSeenAt > SESSION_TTL_MS;
-        const isBeforeGlobalRevoke = revokedBefore > 0 && parsed.createdAt < revokedBefore && sid !== currentSid;
-        if (isExpired || isBeforeGlobalRevoke) {
-          staleSids.push(sid);
-          continue;
-        }
-        results.push({
-          ...parsed,
-          isCurrent: Boolean(currentSid && sid === currentSid),
-        });
-      } catch {
-        staleSids.push(sid);
-      }
-    }
-
-    if (staleSids.length > 0) {
-      await redis.hdel(key, ...staleSids);
-    }
-
-    results.sort((a, b) => {
-      if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
-      return b.lastSeenAt - a.lastSeenAt;
-    });
-
-    return results;
-  } catch {
-    return [];
-  }
-}
-
-async function revokeSpecificAdminSession(userId: number, targetSid: string): Promise<boolean> {
-  if (!targetSid) return false;
-  try {
-    const redis = getRedisClient();
-    const removed = await redis.hdel(`admin:sessions:${userId}`, targetSid);
-    await redis.set(`admin:session_revoked:${userId}:${targetSid}`, '1', 'EX', SESSION_TTL_SECONDS);
-    return removed > 0;
-  } catch {
-    return false;
-  }
-}
-
 async function revokeOtherAdminSessions(userId: number, currentSid?: string): Promise<number> {
   try {
     const redis = getRedisClient();
@@ -466,12 +393,10 @@ export {
   createMultiAccountToken,
   getMultiAccountSession,
   hashPassword,
-  listActiveAdminSessions,
   registerOrTouchAdminSession,
   removeAccountFromSession,
   removeAdminSessionRecord,
   revokeOtherAdminSessions,
-  revokeSpecificAdminSession,
   setMultiAccountCookie,
   switchAccountInSession,
   updateActiveAccountInSession,

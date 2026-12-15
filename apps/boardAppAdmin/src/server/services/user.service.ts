@@ -46,13 +46,8 @@ async function invalidateUserCache(userId: number): Promise<void> {
       `user:cache:${userId}`,
       `user:cache:board_app_template:${userId}`,
       `user:cache:board_app_admin:${userId}`,
-      `user:cache:spriteboard:${userId}`,
       `user:auth_status:${userId}`,
       `admin:access:${userId}`
-    );
-    await redis.publish(
-      'boardstack:cache:inval:v1',
-      JSON.stringify({ scope: 'user', userId })
     );
   } catch {}
 }
@@ -248,20 +243,45 @@ async function updateUserAvatar(userId: number, avatarUrl: string | null): Promi
 }
 
 async function getUserPreferences(userId: number): Promise<UserPreferences> {
+  const cacheKey = `user:prefs:${userId}`;
+  try {
+    const redis = getRedisClient();
+    const cachedRaw = await redis.get(cacheKey);
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw) as Partial<UserPreferences>;
+      if (parsed && typeof parsed === 'object') {
+        const rawTheme = typeof parsed.theme === 'string' ? parsed.theme.trim().toLowerCase() : '';
+        return {
+          extended_alerts: Boolean(parsed.extended_alerts),
+          high_contrast: Boolean(parsed.high_contrast),
+          language: typeof parsed.language === 'string' && parsed.language ? parsed.language : DEFAULT_PREFERENCES.language,
+          reduce_motion: Boolean(parsed.reduce_motion),
+          theme: rawTheme && ALLOWED_THEMES.has(rawTheme) ? rawTheme : DEFAULT_PREFERENCES.theme,
+        };
+      }
+    }
+  } catch {}
+
   const [rows] = await centralPool.execute<RowDataPacket[]>(
     'SELECT theme, language, reduce_motion, high_contrast, extended_alerts FROM user_preferences WHERE user_id = ? LIMIT 1',
     [userId]
   );
-  if (!rows[0]) {
-    return { ...DEFAULT_PREFERENCES };
-  }
-  return {
-    extended_alerts: Boolean(rows[0].extended_alerts),
-    high_contrast: Boolean(rows[0].high_contrast),
-    language: rows[0].language || DEFAULT_PREFERENCES.language,
-    reduce_motion: Boolean(rows[0].reduce_motion),
-    theme: rows[0].theme || DEFAULT_PREFERENCES.theme,
-  };
+  const prefs: UserPreferences = !rows[0]
+    ? { ...DEFAULT_PREFERENCES }
+    : {
+        extended_alerts: Boolean(rows[0].extended_alerts),
+        high_contrast: Boolean(rows[0].high_contrast),
+        language: rows[0].language || DEFAULT_PREFERENCES.language,
+        reduce_motion: Boolean(rows[0].reduce_motion),
+        theme: rows[0].theme || DEFAULT_PREFERENCES.theme,
+      };
+
+  try {
+    const redis = getRedisClient();
+    await redis.set(cacheKey, JSON.stringify(prefs), 'EX', 3600);
+  } catch {}
+
+  return prefs;
 }
 
 async function updateUserPreferences(
@@ -309,10 +329,6 @@ async function updateUserPreferences(
   try {
     const redis = getRedisClient();
     await redis.set(`user:prefs:${userId}`, JSON.stringify(next), 'EX', 3600);
-    await redis.publish(
-      'boardstack:cache:inval:v1',
-      JSON.stringify({ scope: 'user', userId })
-    );
   } catch {}
 
   return next;

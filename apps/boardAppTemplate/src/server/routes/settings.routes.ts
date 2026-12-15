@@ -1,4 +1,5 @@
 import { asyncHandler } from '../middlewares/async.middleware.js';
+import { createMemoryImageUpload } from '@boardstack/shared/server';
 import {
   handleDeleteAccount,
   handleDeleteAvatar,
@@ -18,9 +19,8 @@ import {
   handleVerifyCurrentPassword,
   handleVerifyEmailChangeCode,
 } from '../controllers/settings.controller.js';
-import multer from 'multer';
 import { requireAuth } from '../middlewares/auth.middleware.js';
-import { Router, type NextFunction, type Request, type Response } from 'express';
+import { Router } from 'express';
 import {
   settingsAvatarRateLimiter,
   settingsGeneralRateLimiter,
@@ -31,46 +31,12 @@ import {
 
 const router = Router();
 
-const upload = multer({
-  fileFilter: (_req, file, cb) => {
-    const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
-    if (allowed.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Unsupported image format. Please use PNG, JPEG or WEBP.'));
-    }
-  },
-  limits: {
-    fileSize: 2 * 1024 * 1024,
-  },
-  storage: multer.memoryStorage(),
+const handleAvatarUpload = createMemoryImageUpload({
+  fieldName: 'avatar',
+  invalidUploadMessage: 'Invalid image file upload.',
+  maxSizeBytes: 2 * 1024 * 1024,
+  maxSizeMessage: 'File size exceeds the allowed 2MB limit.',
 });
-
-function handleAvatarUpload(req: Request, res: Response, next: NextFunction): void {
-  upload.single('avatar')(req, res, (err: any) => {
-    if (err) {
-      if (err.code === 'LIMIT_FILE_SIZE') {
-        res.status(413).json({
-          code: 'LIMIT_FILE_SIZE',
-          error: 'File size exceeds the allowed 2MB limit.',
-          message: 'File size exceeds the allowed 2MB limit.',
-          ok: false,
-          success: false,
-        });
-        return;
-      }
-      res.status(400).json({
-        code: err.code || 'INVALID_FILE_UPLOAD',
-        error: err.message || 'Invalid image file upload.',
-        message: err.message || 'Invalid image file upload.',
-        ok: false,
-        success: false,
-      });
-      return;
-    }
-    next();
-  });
-}
 
 router.use('/settings', requireAuth);
 

@@ -1,3 +1,5 @@
+import { acquireDistributedLock, releaseDistributedLock } from '@boardstack/shared/server';
+import { asyncHandler } from './middlewares/async.middleware.js';
 import authRoutes from './routes/auth.routes.js';
 import {
   checkDatabaseHealth,
@@ -23,9 +25,10 @@ import fs from 'fs';
 import { getLinkedAccounts, getValidatedCurrentUser } from './middlewares/auth.middleware.js';
 import http from 'http';
 import { initS3Bucket } from './services/s3.service.js';
-import { logger } from './utils/logger.js';
+import { closeLogger, logger } from './utils/logger.js';
 import path from 'path';
 import settingsRoutes from './routes/settings.routes.js';
+import { stripeWebhookHandler } from './controllers/subscription.controller.js';
 import subscriptionRoutes from './routes/subscription.routes.js';
 
 if (!config.sessionSecret || config.sessionSecret.length < 32) {
@@ -59,6 +62,7 @@ if (config.trustProxy) {
 }
 
 app.use(compression({ threshold: 1024 }));
+app.post('/api/subscription/webhook', express.raw({ type: 'application/json', limit: '1mb' }), asyncHandler(stripeWebhookHandler));
 app.use(cookieParser());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
@@ -93,11 +97,21 @@ app.use(httpLoggerMiddleware);
 app.use(csrfProtectionMiddleware);
 
 async function runDatabaseHousekeeping(): Promise<void> {
+  const redis = getRedisClient();
+  let lockToken: string | null = null;
   try {
+    lockToken = await acquireDistributedLock(redis as any, 'lock:housekeeping:central', 3300);
+    if (!lockToken) {
+      return;
+    }
     await pool.execute('DELETE FROM verification_codes WHERE expires_at < CURRENT_TIMESTAMP LIMIT 1000');
     await pool.execute('DELETE FROM password_resets WHERE expires_at < CURRENT_TIMESTAMP OR used = TRUE LIMIT 1000');
   } catch (error) {
     logger.system.error('[Housekeeping] Error cleaning expired tokens:', error);
+  } finally {
+    if (lockToken) {
+      await releaseDistributedLock(redis as any, 'lock:housekeeping:central', lockToken);
+    }
   }
 }
 
@@ -169,10 +183,26 @@ const appRoot = fs.existsSync(path.resolve(process.cwd(), 'apps/boardAppTemplate
 const clientDistPath = path.resolve(appRoot, 'dist/client');
 const publicPath = path.resolve(appRoot, 'public');
 
-if (fs.existsSync(clientDistPath)) {
-  app.use(express.static(clientDistPath, { index: false }));
+function setStaticCacheHeaders(res: Response, filePath: string): void {
+  const ext = path.extname(filePath).toLowerCase();
+  const normalized = filePath.replace(/\\/g, '/');
+  if (normalized.includes('/assets/') && /\.(js|css|woff2?|png|svg|webp)$/i.test(ext)) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    return;
+  }
+  if (/\.(css|js|svg|png|jpg|jpeg|webp|gif|ico|woff|woff2|ttf)$/i.test(ext)) {
+    res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+  }
 }
-app.use(express.static(publicPath, { index: false }));
+
+app.get('/robots.txt', (_req: Request, res: Response) => {
+  res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /settings/\n');
+});
+
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath, { index: false, setHeaders: setStaticCacheHeaders }));
+}
+app.use(express.static(publicPath, { index: false, setHeaders: setStaticCacheHeaders }));
 
 const SUPPORTED_LANGS = [
   'es', 'en', 'de', 'fr', 'it', 'pt', 'ca', 'gl', 'eu', 'nl', 'pl',
@@ -187,80 +217,80 @@ interface RouteSeo {
 
 const ROUTE_SEO: Record<string, RouteSeo> = {
   '/': {
-    description: 'BoardStack ofrece una interfaz modular de alta precisión con arquitectura basada en componentes y diseño avanzado.',
-    title: 'BoardStack - Plataforma Creativa Modular',
+    description: 'BoardStack delivers a high-precision modular interface with component-based architecture.',
+    title: 'BoardStack - Modular Creative Platform',
   },
   '/checkout': {
-    description: 'Finaliza tu suscripción en BoardStack con procesamiento seguro.',
-    title: 'Completar Suscripción - BoardStack',
+    description: 'Complete your BoardStack subscription with secure payment processing.',
+    title: 'Complete Subscription - BoardStack',
   },
   '/forgot-password': {
-    description: 'Restablece el acceso a tu cuenta de BoardStack de forma rápida y segura.',
-    title: 'Recuperar Contraseña - BoardStack',
+    description: 'Quickly and securely restore access to your BoardStack account.',
+    title: 'Reset Password - BoardStack',
   },
   '/help': {
-    description: 'Consulta los términos de servicio y políticas legales de BoardStack.',
-    title: 'Ayuda y Términos - BoardStack',
+    description: 'Review BoardStack terms of service and legal policies.',
+    title: 'Help and Terms - BoardStack',
   },
   '/help/cookies': {
-    description: 'Información sobre el uso de cookies y tecnologías similares en BoardStack.',
-    title: 'Política de Cookies - BoardStack',
+    description: 'Information about cookies and similar technologies on BoardStack.',
+    title: 'Cookie Policy - BoardStack',
   },
   '/help/privacy': {
-    description: 'Conoce cómo recopilamos, usamos y protegemos tu información personal.',
-    title: 'Política de Privacidad - BoardStack',
+    description: 'Learn how we collect, use, and protect your personal information.',
+    title: 'Privacy Policy - BoardStack',
   },
   '/help/security': {
-    description: 'Conoce nuestras medidas y protocolos de seguridad en BoardStack.',
-    title: 'Política de Seguridad - BoardStack',
+    description: 'Learn about our security measures and protocols on BoardStack.',
+    title: 'Security Policy - BoardStack',
   },
   '/help/terms': {
-    description: 'Términos y condiciones legales de uso de BoardStack.',
-    title: 'Términos y Condiciones - BoardStack',
+    description: 'Legal terms and conditions of use for BoardStack.',
+    title: 'Terms and Conditions - BoardStack',
   },
   '/login': {
-    description: 'Inicia sesión en tu cuenta de BoardStack para acceder a tu espacio de trabajo.',
-    title: 'Iniciar Sesión - BoardStack',
+    description: 'Sign in to your BoardStack account to access your workspace.',
+    title: 'Sign In - BoardStack',
   },
   '/pricing': {
-    description: 'Conoce los planes y opciones de suscripción de BoardStack para creadores y desarrolladores.',
-    title: 'Planes y Precios - BoardStack',
+    description: 'Explore BoardStack plans and subscription options for creators and developers.',
+    title: 'Plans and Pricing - BoardStack',
   },
   '/register': {
-    description: 'Regístrate gratis en BoardStack y disfruta de una experiencia modular avanzada.',
-    title: 'Crear una Cuenta - BoardStack',
+    description: 'Sign up for free on BoardStack and enjoy an advanced modular workspace.',
+    title: 'Create an Account - BoardStack',
   },
   '/reset-password': {
-    description: 'Crea una nueva contraseña segura para tu cuenta en BoardStack.',
-    title: 'Restablecer Contraseña - BoardStack',
+    description: 'Set a strong new password for your BoardStack account.',
+    title: 'Reset Password - BoardStack',
   },
   '/settings': {
-    description: 'Administra tus preferencias de cuenta, tema visual, accesibilidad y seguridad.',
-    title: 'Configuración - BoardStack',
+    description: 'Manage your account preferences, visual theme, accessibility, and security.',
+    title: 'Settings - BoardStack',
   },
   '/settings/accessibility': {
-    description: 'Personaliza el tema visual, modo alto contraste y movimiento reducido.',
-    title: 'Accesibilidad - BoardStack',
+    description: 'Customize visual theme, high-contrast mode, and reduced motion.',
+    title: 'Accessibility - BoardStack',
   },
   '/settings/account': {
-    description: 'Gestiona la información de tu perfil, correo electrónico y preferencias personales.',
-    title: 'Tu Cuenta - BoardStack',
+    description: 'Manage your profile details, email address, and personal preferences.',
+    title: 'Your Account - BoardStack',
   },
   '/settings/billing': {
-    description: 'Administra tus métodos de pago, historial de compras y suscripciones activas.',
-    title: 'Facturación - BoardStack',
+    description: 'Manage your payment methods, purchase history, and active subscriptions.',
+    title: 'Billing - BoardStack',
   },
   '/settings/guest': {
-    description: 'Ajusta las preferencias locales de tu sesión en BoardStack.',
-    title: 'Configuración de Invitado - BoardStack',
+    description: 'Adjust local preferences for your guest session on BoardStack.',
+    title: 'Guest Settings - BoardStack',
   },
   '/settings/purchases': {
-    description: 'Consulta tus transacciones anteriores y recibos en BoardStack.',
-    title: 'Historial de Compras - BoardStack',
+    description: 'View your past transactions and receipts on BoardStack.',
+    title: 'Purchase History - BoardStack',
   },
   '/settings/security': {
-    description: 'Configura la seguridad de tu cuenta, autenticación de dos pasos y contraseñas.',
-    title: 'Seguridad - BoardStack',
+    description: 'Configure your account security, two-factor authentication, and passwords.',
+    title: 'Security - BoardStack',
   },
 };
 
@@ -301,6 +331,21 @@ function detectLanguage(req: Request): string {
 let cachedIndexHtml: string | null = null;
 let cachedIndexPath: string | null = null;
 
+function injectStylesheetVersions(html: string): string {
+  return html.replace(/href="(\/css\/[^"?]+\.css)"/g, (fullMatch, cssPath: string) => {
+    const filePath = path.join(publicPath, cssPath.replace(/^\/+/, ''));
+    if (!fs.existsSync(filePath)) {
+      return fullMatch;
+    }
+    try {
+      const mtime = Math.floor(fs.statSync(filePath).mtimeMs);
+      return `href="${cssPath}?v=${mtime}"`;
+    } catch {
+      return fullMatch;
+    }
+  });
+}
+
 function getIndexTemplate(): { content: string; path: string } | null {
   const prodIndex = path.join(clientDistPath, 'index.html');
   const rootIndex = path.resolve(appRoot, 'index.html');
@@ -314,7 +359,7 @@ function getIndexTemplate(): { content: string; path: string } | null {
     return { content: cachedIndexHtml, path: resolvedPath };
   }
 
-  cachedIndexHtml = fs.readFileSync(resolvedPath, 'utf-8');
+  cachedIndexHtml = injectStylesheetVersions(fs.readFileSync(resolvedPath, 'utf-8'));
   cachedIndexPath = resolvedPath;
   return { content: cachedIndexHtml, path: resolvedPath };
 }
@@ -502,6 +547,7 @@ const gracefulShutdown = async (signal: string, exitCode = 0): Promise<void> => 
   await Promise.allSettled([closeDatabasePools(), closeRedisConnection()]);
   clearTimeout(forceExitTimer);
   logger.system.info('[BoardStack] Database pools and Redis closed. Exiting.');
+  await closeLogger();
   process.exit(exitCode);
 };
 

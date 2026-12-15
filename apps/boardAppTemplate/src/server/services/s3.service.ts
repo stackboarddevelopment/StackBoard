@@ -2,7 +2,6 @@ import { config } from '../config/env.config.js';
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
-  GetObjectCommand,
   HeadBucketCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
@@ -80,17 +79,41 @@ function getS3PublicUrl(keyOrUrl: string): string {
   return `${base}/${key}`;
 }
 
+async function ensureBucketExists(bucketName: string, label: string): Promise<void> {
+  const maxAttempts = 5;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await s3Client.send(new HeadBucketCommand({ Bucket: bucketName }));
+      logger.system.info(`${label} "${bucketName}" is ready.`);
+      return;
+    } catch {
+      try {
+        if (attempt === 1) {
+          logger.system.info(`${label} "${bucketName}" not found. Creating it...`);
+        }
+        await s3Client.send(new CreateBucketCommand({ Bucket: bucketName }));
+        logger.system.info(`${label} "${bucketName}" created successfully.`);
+        return;
+      } catch (createErr: any) {
+        const errName = createErr?.name || createErr?.Code || '';
+        const statusCode = createErr?.$metadata?.httpStatusCode;
+        if (errName === 'BucketAlreadyOwnedByYou' || errName === 'BucketAlreadyExists' || statusCode === 409) {
+          logger.system.info(`${label} "${bucketName}" is ready.`);
+          return;
+        }
+        if (attempt === maxAttempts) {
+          throw createErr;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300 * Math.pow(2, attempt - 1)));
+      }
+    }
+  }
+}
+
 async function initS3Bucket(): Promise<boolean> {
   const bucketName = config.awsS3.bucket;
   try {
-    try {
-      await s3Client.send(new HeadBucketCommand({ Bucket: bucketName }));
-      logger.system.info(`AWS S3 bucket "${bucketName}" is ready.`);
-    } catch {
-      logger.system.info(`AWS S3 bucket "${bucketName}" not found. Creating it...`);
-      await s3Client.send(new CreateBucketCommand({ Bucket: bucketName }));
-      logger.system.info(`AWS S3 bucket "${bucketName}" created successfully.`);
-    }
+    await ensureBucketExists(bucketName, 'AWS S3 bucket');
 
     try {
       const publicPolicy = {
@@ -133,6 +156,7 @@ async function uploadToS3(params: UploadS3Params): Promise<UploadS3Result> {
       Body: params.body,
       Bucket: bucket,
       CacheControl: params.cacheControl || 'public, max-age=31536000, immutable',
+      ContentDisposition: params.contentType === 'image/svg+xml' ? 'attachment' : undefined,
       ContentType: params.contentType,
       Key: key,
     })
@@ -196,29 +220,13 @@ async function deleteFromS3(keyOrUrl: string): Promise<boolean> {
   }
 }
 
-async function getS3Object(keyOrUrl: string) {
-  const key = cleanS3Key(keyOrUrl);
-  return await s3Client.send(
-    new GetObjectCommand({
-      Bucket: config.awsS3.bucket,
-      Key: key,
-    })
-  );
-}
-
 export {
-  cleanS3Key,
   deleteFromS3,
-  getS3Object,
-  getS3PublicUrl,
   initS3Bucket,
-  sanitizeAndUploadToS3,
-  uploadToS3
+  sanitizeAndUploadToS3
 };
 
 export type {
   SanitizeAndUploadParams,
-  SanitizeAndUploadResult,
-  UploadS3Params,
-  UploadS3Result
+  SanitizeAndUploadResult
 };

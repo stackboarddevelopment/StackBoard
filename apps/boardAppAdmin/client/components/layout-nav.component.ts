@@ -1,6 +1,5 @@
 import { adminContextService } from '../services/admin-context.service.js';
 import type { AdminPageItem, AdminScopeContext } from '../types/auth.types.js';
-import { createCanvasesEventsView, createCanvasesView } from '../views/canvases.view.js';
 import { createForgotPasswordView, createLoginView, createResetPasswordView } from '../views/auth.view.js';
 import { createNotFoundView } from '../views/not-found.view.js';
 import { createSettingsAccessibilityView } from '../views/settings/settings-accessibility.view.js';
@@ -29,8 +28,6 @@ interface RouteConfig {
 
 const ROUTES: Record<string, RouteConfig> = {
   '/': { path: '/', titleKey: 'seo.home_title' },
-  '/canvases': { path: '/canvases', titleKey: 'admin.pages.canvases' },
-  '/canvases/events': { path: '/canvases/events', titleKey: 'admin.canvases.events_section' },
   '/forgot-password': { path: '/forgot-password', titleKey: 'seo.forgot_password_title' },
   '/login': { path: '/login', titleKey: 'seo.login_title' },
   '/reset-password': { path: '/reset-password', titleKey: 'seo.reset_password_title' },
@@ -190,10 +187,14 @@ class LayoutNavController {
 
   private clearAuthViews(): void {
     if (this.activeAuthViewEl) {
+      runViewCleanups(this.activeAuthViewEl);
       this.activeAuthViewEl.remove();
       this.activeAuthViewEl = null;
     }
-    this.appLayoutEl?.querySelectorAll('.component-container--auth, [data-ref="auth-layout"]').forEach((el) => el.remove());
+    this.appLayoutEl?.querySelectorAll<HTMLElement>('.component-container--auth, [data-ref="auth-layout"]').forEach((el) => {
+      runViewCleanups(el);
+      el.remove();
+    });
   }
 
   private setupAppSelector(): void {
@@ -265,7 +266,7 @@ class LayoutNavController {
         const isActive = activeScope?.code === scope.code;
         const label = escapeHtml(this.getScopeDisplayName(scope));
         return `
-          <button type="button" class="component-menu__item component-menu__item${isActive ? ' is-active' : ''}" data-ref="option-app-${escapeHtml(scope.code)}" data-value="${escapeHtml(scope.code)}">
+          <button type="button" class="component-menu__item${isActive ? ' is-active' : ''}" data-ref="option-app-${escapeHtml(scope.code)}" data-value="${escapeHtml(scope.code)}">
             <svg class="component-icon component-menu__item-icon" aria-hidden="true"><use href="/icons.svg#${escapeHtml(scope.icon || 'apps')}"></use></svg>
             <span class="component-menu__item-text">${label}</span>
           </button>
@@ -277,7 +278,7 @@ class LayoutNavController {
 
   private renderDrawerNavButton(params: { href: string; icon: string; isActive: boolean; name: string; ref: string }): string {
     return `
-      <button type="button" class="component-menu__item component-menu__item${params.isActive ? ' is-active' : ''}" data-ref="${params.ref}" data-route="${params.href}">
+      <button type="button" class="component-menu__item${params.isActive ? ' is-active' : ''}" data-ref="${params.ref}" data-route="${params.href}">
         <div class="component-menu__item-icon">
           <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#${params.icon}"></use></svg>
         </div>
@@ -308,19 +309,6 @@ class LayoutNavController {
             `;
           })
           .join('');
-
-        this.railCenterSectionEl.querySelectorAll<HTMLElement>('[data-route]').forEach((item) => {
-          item.addEventListener('click', (e) => {
-            e.preventDefault();
-            const target = item.getAttribute('data-route');
-            if (target) {
-              if (window.innerWidth <= 768 && this.isDrawerOpen) {
-                this.setDrawerOpen(false);
-              }
-              void this.navigate(target);
-            }
-          });
-        });
       }
     }
 
@@ -395,22 +383,32 @@ class LayoutNavController {
 
     if (this.drawerEl) {
       renderIcons(this.drawerEl);
-      this.drawerEl.querySelectorAll<HTMLButtonElement>('[data-route]').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          const target = btn.getAttribute('data-route');
-          if (target) {
-            if (window.innerWidth <= 768) {
-              this.setDrawerOpen(false);
-            }
-            void this.navigate(target);
-          }
-        });
-      });
     }
   }
 
   private bindEvents(): void {
+    this.railCenterSectionEl?.addEventListener('click', (e: MouseEvent) => {
+      const targetEl = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-route]');
+      const route = targetEl?.getAttribute('data-route');
+      if (!route) return;
+      e.preventDefault();
+      if (window.innerWidth <= 768 && this.isDrawerOpen) {
+        this.setDrawerOpen(false);
+      }
+      void this.navigate(route);
+    });
+
+    this.drawerEl?.addEventListener('click', (e: MouseEvent) => {
+      const targetEl = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-route]');
+      const route = targetEl?.getAttribute('data-route');
+      if (!route) return;
+      e.preventDefault();
+      if (window.innerWidth <= 768) {
+        this.setDrawerOpen(false);
+      }
+      void this.navigate(route);
+    });
+
     const drawerDragZone = this.drawerEl?.querySelector<HTMLElement>('[data-ref="drawer-drag-zone"]');
     const drawerBackdrop = document.querySelector<HTMLElement>('[data-ref="drawer-backdrop"]');
 
@@ -516,9 +514,7 @@ class LayoutNavController {
     const localizedTarget = i18n.localizePath(targetRoute.path, i18n.getLanguage());
     const preserveQuery =
       targetRoute.path === '/login' ||
-      targetRoute.path === '/reset-password' ||
-      targetRoute.path === '/canvases' ||
-      targetRoute.path.startsWith('/canvases/');
+      targetRoute.path === '/reset-password';
     const fullTarget = rawSearch && preserveQuery
       ? `${localizedTarget}?${rawSearch}`
       : localizedTarget;
@@ -626,10 +622,6 @@ class LayoutNavController {
             nextView = await createSettingsSecurityView((p) => this.navigate(p));
           } else if (targetRoute.path === '/settings/accessibility') {
             nextView = await createSettingsAccessibilityView((p) => this.navigate(p));
-          } else if (targetRoute.path === '/canvases') {
-            nextView = await createCanvasesView((p) => this.navigate(p));
-          } else if (targetRoute.path === '/canvases/events') {
-            nextView = await createCanvasesEventsView((p) => this.navigate(p));
           } else {
             const emptyView = document.createElement('div');
             emptyView.className = 'component-container';
@@ -638,6 +630,9 @@ class LayoutNavController {
           }
 
           if (navId !== this.navigationSeq) {
+            if (nextView) {
+              runViewCleanups(nextView);
+            }
             return;
           }
 

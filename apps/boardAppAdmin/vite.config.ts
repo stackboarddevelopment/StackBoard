@@ -18,6 +18,9 @@ const viteConfig = defineConfig({
     },
   },
   server: {
+    fs: {
+      allow: ['../..'],
+    },
     port: 5174,
     proxy: {
       '/api': 'http://localhost:3001',

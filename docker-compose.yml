@@ -11,7 +11,6 @@ services:
       MYSQL_DATABASE: ${CENTRAL_DB_NAME}
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
       APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
-      SPRITEBOARD_DB_NAME: ${SPRITEBOARD_DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -21,6 +20,12 @@ services:
       - boardstack_mysql_data:/var/lib/mysql
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./database/grants.sh:/docker-entrypoint-initdb.d/02-grants.sh:ro
+      - ./database/my.cnf:/etc/mysql/conf.d/boardstack.cnf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 --protocol=TCP -u\"$$MYSQL_USER\" -e \"SELECT 1 FROM $${CENTRAL_DB_NAME}.roles LIMIT 1; SELECT 1 FROM $${APP_TEMPLATE_DB_NAME}.purchases LIMIT 1;\" >/dev/null 2>&1"]
       interval: 5s
@@ -34,11 +39,17 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-    command: ["sh", "-c", "if [ -n \"$$REDIS_PASSWORD\" ]; then exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\"; else exec redis-server --appendonly yes; fi"]
+    command: ["sh", "-c", "if [ -n \"$$REDIS_PASSWORD\" ]; then exec redis-server /usr/local/etc/redis/redis.conf --requirepass \"$$REDIS_PASSWORD\"; else exec redis-server /usr/local/etc/redis/redis.conf; fi"]
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
       - boardstack_redis_data:/data
+      - ./database/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     healthcheck:
       test: ["CMD-SHELL", "if [ -n \"$$REDIS_PASSWORD\" ]; then REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping; else redis-cli ping; fi | grep -q PONG"]
       interval: 5s
@@ -46,9 +57,9 @@ services:
       retries: 5
       start_period: 5s
 
-  minio:
+  s3:
     image: elestio/minio:latest
-    container_name: boardstack-minio
+    container_name: boardstack-s3
     restart: unless-stopped
     command: server /data --console-address ":9001"
     env_file:
@@ -60,7 +71,12 @@ services:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
     volumes:
-      - boardstack_minio_data:/data
+      - boardstack_s3_data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/ready"]
       interval: 5s
@@ -73,7 +89,6 @@ services:
     build:
       context: .
       dockerfile: ./apps/boardAppTemplate/Dockerfile
-    container_name: boardstack-app-template
     restart: unless-stopped
     ports:
       - "${APP_TEMPLATE_PORT:-3000}:${APP_TEMPLATE_PORT:-3000}"
@@ -82,7 +97,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
+      s3:
         condition: service_healthy
     volumes:
       - ./logs/template:/app/logs
@@ -95,6 +110,15 @@ services:
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
       APP_DB_NAME: ${APP_TEMPLATE_DB_NAME}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_TEMPLATE}
+      DB_POOL_LIMIT: ${DB_POOL_LIMIT}
+      LOG_LEVEL: ${LOG_LEVEL}
+      LOG_TO_FILES: ${LOG_TO_FILES}
+      TRUST_CLOUDFLARE: ${TRUST_CLOUDFLARE}
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
       interval: 15s
@@ -107,7 +131,6 @@ services:
     build:
       context: .
       dockerfile: ./apps/boardAppAdmin/Dockerfile
-    container_name: boardstack-app-admin
     restart: unless-stopped
     ports:
       - "${ADMIN_PORT:-3001}:${ADMIN_PORT:-3001}"
@@ -116,7 +139,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
+      s3:
         condition: service_healthy
     volumes:
       - ./logs/admin:/app/logs
@@ -129,79 +152,17 @@ services:
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_ADMIN}
       GOOGLE_CALLBACK_URL: ${ADMIN_GOOGLE_CALLBACK_URL}
-      SPRITEBOARD_WS_INTERNAL_URL: ${SPRITEBOARD_WS_INTERNAL_URL}
+      DB_POOL_LIMIT: ${DB_POOL_LIMIT}
+      LOG_LEVEL: ${LOG_LEVEL}
+      LOG_TO_FILES: ${LOG_TO_FILES}
+      TRUST_CLOUDFLARE: ${TRUST_CLOUDFLARE}
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3001) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
-
-  spriteboard:
-    image: boardstack-spriteboard:latest
-    build:
-      context: .
-      dockerfile: ./apps/spriteboard/Dockerfile
-    container_name: boardstack-spriteboard
-    restart: unless-stopped
-    ports:
-      - "${SPRITEBOARD_PORT:-3002}:${SPRITEBOARD_PORT:-3002}"
-    depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
-    volumes:
-      - ./logs/spriteboard:/app/logs
-    env_file:
-      - .env
-    environment:
-      APP_CODE: spriteboard
-      PORT: ${SPRITEBOARD_PORT}
-      APP_URL: ${SPRITEBOARD_URL}
-      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
-      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
-      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
-      GOOGLE_CALLBACK_URL: ${SPRITEBOARD_GOOGLE_CALLBACK_URL}
-      SPRITEBOARD_WS_PUBLIC_URL: ${SPRITEBOARD_WS_PUBLIC_URL}
-      SPRITEBOARD_WS_INTERNAL_URL: ${SPRITEBOARD_WS_INTERNAL_URL}
-    healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3002) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
-
-  spriteboard-ws:
-    image: boardstack-spriteboard-ws:latest
-    build:
-      context: ./apps/spriteboard/ws-server
-      dockerfile: Dockerfile
-    container_name: boardstack-spriteboard-ws
-    restart: unless-stopped
-    ports:
-      - "${SPRITEBOARD_WS_PORT:-3003}:${SPRITEBOARD_WS_PORT:-3003}"
-    depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
-    env_file:
-      - .env
-    environment:
-      HOST: 0.0.0.0
-      PORT: ${SPRITEBOARD_WS_PORT}
-      APP_URL: ${SPRITEBOARD_URL}
-      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
-      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
-      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
-      SPRITEBOARD_JSONL_FLUSH_SECONDS: ${SPRITEBOARD_JSONL_FLUSH_SECONDS}
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${PORT:-3003}/health >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -210,4 +171,4 @@ services:
 volumes:
   boardstack_mysql_data:
   boardstack_redis_data:
-  boardstack_minio_data:
+  boardstack_s3_data:

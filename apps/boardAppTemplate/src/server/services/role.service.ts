@@ -46,7 +46,14 @@ interface AppEnrollmentResult {
   status: string;
 }
 
-const appCache = new Map<string, AppRow>();
+interface CachedAppEntry {
+  expiresAt: number;
+  row: AppRow;
+}
+
+const appCache = new Map<string, CachedAppEntry>();
+const APP_LOCAL_TTL_MS = 60000;
+const APP_REDIS_TTL_SECONDS = 300;
 
 function getConfiguredAppCode(): string {
   return config.appCode || 'board_app_template';
@@ -56,10 +63,22 @@ async function getAppByCode(appCode = getConfiguredAppCode()): Promise<AppRow | 
   const cleanCode = appCode.trim();
   if (!cleanCode) return null;
 
+  const now = Date.now();
   const cached = appCache.get(cleanCode);
-  if (cached) {
-    return cached;
+  if (cached && cached.expiresAt > now) {
+    return cached.row;
   }
+
+  const redisKey = `catalog:app:${cleanCode}`;
+  try {
+    const redis = getRedisClient();
+    const redisRaw = await redis.get(redisKey);
+    if (redisRaw) {
+      const parsed = JSON.parse(redisRaw) as AppRow;
+      appCache.set(cleanCode, { expiresAt: now + APP_LOCAL_TTL_MS, row: parsed });
+      return parsed;
+    }
+  } catch {}
 
   const [rows] = await centralPool.execute<AppRow[]>(
     'SELECT * FROM apps WHERE code = ? LIMIT 1',
@@ -68,7 +87,11 @@ async function getAppByCode(appCode = getConfiguredAppCode()): Promise<AppRow | 
   if (!rows[0]) {
     return null;
   }
-  appCache.set(cleanCode, rows[0]);
+  appCache.set(cleanCode, { expiresAt: now + APP_LOCAL_TTL_MS, row: rows[0] });
+  try {
+    const redis = getRedisClient();
+    await redis.set(redisKey, JSON.stringify(rows[0]), 'EX', APP_REDIS_TTL_SECONDS);
+  } catch {}
   return rows[0];
 }
 
@@ -169,75 +192,6 @@ async function getUserPermissions(userId: number, appId?: number | null): Promis
   return rows.map((row) => String(row.code));
 }
 
-async function assignUserRole(
-  userId: number,
-  roleCode: string,
-  assignedBy: number | null = null,
-  appId: number | null = null
-): Promise<boolean> {
-  const [roles] = await centralPool.execute<RoleRow[]>(
-    'SELECT id FROM roles WHERE UPPER(code) = ? LIMIT 1',
-    [roleCode.trim().toUpperCase()]
-  );
-  if (roles.length === 0) {
-    return false;
-  }
-  const roleId = roles[0].id;
-  const [result] = await centralPool.execute<ResultSetHeader>(
-    `INSERT INTO user_roles (user_id, role_id, app_id, assigned_by)
-     VALUES (?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE assigned_by = VALUES(assigned_by)`,
-    [userId, roleId, appId, assignedBy]
-  );
-  return result.affectedRows > 0;
-}
-
-async function removeUserRole(
-  userId: number,
-  roleCode: string,
-  appId: number | null = null
-): Promise<boolean> {
-  const [roles] = await centralPool.execute<RoleRow[]>(
-    'SELECT id FROM roles WHERE UPPER(code) = ? LIMIT 1',
-    [roleCode.trim().toUpperCase()]
-  );
-  if (roles.length === 0) {
-    return false;
-  }
-  const roleId = roles[0].id;
-  const [result] = await centralPool.execute<ResultSetHeader>(
-    appId === null
-      ? 'DELETE FROM user_roles WHERE user_id = ? AND role_id = ? AND app_id IS NULL'
-      : 'DELETE FROM user_roles WHERE user_id = ? AND role_id = ? AND app_id = ?',
-    appId === null ? [userId, roleId] : [userId, roleId, appId]
-  );
-  return result.affectedRows > 0;
-}
-
-async function hasRole(userId: number, roleCode: string, appId?: number | null): Promise<boolean> {
-  const roles = await getUserRoles(userId, appId);
-  const target = roleCode.trim().toUpperCase();
-  return roles.some((r) => {
-    const norm = r.toUpperCase();
-    return norm === target || (target === 'ADMIN' && (norm === 'SUPER_ADMIN' || norm === 'PLATFORM_ADMIN'));
-  });
-}
-
-async function hasPermission(userId: number, permissionCode: string, appId?: number | null): Promise<boolean> {
-  const permissions = await getUserPermissions(userId, appId);
-  return permissions.includes(permissionCode.trim());
-}
-
-async function ensureDefaultUserRole(userId: number, appId?: number | null): Promise<void> {
-  const resolvedAppId = appId !== undefined ? appId : await getCurrentAppId();
-  if (!resolvedAppId) return;
-  await centralPool.execute(
-    `INSERT IGNORE INTO user_roles (user_id, role_id, app_id)
-     SELECT ?, id, ? FROM roles WHERE is_default = TRUE LIMIT 1`,
-    [userId, resolvedAppId]
-  );
-}
-
 async function getAllRoles(): Promise<RoleRow[]> {
   const cacheKey = 'catalog:roles';
   try {
@@ -279,19 +233,13 @@ async function getAllPermissions(): Promise<PermissionRow[]> {
 }
 
 export {
-  assignUserRole,
-  ensureDefaultUserRole,
   ensureUserAppEnrollment,
   getAllPermissions,
   getAllRoles,
   getAppByCode,
   getConfiguredAppCode,
-  getCurrentAppId,
   getUserPermissions,
-  getUserRoles,
-  hasPermission,
-  hasRole,
-  removeUserRole
+  getUserRoles
 };
 
 export type {

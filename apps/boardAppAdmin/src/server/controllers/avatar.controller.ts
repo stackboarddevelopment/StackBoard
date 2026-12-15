@@ -10,6 +10,7 @@ function handleAvatarRequest(req: Request, res: Response): void {
 
     res.setHeader('Content-Type', 'image/svg+xml');
     res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
     res.status(200).send(svg);
   } catch (err) {

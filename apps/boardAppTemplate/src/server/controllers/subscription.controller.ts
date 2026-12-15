@@ -6,6 +6,7 @@ import {
   getPurchaseInvoice,
   getUserPurchases,
   getUserSubscriptionInfo,
+  handleStripeWebhook,
   updateSubscriptionRenewal,
 } from '../services/subscription.service.js';
 import { getCurrentUser, getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
@@ -205,6 +206,22 @@ async function getPurchaseInvoiceHandler(req: Request, res: Response): Promise<v
   }
 }
 
+async function stripeWebhookHandler(req: Request, res: Response): Promise<void> {
+  const signature = req.headers['stripe-signature'];
+  if (!signature || typeof signature !== 'string' || !Buffer.isBuffer(req.body)) {
+    sendError(res, 'Missing Stripe webhook signature or payload.', 400);
+    return;
+  }
+
+  try {
+    const result = await handleStripeWebhook(req.body, signature);
+    res.status(200).json(result);
+  } catch (error: any) {
+    logger.app.warn('[Subscription] Webhook signature or processing error:', error?.message || error);
+    sendError(res, 'Webhook error.', 400);
+  }
+}
+
 export {
   confirmPaymentHandler,
   createPaymentIntentHandler,
@@ -213,5 +230,6 @@ export {
   getPurchasesHandler,
   getSubscriptionConfig,
   getSubscriptionStatus,
+  stripeWebhookHandler,
   updateRenewalHandler
 };

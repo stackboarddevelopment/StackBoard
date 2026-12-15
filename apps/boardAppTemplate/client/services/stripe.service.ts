@@ -9,6 +9,7 @@ function loadStripeSdk(publishableKey: string): Promise<any> {
   if (!stripePromise) {
     stripePromise = new Promise((resolve, reject) => {
       if (!publishableKey) {
+        stripePromise = null;
         reject(new Error('Payment gateway configuration missing.'));
         return;
       }
@@ -18,13 +19,26 @@ function loadStripeSdk(publishableKey: string): Promise<any> {
         if (win.Stripe) {
           resolve(win.Stripe(publishableKey));
         } else {
-          existingScript.addEventListener('load', () => {
-            resolve(win.Stripe(publishableKey));
-          });
-          existingScript.addEventListener('error', () => {
-            stripePromise = null;
-            reject(new Error('Failed to initialize payment gateway.'));
-          });
+          existingScript.addEventListener(
+            'load',
+            () => {
+              if (win.Stripe) {
+                resolve(win.Stripe(publishableKey));
+              } else {
+                stripePromise = null;
+                reject(new Error('Failed to initialize payment gateway.'));
+              }
+            },
+            { once: true }
+          );
+          existingScript.addEventListener(
+            'error',
+            () => {
+              stripePromise = null;
+              reject(new Error('Failed to initialize payment gateway.'));
+            },
+            { once: true }
+          );
         }
         return;
       }
@@ -33,7 +47,12 @@ function loadStripeSdk(publishableKey: string): Promise<any> {
       script.src = 'https://js.stripe.com/v3/';
       script.async = true;
       script.onload = () => {
-        resolve(win.Stripe(publishableKey));
+        if (win.Stripe) {
+          resolve(win.Stripe(publishableKey));
+        } else {
+          stripePromise = null;
+          reject(new Error('Failed to initialize payment gateway.'));
+        }
       };
       script.onerror = () => {
         stripePromise = null;
