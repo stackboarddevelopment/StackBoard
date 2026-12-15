@@ -443,7 +443,7 @@ app.get('*', async (req: Request, res: Response) => {
 
       const avatarSrc = (user.avatar_url && user.avatar_url.trim() !== '')
         ? escapeHtml(user.avatar_url)
-        : `/api/avatar?name=${encodeURIComponent(user.username || user.email || 'Admin')}&size=80`;
+        : `/api/avatar?name=${encodeURIComponent(user.username || user.email || 'User')}&size=80`;
 
       const placeholderDataUri = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
       html = html.replace(`data-ref="avatar-img" src="${placeholderDataUri}"`, `data-ref="avatar-img" src="${avatarSrc}"`);

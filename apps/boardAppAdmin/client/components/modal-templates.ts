@@ -182,8 +182,8 @@ function renderTwoFactorModalContent(): string {
             <div class="component-modal-split__qr-canvas" data-ref="qr-container"></div>
           </div>
 
-          <div class="component-modal-split__visual-stage is-hidden" data-ref="visual-stage-2">
-            <img class="component-modal-split__illustration" data-ref="two-factor-shield-img" src="/images/modals/two-factor-backup-banner.svg" alt="${escapeHtml(i18n.t('settings.security.two_factor_alt'))}" />
+          <div class="component-modal-split__visual-stage component-image-host is-hidden" data-ref="visual-stage-2" data-img-host="true" data-img-state="loading">
+            <img class="component-modal-split__illustration component-image" data-ref="two-factor-shield-img" data-fallback="default" data-img-state="loading" src="/images/modals/two-factor-backup-banner.svg" alt="${escapeHtml(i18n.t('settings.security.two_factor_alt'))}" />
           </div>
         </div>
       </div>

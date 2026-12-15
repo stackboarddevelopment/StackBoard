@@ -187,8 +187,8 @@ function renderTwoFactorModalContent(): string {
             <div class="modal-split__qr-canvas" data-ref="qr-container"></div>
           </div>
 
-          <div class="modal-split__visual-stage is-hidden" data-ref="visual-stage-2">
-            <img class="modal-split__illustration" data-ref="two-factor-shield-img" src="/images/modals/two-factor-backup-banner.svg" alt="BoardStack 2FA" />
+          <div class="modal-split__visual-stage component-image-host is-hidden" data-ref="visual-stage-2" data-img-host="true" data-img-state="loading">
+            <img class="modal-split__illustration component-image" data-ref="two-factor-shield-img" data-fallback="default" data-img-state="loading" src="/images/modals/two-factor-backup-banner.svg" alt="BoardStack 2FA" />
           </div>
         </div>
       </div>

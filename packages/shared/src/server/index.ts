@@ -1,4 +1,17 @@
-import { acquireDistributedLock, releaseDistributedLock } from './redis-lock.js';
+import {
+  AVATAR_GRADIENT_PALETTES,
+  type AvatarUserLike,
+  generateAvatarSvg,
+  getAvatarDataUri,
+  getUserAvatarUrl,
+} from '../avatar.js';
+import {
+  type MonitoredPoolOptions,
+  createMonitoredPool,
+  parseDbPoolLimit,
+  pingPool,
+  silentPingPool,
+} from './database.js';
 import {
   type AsyncRequestHandler,
   type SendErrorOptions,
@@ -21,18 +34,13 @@ import {
   sanitizeLogUrl,
   sanitizeObject,
 } from './logger.js';
-import { type MemoryImageUploadOptions, type UploadFilterCallback, type UploadedMemoryFile, createMemoryImageUpload } from './upload.js';
-import {
-  type MonitoredPoolOptions,
-  createMonitoredPool,
-  parseDbPoolLimit,
-  pingPool,
-  silentPingPool,
-} from './database.js';
 import { type SharedRateLimitOptions, createSharedRateLimiter } from './rate-limit.js';
+import { acquireDistributedLock, releaseDistributedLock } from './redis-lock.js';
 import { getSharedStripeClient } from './stripe.js';
+import { type MemoryImageUploadOptions, type UploadFilterCallback, type UploadedMemoryFile, createMemoryImageUpload } from './upload.js';
 
 export {
+  AVATAR_GRADIENT_PALETTES,
   LoggerService,
   acquireDistributedLock,
   asyncHandler,
@@ -44,8 +52,11 @@ export {
   createTurnstileMiddleware,
   escapeHtml,
   escapeXml,
+  generateAvatarSvg,
+  getAvatarDataUri,
   getClientIp,
   getSharedStripeClient,
+  getUserAvatarUrl,
   logger,
   parseDbPoolLimit,
   pingPool,
@@ -60,6 +71,7 @@ export {
 
 export type {
   AsyncRequestHandler,
+  AvatarUserLike,
   ClientIpOptions,
   LogChannel,
   LogLevel,

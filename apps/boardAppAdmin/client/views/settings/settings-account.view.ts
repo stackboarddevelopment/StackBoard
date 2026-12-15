@@ -8,6 +8,7 @@ import {
 } from '../../services/api.service.js';
 import { escapeHtml } from '../../utils/dom.util.js';
 import { getUserAvatarUrl } from '../../utils/avatar.util.js';
+import { hydrateManagedImages, setManagedImageSrc } from '../../services/image-loader.service.js';
 import { i18n } from '../../i18n/i18n.service.js';
 import { openVerifyEmailCodeModal } from '../../components/modal-dialogs.js';
 import { renderIcons } from '../../services/icon.service.js';
@@ -33,8 +34,8 @@ async function createSettingsAccountView(_navigate: (path: string) => void): Pro
     <div class="component-group" data-ref="group-profile-data">
       <div class="component-item" data-ref="item-avatar">
         <div class="component-item__content" data-ref="item-avatar-content">
-          <div class="component-avatar component-avatar--lg" data-ref="avatar-preview-box" data-tooltip="${escapeHtml(i18n.t('settings.account.change_avatar_tooltip'))}">
-            <img class="component-avatar__img" data-ref="profile-avatar-img" src="${defaultAvatar}" alt="" referrerpolicy="no-referrer" />
+          <div class="component-avatar component-avatar--lg component-image-host" data-ref="avatar-preview-box" data-img-host="true" data-img-state="loading" data-tooltip="${escapeHtml(i18n.t('settings.account.change_avatar_tooltip'))}">
+            <img class="component-avatar__img component-image" data-ref="profile-avatar-img" src="${defaultAvatar}" data-fallback="avatar" data-img-state="loading" alt="" referrerpolicy="no-referrer" />
             <div class="component-avatar__overlay" data-ref="avatar-preview-overlay">
               <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#camera"></use></svg>
             </div>
@@ -102,6 +103,7 @@ async function createSettingsAccountView(_navigate: (path: string) => void): Pro
   `;
 
   renderIcons(container);
+  hydrateManagedImages(container);
 
   const fileInput = container.querySelector<HTMLInputElement>('[data-ref="input-avatar-file"]');
   const avatarBox = container.querySelector<HTMLElement>('[data-ref="avatar-preview-box"]');
@@ -131,7 +133,7 @@ async function createSettingsAccountView(_navigate: (path: string) => void): Pro
     const reader = new FileReader();
     reader.onload = (e) => {
       if (avatarImg && e.target?.result) {
-        avatarImg.src = String(e.target.result);
+        setManagedImageSrc(avatarImg, String(e.target.result), 'avatar');
       }
       btnUpload?.classList.add('is-hidden');
       btnDelete?.classList.add('is-hidden');
@@ -145,7 +147,7 @@ async function createSettingsAccountView(_navigate: (path: string) => void): Pro
     selectedFile = null;
     if (fileInput) fileInput.value = '';
     if (avatarImg) {
-      avatarImg.src = getUserAvatarUrl(currentUser, 80);
+      setManagedImageSrc(avatarImg, getUserAvatarUrl(currentUser, 80), 'avatar');
     }
     btnCancel?.classList.add('is-hidden');
     btnSave?.classList.add('is-hidden');
@@ -171,7 +173,7 @@ async function createSettingsAccountView(_navigate: (path: string) => void): Pro
         if (currentUser) currentUser.avatar_url = data.avatar_url;
         setAuthState(currentUser, linkedAccounts);
         document.querySelectorAll<HTMLImageElement>('[data-ref="avatar-img"], [data-ref="active-account-avatar"], [data-ref="profile-avatar-img"]').forEach((img) => {
-          img.src = data.avatar_url;
+          setManagedImageSrc(img, data.avatar_url, 'avatar');
         });
         selectedFile = null;
         if (fileInput) fileInput.value = '';
@@ -207,9 +209,9 @@ async function createSettingsAccountView(_navigate: (path: string) => void): Pro
         if (currentUser) currentUser.avatar_url = null;
         setAuthState(currentUser, linkedAccounts);
         const fallbackUrl = getUserAvatarUrl(currentUser, 80);
-        if (avatarImg) avatarImg.src = fallbackUrl;
+        if (avatarImg) setManagedImageSrc(avatarImg, fallbackUrl, 'avatar');
         document.querySelectorAll<HTMLImageElement>('[data-ref="avatar-img"], [data-ref="active-account-avatar"], [data-ref="profile-avatar-img"]').forEach((img) => {
-          img.src = fallbackUrl;
+          setManagedImageSrc(img, fallbackUrl, 'avatar');
         });
         btnDelete?.classList.add('is-hidden');
         btnUpload?.classList.remove('is-hidden');

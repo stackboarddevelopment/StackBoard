@@ -99,8 +99,8 @@
 
             <div class="component-rail__bottom" data-ref="rail-bottom">
               <div class="component-rail__user-box is-hidden" data-ref="avatar-container">
-                <button type="button" class="component-button component-button--avatar" data-ref="btn-avatar" data-tooltip="Profile" data-i18n-tooltip="nav.profile" aria-label="Profile">
-                  <img class="component-avatar__img" data-ref="avatar-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" referrerpolicy="no-referrer" />
+                <button type="button" class="component-button component-button--avatar component-image-host" data-ref="btn-avatar" data-img-host="true" data-img-state="loading" data-tooltip="Profile" data-i18n-tooltip="nav.profile" aria-label="Profile">
+                  <img class="component-avatar__img component-image" data-ref="avatar-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" data-fallback="avatar" data-img-state="loading" alt="" referrerpolicy="no-referrer" />
                 </button>
                 <div class="component-menu-backdrop" data-ref="avatar-menu-backdrop">
                   <div class="component-menu component-menu--dropdown component-menu--floating component-menu--w-325 component-menu--h-auto component-rail__floating-panel" data-ref="avatar-menu">
@@ -112,8 +112,8 @@
                         <span class="component-drawer__section-title" data-i18n="nav.accounts">Admin accounts</span>
                       </div>
                       <button type="button" class="component-menu__item component-menu__item--bordered component-account-item" data-ref="btn-switch-account-menu">
-                        <div class="component-avatar component-avatar--sm" data-ref="active-account-avatar-box">
-                          <img class="component-avatar__img" data-ref="active-account-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" referrerpolicy="no-referrer" />
+                        <div class="component-avatar component-avatar--sm component-image-host" data-ref="active-account-avatar-box" data-img-host="true" data-img-state="loading">
+                          <img class="component-avatar__img component-image" data-ref="active-account-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" data-fallback="avatar" data-img-state="loading" alt="" referrerpolicy="no-referrer" />
                         </div>
                         <div class="component-account-item__info" data-ref="active-account-info">
                           <span class="component-account-item__name" data-ref="active-account-name"></span>
@@ -201,8 +201,6 @@
         </div>
 
         <div class="component-wrapper component-wrapper--full" data-ref="main-wrapper">
-          <div class="component-backdrop component-backdrop--dots" data-ref="view-backdrop-dots"></div>
-
           <div class="component-body component-body--scrollable" data-ref="scrollable-body">
             <div class="component-container" data-ref="view-container"></div>
           </div>

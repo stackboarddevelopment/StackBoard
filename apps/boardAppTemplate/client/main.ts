@@ -5,6 +5,7 @@ import {
   openModal,
 } from './components/modal.component.js';
 import { i18n, t } from './i18n/i18n.service.js';
+import { initImageLoader } from './services/image-loader.service.js';
 import { initTooltips } from './services/tooltip.service.js';
 import { layoutNav } from './components/layout-nav.component.js';
 import {
@@ -48,6 +49,7 @@ if (typeof window !== 'undefined') {
 }
 
 function bootstrap(): void {
+  initImageLoader();
   layoutNav.init();
   initTooltips();
 }

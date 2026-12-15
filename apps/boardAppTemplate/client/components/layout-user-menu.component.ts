@@ -1,6 +1,7 @@
 import { currentUser, fetchCurrentUser, linkedAccounts, logoutAllApi, logoutApi, onAuthChange, switchAccountApi } from '../services/api.service.js';
 import { getUserAvatarUrl } from '../utils/avatar.util.js';
 import { i18n } from '../i18n/i18n.service.js';
+import { setManagedImageSrc } from '../services/image-loader.service.js';
 import { setupSheetDragToDismiss } from '../utils/dom.util.js';
 import { toast } from '../services/toast.service.js';
 
@@ -120,15 +121,20 @@ function setupUserMenu(onNavigate: (path: string, addToHistory?: boolean, forceR
       itemBtn.setAttribute('data-ref', `account-item-${acc.id}`);
 
       const avatarBox = document.createElement('div');
-      avatarBox.className = 'component-avatar component-avatar--sm';
+      avatarBox.className = 'component-avatar component-avatar--sm component-image-host';
       avatarBox.setAttribute('data-tier', acc.subscription_tier === 'pro' ? 'pro' : 'free');
+      avatarBox.setAttribute('data-img-host', 'true');
+      avatarBox.setAttribute('data-img-state', 'loading');
 
       const img = document.createElement('img');
-      img.className = 'component-avatar__img';
-      img.src = accAvatarUrl;
+      img.className = 'component-avatar__img component-image';
+      img.setAttribute('data-fallback', 'avatar');
+      img.setAttribute('data-img-state', 'loading');
       img.alt = '';
+      img.referrerPolicy = 'no-referrer';
 
       avatarBox.appendChild(img);
+      setManagedImageSrc(img, accAvatarUrl, 'avatar');
 
       const infoBox = document.createElement('div');
       infoBox.className = 'account-item__info';
@@ -195,13 +201,13 @@ function setupUserMenu(onNavigate: (path: string, addToHistory?: boolean, forceR
 
       if (avatarImg) {
         if (avatarImg.getAttribute('src') !== avatarUrl) {
-          avatarImg.src = avatarUrl;
+          setManagedImageSrc(avatarImg, avatarUrl, 'avatar');
         }
         avatarImg.alt = '';
       }
       if (activeAvatar) {
         if (activeAvatar.getAttribute('src') !== avatarUrl) {
-          activeAvatar.src = avatarUrl;
+          setManagedImageSrc(activeAvatar, avatarUrl, 'avatar');
         }
         activeAvatar.alt = '';
       }

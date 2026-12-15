@@ -770,7 +770,7 @@ html.no-user-session [data-ref="rail-item-login"] {
 }
 
 /* --------------------------------------------------------------------------
-   5. CONTENEDORES MODULARES (.component-wrapper, .component-backdrop, .component-body, .component-container)
+   5. CONTENEDORES MODULARES (.component-wrapper, .component-body, .component-container)
    -------------------------------------------------------------------------- */
 .component-wrapper {
   display: flex;
@@ -790,34 +790,6 @@ html.no-user-session [data-ref="rail-item-login"] {
 
 .component-wrapper--full {
   height: 100%;
-}
-
-.component-backdrop {
-  bottom: 0;
-  display: block;
-  height: 100%;
-  left: 0;
-  min-height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-  position: absolute;
-  right: 0;
-  top: 0;
-  transform: translateZ(0);
-  transition: opacity 0.3s ease;
-  width: 100%;
-  will-change: transform;
-  z-index: 0;
-}
-
-.component-backdrop--dots {
-  background-image: url('/images/patterns/dots-light.svg');
-  background-repeat: repeat;
-  background-size: 24px 24px;
-}
-
-[data-theme="dark"] .component-backdrop--dots {
-  background-image: url('/images/patterns/dots-dark.svg');
 }
 
 .component-body,
@@ -5023,4 +4995,87 @@ a.component-badge--sm:hover {
   background-color: var(--bg-active);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
+}
+
+
+/* ==========================================================================
+   COMPONENT: IMAGE LOADER & SKELETON
+   ========================================================================== */
+@keyframes component-image-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.component-media {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 8px;
+  vertical-align: middle;
+}
+
+.component-media--circle {
+  border-radius: 50%;
+}
+
+.component-media--rounded {
+  border-radius: 12px;
+}
+
+.component-media--square {
+  border-radius: 0;
+}
+
+.component-image-host {
+  position: relative;
+}
+
+.component-image-host[data-img-state="loading"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--sk-bg, #e4e4e7);
+  background-image: linear-gradient(
+    90deg,
+    var(--sk-bg, #e4e4e7) 25%,
+    var(--skeleton-highlight, rgba(255, 255, 255, 0.7)) 50%,
+    var(--sk-bg, #e4e4e7) 75%
+  );
+  background-size: 200% 100%;
+  animation: component-image-shimmer 1.4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.component-image {
+  transition: opacity 0.2s ease-in-out;
+}
+
+.component-image[data-img-state="loading"] {
+  opacity: 0;
+}
+
+.component-image[data-img-state="loaded"],
+.component-image[data-img-state="fallback"] {
+  opacity: 1;
+}
+
+.component-avatar[data-img-state="loading"] .component-avatar__overlay {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.component-brand.component-image-host {
+  border-radius: 8px;
+  min-width: 160px;
+  min-height: 38px;
+}
+
+[data-theme="dark"] .component-brand__img[data-img-state="fallback"] {
+  filter: none;
 }

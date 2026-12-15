@@ -21,8 +21,8 @@ async function createNotFoundView(
   const brandHtml = isAuthenticated
     ? ''
     : `
-      <a class="component-brand" data-ref="not-found-brand-link" href="/login" aria-label="${i18n.t('nav.login')}" title="${i18n.t('seo.title_suffix')}">
-        <img class="component-brand__img" data-ref="logo-img" alt="${i18n.t('seo.title_suffix')}" src="/logo.svg" />
+      <a class="component-brand component-image-host" data-ref="not-found-brand-link" data-img-host="true" data-img-state="loading" href="/login" aria-label="${i18n.t('nav.login')}" title="${i18n.t('seo.title_suffix')}">
+        <img class="component-brand__img component-image" data-ref="logo-img" data-fallback="default" data-img-state="loading" width="211" height="38" alt="${i18n.t('seo.title_suffix')}" src="/logo.svg" />
       </a>
     `;
 

@@ -404,8 +404,8 @@ async function createLoginView(onNavigate: (path: string) => void): Promise<HTML
   container.className = 'component-container component-container--auth';
   container.setAttribute('data-ref', 'login-wrapper');
   container.innerHTML = `
-    <a class="component-brand" data-ref="login-home-link" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('seo.title_suffix')}">
-      <img class="component-brand__img" data-ref="logo-img" alt="${i18n.t('seo.title_suffix')}" src="/logo.svg" />
+    <a class="component-brand component-image-host" data-ref="login-home-link" data-img-host="true" data-img-state="loading" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('seo.title_suffix')}">
+      <img class="component-brand__img component-image" data-ref="logo-img" data-fallback="default" data-img-state="loading" width="211" height="38" alt="${i18n.t('seo.title_suffix')}" src="/logo.svg" />
     </a>
     <div class="component-card component-card--auth" data-ref="login-card">
       <div data-ref="login-step-main">
@@ -466,8 +466,8 @@ async function createForgotPasswordView(onNavigate: (path: string) => void): Pro
   container.className = 'component-container component-container--auth';
   container.setAttribute('data-ref', 'forgot-wrapper');
   container.innerHTML = `
-    <a class="component-brand" data-ref="forgot-home-link" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('seo.title_suffix')}">
-      <img class="component-brand__img" data-ref="logo-img" alt="${i18n.t('seo.title_suffix')}" src="/logo.svg" />
+    <a class="component-brand component-image-host" data-ref="forgot-home-link" data-img-host="true" data-img-state="loading" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('seo.title_suffix')}">
+      <img class="component-brand__img component-image" data-ref="logo-img" data-fallback="default" data-img-state="loading" width="211" height="38" alt="${i18n.t('seo.title_suffix')}" src="/logo.svg" />
     </a>
     <div class="component-card component-card--auth" data-ref="forgot-card">
       <div class="component-card__header" data-ref="forgot-header">
@@ -502,8 +502,8 @@ async function createResetPasswordView(onNavigate: (path: string) => void): Prom
   container.className = 'component-container component-container--auth';
   container.setAttribute('data-ref', 'reset-wrapper');
   container.innerHTML = `
-    <a class="component-brand" data-ref="reset-home-link" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('seo.title_suffix')}">
-      <img class="component-brand__img" data-ref="logo-img" alt="${i18n.t('seo.title_suffix')}" src="/logo.svg" />
+    <a class="component-brand component-image-host" data-ref="reset-home-link" data-img-host="true" data-img-state="loading" href="/" aria-label="${i18n.t('nav.home')}" title="${i18n.t('seo.title_suffix')}">
+      <img class="component-brand__img component-image" data-ref="logo-img" data-fallback="default" data-img-state="loading" width="211" height="38" alt="${i18n.t('seo.title_suffix')}" src="/logo.svg" />
     </a>
     <div class="component-card component-card--auth" data-ref="reset-card">
       <div class="component-card__header" data-ref="reset-header">
