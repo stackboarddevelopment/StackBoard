@@ -3,6 +3,7 @@ interface WsPaletteColor {
   hexColor: string;
   isEnabled: boolean;
   name: string | null;
+  packId?: string | null;
   sortOrder: number;
 }
 
@@ -35,6 +36,7 @@ interface WsAuthUser {
 
 interface WsChunkPayload {
   canvasId: number;
+  customData?: string;
   cx: number;
   cy: number;
   data: string;
@@ -54,9 +56,52 @@ interface WsPlacedPixel {
 
 type WsChatChannel = 'alliance' | 'global';
 
+type WsChatAttachmentRequest =
+  | { allianceUuid?: string; kind: 'alliance' }
+  | { kind: 'coords'; label?: string; x: number; y: number }
+  | { kind: 'overlay'; roomId: string };
+
+interface WsChatAttachmentAlliance {
+  allianceUuid: string;
+  avatarUrl: string | null;
+  hqPlaced: boolean;
+  hqX: number | null;
+  hqY: number | null;
+  kind: 'alliance';
+  memberCount: number;
+  name: string;
+  totalPixelsPlaced: number;
+}
+
+interface WsChatAttachmentOverlay {
+  height: number;
+  hostUsername: string;
+  imageUrl: string | null;
+  kind: 'overlay';
+  memberCount: number;
+  roomId: string;
+  title: string;
+  width: number;
+  x: number;
+  y: number;
+}
+
+interface WsChatAttachmentCoords {
+  kind: 'coords';
+  label: string | null;
+  x: number;
+  y: number;
+}
+
+type WsChatAttachment =
+  | WsChatAttachmentAlliance
+  | WsChatAttachmentCoords
+  | WsChatAttachmentOverlay;
+
 interface WsChatMessage {
   allianceRole: string | null;
   allianceUuid: string | null;
+  attachment?: WsChatAttachment | null;
   channel: WsChatChannel;
   content: string;
   createdAt: string;
@@ -122,14 +167,38 @@ interface WsUpdateOverlayRoomPayload {
   y?: number;
 }
 
+interface WsActiveShield {
+  allianceId: number;
+  allianceName: string;
+  allianceUuid: string;
+  canvasId: number;
+  expiresAt: string;
+  expiresAtMs?: number;
+  hqHeight: number;
+  hqWidth: number;
+  hqX: number;
+  hqY: number;
+  id: number;
+}
+
+interface WsGadgetSubTarget {
+  delayMs: number;
+  x: number;
+  y: number;
+}
+
 type WsServerMessage =
   | {
+      activeShields?: WsActiveShield[];
       authenticated: boolean;
       canvas: WsCanvasMeta | null;
       chunkSize: number;
+      gadgetCooldowns?: Record<string, number>;
+      gadgets?: Record<string, number>;
       quota: WsQuotaInfo | null;
       revision: number;
       type: 'welcome';
+      unlockedItems?: string[];
       user: WsAuthUser | null;
     }
   | ({ type: 'chunk_data' } & WsChunkPayload)
@@ -244,6 +313,54 @@ type WsServerMessage =
       code: string;
       message: string;
       type: 'chat_error';
+    }
+  | {
+      canvasId: number;
+      fuseMs: number;
+      gadgetId: string;
+      launchId: string;
+      orientation?: string;
+      subTargets?: WsGadgetSubTarget[];
+      type: 'gadget_launched';
+      userId: number;
+      username: string;
+      x: number;
+      y: number;
+    }
+  | {
+      blockedCount: number;
+      blockedShieldUuids: string[];
+      canvasId: number;
+      erased: Array<[number, number]>;
+      gadgetId: string;
+      isFinal: boolean;
+      launchId: string;
+      orientation?: string;
+      revision: number;
+      type: 'gadget_impact';
+      x: number;
+      y: number;
+    }
+  | {
+      cooldownSeconds: number;
+      fuseMs: number;
+      gadgetId: string;
+      launchId: string;
+      ok: boolean;
+      remainingQuantity: number;
+      subTargets?: WsGadgetSubTarget[];
+      type: 'gadget_ack';
+    }
+  | {
+      code: string;
+      message: string;
+      retryAfterSeconds?: number | null;
+      type: 'gadget_error';
+    }
+  | {
+      activeShields: WsActiveShield[];
+      canvasId: number;
+      type: 'shields_updated';
     };
 
 type WsMessageListener = (msg: WsServerMessage) => void;
@@ -377,7 +494,7 @@ class CanvasWsClient {
 
   public placePixels(
     canvasId: number,
-    pixels: Array<{ colorIndex: number; x: number; y: number }>
+    pixels: Array<{ colorIndex: number; customHex?: string; x: number; y: number }>
   ): boolean {
     if (pixels.length === 0) {
       return false;
@@ -435,18 +552,43 @@ class CanvasWsClient {
     });
   }
 
-  public sendChatMessage(channel: WsChatChannel, content: string): boolean {
-    return this.send({
+  public sendChatMessage(
+    channel: WsChatChannel,
+    content: string,
+    attachment?: WsChatAttachmentRequest | null
+  ): boolean {
+    const payload: Record<string, unknown> = {
       channel,
       content,
       type: 'chat_send',
-    });
+    };
+    if (attachment) {
+      payload.attachment = attachment;
+    }
+    return this.send(payload);
   }
 
   public deleteChatMessage(messageId: string): boolean {
     return this.send({
       messageId,
       type: 'chat_delete',
+    });
+  }
+
+  public useGadget(
+    canvasId: number,
+    gadgetId: string,
+    x: number,
+    y: number,
+    orientation?: 'horizontal' | 'vertical'
+  ): boolean {
+    return this.send({
+      canvasId,
+      gadgetId,
+      orientation,
+      type: 'use_gadget',
+      x,
+      y,
     });
   }
 
@@ -497,12 +639,19 @@ export {
 };
 
 export type {
+  WsActiveShield,
   WsAuthUser,
   WsCanvasMeta,
+  WsChatAttachment,
+  WsChatAttachmentAlliance,
+  WsChatAttachmentCoords,
+  WsChatAttachmentOverlay,
+  WsChatAttachmentRequest,
   WsChatChannel,
   WsChatMessage,
   WsChunkPayload,
   WsCreateOverlayRoomPayload,
+  WsGadgetSubTarget,
   WsOverlayRoom,
   WsPaletteColor,
   WsPlacedPixel,

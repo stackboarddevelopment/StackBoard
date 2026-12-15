@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B131E"/>
+      <stop offset="100%" stop-color="#111C2E"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#51E9F4" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="beam" x1="60" y1="200" x2="580" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3690EA" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#3690EA" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#51E9F4" stop-opacity="0.95"/>
+      <stop offset="78%" stop-color="#3690EA" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#3690EA" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="core" x1="80" y1="200" x2="560" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="20%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="80%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect width="640" height="400" fill="url(#grid)"/>
+  <circle cx="320" cy="200" r="144" stroke="#51E9F4" stroke-opacity="0.14" stroke-width="1.5"/>
+  <circle cx="320" cy="200" r="98" stroke="#51E9F4" stroke-opacity="0.26" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <rect x="52" y="172" width="536" height="56" rx="28" fill="url(#beam)" fill-opacity="0.35"/>
+  <rect x="64" y="186" width="512" height="28" rx="14" fill="url(#beam)"/>
+  <rect x="84" y="196" width="472" height="8" rx="4" fill="url(#core)"/>
+  <g fill="#51E9F4" fill-opacity="0.5">
+    <rect x="180" y="148" width="16" height="16" rx="4"/>
+    <rect x="276" y="236" width="16" height="16" rx="4"/>
+    <rect x="384" y="146" width="16" height="16" rx="4"/>
+    <rect x="448" y="236" width="16" height="16" rx="4"/>
+  </g>
+  <circle cx="320" cy="200" r="34" fill="#0B131E" stroke="#FFFFFF" stroke-width="2.5"/>
+  <circle cx="320" cy="200" r="14" fill="#51E9F4"/>
+</svg>

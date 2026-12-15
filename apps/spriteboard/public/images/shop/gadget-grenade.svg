@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171012"/>
+      <stop offset="100%" stop-color="#26161B"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#FF4500" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="52%" r="46%">
+      <stop offset="0%" stop-color="#FF4500" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FF4500" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="250" y1="130" x2="390" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFA800"/>
+      <stop offset="100%" stop-color="#FF4500"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect width="640" height="400" fill="url(#grid)"/>
+  <rect width="640" height="400" fill="url(#glow)"/>
+  <circle cx="320" cy="204" r="144" stroke="#FF4500" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <circle cx="320" cy="204" r="102" stroke="#FFA800" stroke-opacity="0.24" stroke-width="1.5"/>
+  <g fill="#FF4500" fill-opacity="0.22" stroke="#FFA800" stroke-opacity="0.45">
+    <rect x="148" y="138" width="26" height="26" rx="6"/>
+    <rect x="184" y="106" width="20" height="20" rx="5"/>
+    <rect x="464" y="138" width="26" height="26" rx="6"/>
+    <rect x="436" y="252" width="22" height="22" rx="5"/>
+    <rect x="172" y="246" width="22" height="22" rx="5"/>
+  </g>
+  <rect x="302" y="114" width="36" height="22" rx="6" fill="#2A1D21" stroke="#FFA800" stroke-width="2"/>
+  <circle cx="348" cy="122" r="12" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2"/>
+  <rect x="268" y="138" width="104" height="122" rx="38" fill="#181215" stroke="url(#accent)" stroke-width="3"/>
+  <path d="M276 182h88M276 214h88M320 138v122" stroke="#FF4500" stroke-opacity="0.45" stroke-width="2"/>
+  <circle cx="320" cy="198" r="16" fill="url(#accent)"/>
+</svg>

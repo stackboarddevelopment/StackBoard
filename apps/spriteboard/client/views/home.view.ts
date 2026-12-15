@@ -16,8 +16,15 @@ import {
   quantizeImageToPalette,
 } from '../utils/image-stamp.util.js';
 import {
+  type ActiveHqShield,
+  type GadgetId,
+  getCoinsBalance,
+} from '../services/coins.service.js';
+import {
   CanvasWsClient,
+  type WsActiveShield,
   type WsCanvasMeta,
+  type WsGadgetSubTarget,
   type WsOverlayRoom,
   type WsQuotaInfo,
   type WsServerMessage,
@@ -25,7 +32,14 @@ import {
 import { type ChatDrawerController, createChatDrawerController } from '../components/chat-drawer.component.js';
 import { currentUser, getApi, linkedAccounts, onAuthChange, setAuthState } from '../services/api.service.js';
 import { escapeHtml, registerViewCleanup } from '../utils/dom.util.js';
-import { getCoinsBalance } from '../services/coins.service.js';
+import {
+  hexToRgb,
+  hsvToHex,
+  hsvToRgb,
+  normalizeHexColor,
+  rgbToHex,
+  rgbToHsv,
+} from '../utils/color.util.js';
 import { i18n } from '../i18n/i18n.service.js';
 import { openAlliancesModal } from '../components/alliance-modal.component.js';
 import { openCanvasShopModal } from '../components/canvas-shop-modal.component.js';
@@ -52,10 +66,57 @@ interface StampPlacementState {
 }
 
 interface ActiveCanvasApiResponse {
+  activeShields?: ActiveHqShield[];
   canvas: WsCanvasMeta | null;
   chunkSize: number;
+  gadgets?: Record<string, number>;
   ok: boolean;
+  unlockedItems?: string[];
   wsUrl: string;
+}
+
+interface ActiveGadgetLaunchEffect {
+  fuseMs: number;
+  gadgetId: string;
+  launchId: string;
+  orientation: string;
+  startedAt: number;
+  subTargets: WsGadgetSubTarget[];
+  x: number;
+  y: number;
+}
+
+interface ActiveGadgetImpactEffect {
+  blockedCount: number;
+  gadgetId: string;
+  orientation: string;
+  startedAt: number;
+  x: number;
+  y: number;
+}
+
+interface PixelInfoApiResponse {
+  ok: boolean;
+  painted: boolean;
+  pixel: {
+    alliance: {
+      avatarUrl: string | null;
+      name: string;
+      role: string;
+      uuid: string;
+    } | null;
+    author: {
+      avatarUrl: string | null;
+      id: number;
+      username: string;
+    } | null;
+    colorIndex: number;
+    colorName: string | null;
+    hexColor: string;
+    updatedAt: string;
+    x: number;
+    y: number;
+  } | null;
 }
 
 interface HoveredPixel {
@@ -68,9 +129,27 @@ interface LivePixelOverride {
   revision: number;
 }
 
+const COLOR_TOOLS_PACK_ID = 'palette_expanded_16';
 const COOLDOWN_RING_RADIUS = 16;
 const COOLDOWN_RING_CIRCUMFERENCE = 2 * Math.PI * COOLDOWN_RING_RADIUS;
+const CUSTOM_COLOR_INDEX = 254;
+const GADGET_ICON_MAP: Record<GadgetId, string> = {
+  grenade: 'warning',
+  missile_barrage: 'grid_view',
+  nuclear_bomb: 'star',
+  orbital_laser: 'bolt',
+  tactical_missile: 'center_focus_strong',
+};
+const GADGET_IDS: GadgetId[] = [
+  'grenade',
+  'tactical_missile',
+  'missile_barrage',
+  'orbital_laser',
+  'nuclear_bomb',
+];
 const HQ_SIZE = 2000;
+const IMPACT_EFFECT_DURATION_MS = 750;
+const MAX_RECENT_CUSTOM_COLORS = 8;
 const MAX_COORD = 1_000_000;
 const MAX_OVERLAY_SIZE = 2000;
 const MAX_SYNCED_CHUNK_KEYS = 20000;
@@ -151,6 +230,27 @@ function hexToRgbTuple(hex: string): [number, number, number] {
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
+function getShieldExpiryMs(shield: WsActiveShield): number {
+  if (typeof shield.expiresAtMs === 'number' && shield.expiresAtMs > 0) {
+    return shield.expiresAtMs;
+  }
+  const parsed = Date.parse(shield.expiresAt);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function formatShieldRemaining(expiresAtMs: number): string {
+  const diffSec = Math.max(0, Math.floor((expiresAtMs - Date.now()) / 1000));
+  if (diffSec >= 3600) {
+    const h = Math.floor(diffSec / 3600);
+    const m = Math.floor((diffSec % 3600) / 60);
+    return `${h}h ${m}m`;
+  }
+  if (diffSec >= 60) {
+    return `${Math.ceil(diffSec / 60)}m`;
+  }
+  return `${diffSec}s`;
+}
+
 function pixelKey(x: number, y: number): string {
   return `${x},${y}`;
 }
@@ -196,6 +296,33 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   const multiSelectText = document.createElement('span');
   multiSelectText.textContent = i18n.t('canvas.multi_select_badge');
   multiSelectPill.appendChild(multiSelectText);
+
+  const eyedropperPill = document.createElement('div');
+  eyedropperPill.className = 'component-stage__pill component-stage__pill--sm';
+  eyedropperPill.setAttribute('data-ref', 'canvas-eyedropper-pill');
+  eyedropperPill.style.display = 'none';
+  const eyedropperHoverDot = document.createElement('span');
+  eyedropperHoverDot.className = 'component-stage__eyedropper-dot';
+  eyedropperHoverDot.setAttribute('data-ref', 'eyedropper-hover-dot');
+  eyedropperPill.appendChild(eyedropperHoverDot);
+  eyedropperPill.appendChild(createSvgIcon('colorize', 'component-stage__pill-icon'));
+  const eyedropperText = document.createElement('span');
+  eyedropperText.textContent = i18n.t('canvas.eyedropper_active_badge');
+  eyedropperPill.appendChild(eyedropperText);
+  const eyedropperHoverHex = document.createElement('span');
+  eyedropperHoverHex.className = 'component-stage__eyedropper-hex';
+  eyedropperHoverHex.setAttribute('data-ref', 'eyedropper-hover-hex');
+  eyedropperHoverHex.textContent = '#FFFFFF';
+  eyedropperPill.appendChild(eyedropperHoverHex);
+
+  const armedGadgetPill = document.createElement('div');
+  armedGadgetPill.className = 'component-stage__pill component-stage__pill--sm component-stage__pill--warning';
+  armedGadgetPill.setAttribute('data-ref', 'canvas-gadget-pill');
+  armedGadgetPill.style.display = 'none';
+  armedGadgetPill.appendChild(createSvgIcon('rocket_launch', 'component-stage__pill-icon'));
+  const armedGadgetText = document.createElement('span');
+  armedGadgetText.setAttribute('data-ref', 'canvas-gadget-pill-text');
+  armedGadgetPill.appendChild(armedGadgetText);
 
   const readOnlyPill = document.createElement('div');
   readOnlyPill.className = 'component-stage__pill component-stage__pill--sm component-stage__pill--warning';
@@ -302,6 +429,16 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   stampBtn.setAttribute('data-tooltip-placement', 'left');
   stampBtn.appendChild(createSvgIcon('photo_library', 'component-stage__pill-icon'));
 
+  const gadgetsBtn = document.createElement('button');
+  gadgetsBtn.type = 'button';
+  gadgetsBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
+  gadgetsBtn.setAttribute('data-ref', 'btn-open-gadgets');
+  gadgetsBtn.setAttribute('aria-label', i18n.t('gadgets.hud_btn'));
+  gadgetsBtn.setAttribute('data-tooltip', i18n.t('gadgets.hud_btn'));
+  gadgetsBtn.setAttribute('data-tooltip-placement', 'left');
+  gadgetsBtn.setAttribute('aria-expanded', 'false');
+  gadgetsBtn.appendChild(createSvgIcon('rocket_launch', 'component-stage__pill-icon'));
+
   const chatBtn = document.createElement('button');
   chatBtn.type = 'button';
   chatBtn.className = 'component-stage__pill component-stage__pill--interactive component-stage__pill--icon';
@@ -318,6 +455,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   hudRightRailEl.appendChild(alliancesBtn);
   hudRightRailEl.appendChild(shopBtn);
   hudRightRailEl.appendChild(stampBtn);
+  hudRightRailEl.appendChild(gadgetsBtn);
   hudRightRailEl.appendChild(chatBtn);
   hudRightRailEl.appendChild(goHqBtn);
   hudRightRailEl.appendChild(defineHqBtn);
@@ -338,6 +476,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
 
   hudLeftEl.appendChild(namePill);
   hudLeftEl.appendChild(multiSelectPill);
+  hudLeftEl.appendChild(eyedropperPill);
+  hudLeftEl.appendChild(armedGadgetPill);
   hudRightEl.appendChild(readOnlyPill);
   hudRightEl.appendChild(coinsPill);
   hudRightEl.appendChild(coordsPill);
@@ -357,6 +497,136 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   const paletteBarEl = document.createElement('div');
   paletteBarEl.className = 'component-stage__palette-bar is-hidden';
   paletteBarEl.setAttribute('data-ref', 'canvas-palette');
+
+  const colorPickerBarEl = document.createElement('div');
+  colorPickerBarEl.className = 'component-stage__picker-bar is-hidden';
+  colorPickerBarEl.setAttribute('data-ref', 'canvas-color-picker-bar');
+
+  const pickerHeadEl = document.createElement('div');
+  pickerHeadEl.className = 'component-stage__picker-head';
+
+  const pickerTitleWrap = document.createElement('div');
+  pickerTitleWrap.className = 'component-stage__picker-title-wrap';
+
+  const pickerBackBtn = document.createElement('button');
+  pickerBackBtn.type = 'button';
+  pickerBackBtn.className = 'component-stage__picker-icon-btn';
+  pickerBackBtn.setAttribute('data-ref', 'btn-picker-back');
+  pickerBackBtn.setAttribute('aria-label', i18n.t('canvas.color_picker_back'));
+  pickerBackBtn.setAttribute('data-tooltip', i18n.t('canvas.color_picker_back'));
+  pickerBackBtn.setAttribute('data-tooltip-placement', 'top');
+  pickerBackBtn.appendChild(createSvgIcon('arrow_back', 'component-stage__picker-icon'));
+
+  const pickerTitleEl = document.createElement('span');
+  pickerTitleEl.className = 'component-stage__picker-title';
+  pickerTitleEl.textContent = i18n.t('canvas.color_picker_title');
+
+  pickerTitleWrap.appendChild(pickerBackBtn);
+  pickerTitleWrap.appendChild(pickerTitleEl);
+
+  const pickerHeadActions = document.createElement('div');
+  pickerHeadActions.className = 'component-stage__picker-head-actions';
+
+  const pickerEyedropperBtn = document.createElement('button');
+  pickerEyedropperBtn.type = 'button';
+  pickerEyedropperBtn.className = 'component-stage__picker-icon-btn';
+  pickerEyedropperBtn.setAttribute('data-ref', 'btn-picker-eyedropper');
+  pickerEyedropperBtn.setAttribute('aria-label', i18n.t('canvas.eyedropper_btn'));
+  pickerEyedropperBtn.setAttribute('data-tooltip', i18n.t('canvas.eyedropper_btn'));
+  pickerEyedropperBtn.setAttribute('data-tooltip-placement', 'top');
+  pickerEyedropperBtn.appendChild(createSvgIcon('colorize', 'component-stage__picker-icon'));
+
+  const pickerCloseBtn = document.createElement('button');
+  pickerCloseBtn.type = 'button';
+  pickerCloseBtn.className = 'component-stage__picker-icon-btn';
+  pickerCloseBtn.setAttribute('data-ref', 'btn-picker-close');
+  pickerCloseBtn.setAttribute('aria-label', i18n.t('common.close'));
+  pickerCloseBtn.setAttribute('data-tooltip', i18n.t('common.close'));
+  pickerCloseBtn.setAttribute('data-tooltip-placement', 'top');
+  pickerCloseBtn.appendChild(createSvgIcon('close', 'component-stage__picker-icon'));
+
+  pickerHeadActions.appendChild(pickerEyedropperBtn);
+  pickerHeadActions.appendChild(pickerCloseBtn);
+  pickerHeadEl.appendChild(pickerTitleWrap);
+  pickerHeadEl.appendChild(pickerHeadActions);
+
+  const pickerSvEl = document.createElement('div');
+  pickerSvEl.className = 'component-stage__picker-sv';
+  pickerSvEl.setAttribute('data-ref', 'color-picker-sv');
+  const pickerSvWhite = document.createElement('div');
+  pickerSvWhite.className = 'component-stage__picker-sv-white';
+  const pickerSvBlack = document.createElement('div');
+  pickerSvBlack.className = 'component-stage__picker-sv-black';
+  const pickerSvThumb = document.createElement('div');
+  pickerSvThumb.className = 'component-stage__picker-sv-thumb';
+  pickerSvThumb.setAttribute('data-ref', 'color-picker-sv-thumb');
+  pickerSvEl.appendChild(pickerSvWhite);
+  pickerSvEl.appendChild(pickerSvBlack);
+  pickerSvEl.appendChild(pickerSvThumb);
+
+  const pickerHueEl = document.createElement('div');
+  pickerHueEl.className = 'component-stage__picker-hue';
+  pickerHueEl.setAttribute('data-ref', 'color-picker-hue');
+  const pickerHueThumb = document.createElement('div');
+  pickerHueThumb.className = 'component-stage__picker-hue-thumb';
+  pickerHueThumb.setAttribute('data-ref', 'color-picker-hue-thumb');
+  pickerHueEl.appendChild(pickerHueThumb);
+
+  const pickerFooterEl = document.createElement('div');
+  pickerFooterEl.className = 'component-stage__picker-footer';
+
+  const pickerPreviewEl = document.createElement('span');
+  pickerPreviewEl.className = 'component-stage__picker-preview';
+  pickerPreviewEl.setAttribute('data-ref', 'color-picker-preview');
+
+  const pickerHexInput = document.createElement('input');
+  pickerHexInput.type = 'text';
+  pickerHexInput.className = 'component-stage__picker-hex';
+  pickerHexInput.setAttribute('data-ref', 'color-picker-hex-input');
+  pickerHexInput.setAttribute('maxlength', '7');
+  pickerHexInput.setAttribute('autocomplete', 'off');
+  pickerHexInput.setAttribute('spellcheck', 'false');
+  pickerHexInput.setAttribute('aria-label', i18n.t('canvas.color_picker_hex_label'));
+  pickerHexInput.placeholder = '#000000';
+
+  const pickerApplyBtn = document.createElement('button');
+  pickerApplyBtn.type = 'button';
+  pickerApplyBtn.className = 'component-stage__picker-apply';
+  pickerApplyBtn.setAttribute('data-ref', 'btn-picker-apply');
+  pickerApplyBtn.appendChild(createSvgIcon('check', 'component-stage__picker-icon'));
+  const pickerApplyLabel = document.createElement('span');
+  pickerApplyLabel.textContent = i18n.t('canvas.color_picker_apply');
+  pickerApplyBtn.appendChild(pickerApplyLabel);
+
+  pickerFooterEl.appendChild(pickerPreviewEl);
+  pickerFooterEl.appendChild(pickerHexInput);
+  pickerFooterEl.appendChild(pickerApplyBtn);
+
+  const pickerRecentsWrapEl = document.createElement('div');
+  pickerRecentsWrapEl.className = 'component-stage__picker-recents-wrap is-hidden';
+  pickerRecentsWrapEl.setAttribute('data-ref', 'color-picker-recents-wrap');
+  const pickerRecentsLabelEl = document.createElement('span');
+  pickerRecentsLabelEl.className = 'component-stage__picker-recents-label';
+  pickerRecentsLabelEl.textContent = i18n.t('canvas.color_picker_recent');
+  const pickerRecentsListEl = document.createElement('div');
+  pickerRecentsListEl.className = 'component-stage__picker-recents';
+  pickerRecentsListEl.setAttribute('data-ref', 'color-picker-recents');
+  pickerRecentsWrapEl.appendChild(pickerRecentsLabelEl);
+  pickerRecentsWrapEl.appendChild(pickerRecentsListEl);
+
+  colorPickerBarEl.appendChild(pickerHeadEl);
+  colorPickerBarEl.appendChild(pickerSvEl);
+  colorPickerBarEl.appendChild(pickerHueEl);
+  colorPickerBarEl.appendChild(pickerFooterEl);
+  colorPickerBarEl.appendChild(pickerRecentsWrapEl);
+
+  const pixelInfoBarEl = document.createElement('div');
+  pixelInfoBarEl.className = 'component-stage__info-bar is-hidden';
+  pixelInfoBarEl.setAttribute('data-ref', 'canvas-pixel-info-bar');
+
+  const gadgetsBarEl = document.createElement('div');
+  gadgetsBarEl.className = 'component-stage__gadgets-bar is-hidden';
+  gadgetsBarEl.setAttribute('data-ref', 'canvas-gadgets-bar');
 
   const dockEl = document.createElement('div');
   dockEl.className = 'component-stage__dock';
@@ -381,6 +651,16 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   actionBtn.setAttribute('data-ref', 'btn-canvas-action');
   actionBtn.setAttribute('data-tooltip', i18n.t('canvas.multi_select_hint'));
   actionBtn.setAttribute('data-tooltip-placement', 'top');
+
+  const pixelInfoBtn = document.createElement('button');
+  pixelInfoBtn.type = 'button';
+  pixelInfoBtn.className = 'component-stage__clear-btn is-hidden';
+  pixelInfoBtn.setAttribute('data-ref', 'btn-pixel-info');
+  pixelInfoBtn.setAttribute('aria-label', i18n.t('canvas.pixel_info_btn'));
+  pixelInfoBtn.setAttribute('data-tooltip', i18n.t('canvas.pixel_info_btn'));
+  pixelInfoBtn.setAttribute('data-tooltip-placement', 'top');
+  pixelInfoBtn.setAttribute('aria-expanded', 'false');
+  pixelInfoBtn.appendChild(createSvgIcon('info', 'component-stage__clear-icon'));
 
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
@@ -430,6 +710,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
 
   dockEl.appendChild(colorTriggerBtn);
   dockEl.appendChild(actionBtn);
+  dockEl.appendChild(pixelInfoBtn);
   dockEl.appendChild(clearBtn);
   dockEl.appendChild(cooldownBtn);
 
@@ -448,6 +729,9 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   guestDockEl.appendChild(guestGoogleBtn);
 
   toolbarWrapEl.appendChild(paletteBarEl);
+  toolbarWrapEl.appendChild(colorPickerBarEl);
+  toolbarWrapEl.appendChild(pixelInfoBarEl);
+  toolbarWrapEl.appendChild(gadgetsBarEl);
   toolbarWrapEl.appendChild(dockEl);
   toolbarWrapEl.appendChild(guestDockEl);
   stage.appendChild(toolbarWrapEl);
@@ -455,6 +739,9 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   let board: WsCanvasMeta | null = null;
   let chunkSize = 64;
   let wsUrl = '';
+  let unlockedItems = new Set<string>();
+  let userGadgets: Record<string, number> = {};
+  let activeShields: WsActiveShield[] = [];
   let loadFailed = false;
 
   try {
@@ -463,6 +750,9 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       board = res.canvas;
       chunkSize = res.chunkSize || 64;
       wsUrl = res.wsUrl || '';
+      unlockedItems = new Set<string>(res.unlockedItems || []);
+      userGadgets = { ...(res.gadgets || {}) };
+      activeShields = [...(res.activeShields || [])];
     }
   } catch {
     loadFailed = true;
@@ -509,7 +799,21 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   let inFlightViewportKey = '';
   let lastSyncedViewportKey = '';
   let selectedColorIndex = board.palette.length > 0 ? board.palette[0].colorIndex : 0;
+  let selectedCustomHex: string | null = null;
   let isPaletteOpen = false;
+  let isColorPickerOpen = false;
+  let isEyedropperActive = false;
+  let isGadgetsBarOpen = false;
+  let armedGadgetId: GadgetId | null = null;
+  let armedLaserOrientation: 'horizontal' | 'vertical' = 'horizontal';
+  let gadgetCooldownUntilMs: Record<string, number> = {};
+  let lastGadgetBarRenderSec = -1;
+  const activeLaunchEffects = new Map<string, ActiveGadgetLaunchEffect>();
+  const activeImpactEffects: ActiveGadgetImpactEffect[] = [];
+  let pickerHue = 195;
+  let pickerSat = 0.85;
+  let pickerVal = 0.92;
+  const recentCustomColors: string[] = [];
   let isSubmitting = false;
   let quota: WsQuotaInfo = {
     available: board.pixelBatchLimit,
@@ -776,19 +1080,518 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     cooldownLabelEl.appendChild(createSvgIcon('bolt', 'component-stage__cooldown-icon'));
   }
 
+  function hasColorTools(): boolean {
+    return Boolean(currentUser && unlockedItems.has(COLOR_TOOLS_PACK_ID));
+  }
+
+  function getActiveHexColor(): string {
+    if (selectedCustomHex) {
+      return selectedCustomHex;
+    }
+    if (!board) {
+      return '#09090B';
+    }
+    const found = board.palette.find((p) => p.colorIndex === selectedColorIndex) || board.palette[0];
+    return found ? found.hexColor : '#09090B';
+  }
+
+  function pushRecentCustomColor(hex: string): void {
+    const norm = normalizeHexColor(hex);
+    if (!norm) {
+      return;
+    }
+    const existingIdx = recentCustomColors.indexOf(norm);
+    if (existingIdx !== -1) {
+      recentCustomColors.splice(existingIdx, 1);
+    }
+    recentCustomColors.unshift(norm);
+    if (recentCustomColors.length > MAX_RECENT_CUSTOM_COLORS) {
+      recentCustomColors.length = MAX_RECENT_CUSTOM_COLORS;
+    }
+    if (isColorPickerOpen) {
+      renderRecentCustomColors();
+    }
+  }
+
+  function syncPickerHsvFromHex(hex: string): void {
+    const [r, g, b] = hexToRgb(hex);
+    const hsv = rgbToHsv(r, g, b);
+    pickerHue = hsv.h;
+    pickerSat = hsv.s;
+    pickerVal = hsv.v;
+    if (isColorPickerOpen) {
+      syncColorPickerUi(true);
+    }
+  }
+
+  function syncColorPickerUi(syncInput: boolean): void {
+    const hueRgb = hsvToRgb(pickerHue, 1, 1);
+    pickerSvEl.style.backgroundColor = rgbToHex(hueRgb[0], hueRgb[1], hueRgb[2]);
+    pickerSvThumb.style.left = `${clamp(pickerSat * 100, 0, 100)}%`;
+    pickerSvThumb.style.top = `${clamp((1 - pickerVal) * 100, 0, 100)}%`;
+    const currentHex = hsvToHex(pickerHue, pickerSat, pickerVal);
+    pickerSvThumb.style.backgroundColor = currentHex;
+    pickerHueThumb.style.left = `${clamp((pickerHue / 360) * 100, 0, 100)}%`;
+    pickerHueThumb.style.backgroundColor = rgbToHex(hueRgb[0], hueRgb[1], hueRgb[2]);
+    pickerPreviewEl.style.backgroundColor = currentHex;
+    if (syncInput || document.activeElement !== pickerHexInput) {
+      pickerHexInput.value = currentHex;
+    }
+  }
+
+  function renderRecentCustomColors(): void {
+    pickerRecentsListEl.innerHTML = '';
+    if (recentCustomColors.length === 0) {
+      pickerRecentsWrapEl.classList.add('is-hidden');
+      return;
+    }
+    pickerRecentsWrapEl.classList.remove('is-hidden');
+    for (const hex of recentCustomColors) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'component-stage__picker-recent-swatch';
+      btn.style.backgroundColor = hex;
+      btn.setAttribute('data-tooltip', hex);
+      btn.setAttribute('data-tooltip-placement', 'top');
+      btn.setAttribute('aria-label', hex);
+      btn.addEventListener('click', () => {
+        syncPickerHsvFromHex(hex);
+        syncColorPickerUi(true);
+      });
+      pickerRecentsListEl.appendChild(btn);
+    }
+  }
+
+  function applyColorPickerSelection(hex: string): void {
+    const normalized = normalizeHexColor(hex);
+    if (!normalized || !hasColorTools()) {
+      return;
+    }
+    const unlockedMatch = getUnlockedPalette().find(
+      (entry) => entry.hexColor.toUpperCase() === normalized
+    );
+    if (unlockedMatch) {
+      selectedColorIndex = unlockedMatch.colorIndex;
+      selectedCustomHex = null;
+    } else {
+      selectedColorIndex = CUSTOM_COLOR_INDEX;
+      selectedCustomHex = normalized;
+      pushRecentCustomColor(normalized);
+    }
+    syncPickerHsvFromHex(normalized);
+    rebuildPalette();
+    setColorPickerOpen(false);
+  }
+
+  function getGadgetCooldownRemaining(gid: string): number {
+    const until = Number(gadgetCooldownUntilMs[gid] || 0);
+    return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  }
+
+  function setGadgetCooldown(gid: string, seconds: number): void {
+    if (seconds > 0) {
+      gadgetCooldownUntilMs[gid] = Date.now() + seconds * 1000;
+    } else {
+      delete gadgetCooldownUntilMs[gid];
+    }
+  }
+
+  function syncGadgetTargetingVisuals(): void {
+    const active = armedGadgetId !== null && Boolean(currentUser) && !isPlacingHqFor;
+    stage.classList.toggle('is-targeting', active);
+    if (!active || !armedGadgetId) {
+      armedGadgetPill.style.display = 'none';
+      return;
+    }
+    const gName = i18n.t(`shop.gadget_${armedGadgetId}_name`);
+    armedGadgetText.textContent =
+      armedGadgetId === 'orbital_laser'
+        ? i18n.t('gadgets.armed_laser_hint', { name: gName })
+        : i18n.t('gadgets.armed_badge', { name: gName });
+    armedGadgetPill.style.display = '';
+  }
+
+  function disarmGadget(): void {
+    if (armedGadgetId === null) {
+      return;
+    }
+    armedGadgetId = null;
+    syncGadgetTargetingVisuals();
+    scheduleRender();
+  }
+
+  function renderGadgetsBar(): void {
+    if (!isGadgetsBarOpen) {
+      gadgetsBarEl.classList.add('is-hidden');
+      gadgetsBarEl.innerHTML = '';
+      return;
+    }
+    gadgetsBarEl.classList.remove('is-hidden');
+    const itemsHtml = GADGET_IDS.map((gid) => {
+      const qty = Number(userGadgets[gid] || 0);
+      const cd = getGadgetCooldownRemaining(gid);
+      const isArmed = armedGadgetId === gid;
+      const iconName = GADGET_ICON_MAP[gid];
+      const name = i18n.t(`shop.gadget_${gid}_name`);
+      return `
+        <button
+          type="button"
+          class="component-stage__gadget-btn ${isArmed ? 'is-active' : ''} ${qty <= 0 ? 'is-empty' : ''}"
+          data-action="select-gadget"
+          data-gadget-id="${gid}"
+          data-tooltip="${escapeHtml(qty > 0 ? i18n.t(`shop.gadget_${gid}_desc`) : i18n.t('gadgets.empty_buy_hint'))}"
+          data-tooltip-placement="top"
+        >
+          <svg class="component-stage__gadget-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg#${iconName}" xlink:href="/icons.svg#${iconName}"></use></svg>
+          <span>${escapeHtml(name)}</span>
+          <span class="component-stage__gadget-qty">×${qty}</span>
+          ${cd > 0 ? `<span class="component-stage__gadget-cd">${escapeHtml(i18n.t('gadgets.cooldown_short', { seconds: String(cd) }))}</span>` : ''}
+        </button>
+      `;
+    }).join('');
+
+    gadgetsBarEl.innerHTML = `
+      <div class="component-stage__gadgets-head">
+        <span class="component-stage__gadgets-title">${escapeHtml(i18n.t('gadgets.bar_title'))}</span>
+        <span class="component-stage__gadgets-hint">${escapeHtml(i18n.t('gadgets.empty_buy_hint'))}</span>
+      </div>
+      <div class="component-stage__gadgets-row">${itemsHtml}</div>
+    `;
+
+    gadgetsBarEl.querySelectorAll<HTMLButtonElement>('[data-action="select-gadget"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const gid = btn.getAttribute('data-gadget-id') as GadgetId | null;
+        if (!gid) return;
+        const qty = Number(userGadgets[gid] || 0);
+        if (qty <= 0) {
+          setGadgetsBarOpen(false);
+          openUnifiedShop('content');
+          return;
+        }
+        const cd = getGadgetCooldownRemaining(gid);
+        if (cd > 0) {
+          toast.warning(`${i18n.t(`shop.gadget_${gid}_name`)} · ${i18n.t('gadgets.cooldown_short', { seconds: String(cd) })}`);
+          return;
+        }
+        if (armedGadgetId === gid) {
+          disarmGadget();
+          setGadgetsBarOpen(false);
+          return;
+        }
+        if (isEyedropperActive) {
+          setEyedropperActive(false);
+        }
+        armedGadgetId = gid;
+        setGadgetsBarOpen(false);
+        syncGadgetTargetingVisuals();
+        scheduleRender();
+      });
+    });
+  }
+
+  function setGadgetsBarOpen(open: boolean): void {
+    if (open && !currentUser) {
+      return;
+    }
+    if (open) {
+      if (isPaletteOpen) setPaletteOpen(false);
+      if (isColorPickerOpen) setColorPickerOpen(false);
+      if (isPixelInfoOpen) setPixelInfoOpen(false);
+    }
+    isGadgetsBarOpen = open;
+    gadgetsBtn.classList.toggle('is-active', open);
+    gadgetsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    renderGadgetsBar();
+  }
+
+  function setEyedropperActive(active: boolean): void {
+    if (active && (!hasColorTools() || !board || isPlacingHqFor || !currentUser)) {
+      return;
+    }
+    isEyedropperActive = active;
+    stage.classList.toggle('is-eyedropper', active);
+    eyedropperPill.style.display = active ? '' : 'none';
+    if (active) {
+      disarmGadget();
+      setPaletteOpen(false);
+      setColorPickerOpen(false);
+      setGadgetsBarOpen(false);
+      const previewHex = hoveredPixel ? sampleCanvasPixelHex(hoveredPixel.x, hoveredPixel.y) : getActiveHexColor();
+      eyedropperHoverDot.style.backgroundColor = previewHex;
+      eyedropperHoverHex.textContent = previewHex;
+    }
+    paletteBarEl.querySelector<HTMLElement>('[data-ref="btn-eyedropper"]')?.classList.toggle('is-active', active);
+    syncMultiSelectVisuals();
+  }
+
+  function setColorPickerOpen(open: boolean): void {
+    if (open && !hasColorTools()) {
+      return;
+    }
+    if (open) {
+      if (isPaletteOpen) {
+        setPaletteOpen(false);
+      }
+      if (isPixelInfoOpen) {
+        setPixelInfoOpen(false);
+      }
+      if (isGadgetsBarOpen) {
+        setGadgetsBarOpen(false);
+      }
+      if (isEyedropperActive) {
+        setEyedropperActive(false);
+      }
+      syncPickerHsvFromHex(getActiveHexColor());
+      isColorPickerOpen = true;
+      colorPickerBarEl.classList.remove('is-hidden');
+      syncColorPickerUi(true);
+      renderRecentCustomColors();
+      colorTriggerBtn.classList.add('is-active');
+      colorTriggerBtn.setAttribute('aria-expanded', 'true');
+      return;
+    }
+    isColorPickerOpen = false;
+    colorPickerBarEl.classList.add('is-hidden');
+    colorTriggerBtn.classList.toggle('is-active', isPaletteOpen);
+    colorTriggerBtn.setAttribute('aria-expanded', isPaletteOpen ? 'true' : 'false');
+  }
+
   function updateColorTriggerDot(): void {
     if (!board) {
       return;
     }
-    const found = board.palette.find((p) => p.colorIndex === selectedColorIndex) || board.palette[0];
-    colorDotEl.style.backgroundColor = found ? found.hexColor : '#09090b';
+    colorDotEl.style.backgroundColor = getActiveHexColor();
   }
 
   function setPaletteOpen(open: boolean): void {
+    if (open && isPixelInfoOpen) {
+      setPixelInfoOpen(false);
+    }
+    if (open && isColorPickerOpen) {
+      setColorPickerOpen(false);
+    }
+    if (open && isGadgetsBarOpen) {
+      setGadgetsBarOpen(false);
+    }
     isPaletteOpen = open;
     paletteBarEl.classList.toggle('is-hidden', !open);
-    colorTriggerBtn.classList.toggle('is-active', open);
-    colorTriggerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    colorTriggerBtn.classList.toggle('is-active', open || isColorPickerOpen);
+    colorTriggerBtn.setAttribute('aria-expanded', open || isColorPickerOpen ? 'true' : 'false');
+  }
+
+  let isPixelInfoOpen = false;
+  let pixelInfoKey = '';
+  let pixelInfoLoading = false;
+  let pixelInfoError = false;
+  let pixelInfoPainted = false;
+  let pixelInfoData: PixelInfoApiResponse['pixel'] = null;
+  let pixelInfoRequestSeq = 0;
+  let cachedPaintedTargetKey = '';
+  let cachedPaintedResult = false;
+
+  function sampleCanvasPixelHex(x: number, y: number): string {
+    if (!board) {
+      return '#FFFFFF';
+    }
+    const override = liveOverrides.get(pixelKey(x, y));
+    if (override) {
+      return normalizeHexColor(override.hexColor) || '#FFFFFF';
+    }
+    const cx = Math.floor(x / chunkSize);
+    const cy = Math.floor(y / chunkSize);
+    const entry = chunkCanvases.get(chunkKey(cx, cy));
+    if (!entry) {
+      return '#FFFFFF';
+    }
+    const lx = x - cx * chunkSize;
+    const ly = y - cy * chunkSize;
+    const sample = entry.ctx.getImageData(lx, ly, 1, 1).data;
+    if (sample[3] === 0) {
+      return '#FFFFFF';
+    }
+    return rgbToHex(sample[0], sample[1], sample[2]);
+  }
+
+  function isPixelPainted(x: number, y: number): boolean {
+    if (!board) return false;
+    const key = pixelKey(x, y);
+    if (liveOverrides.has(key)) {
+      return true;
+    }
+    const cx = Math.floor(x / chunkSize);
+    const cy = Math.floor(y / chunkSize);
+    const entry = chunkCanvases.get(chunkKey(cx, cy));
+    if (!entry) {
+      return false;
+    }
+    const lx = x - cx * chunkSize;
+    const ly = y - cy * chunkSize;
+    const sample = entry.ctx.getImageData(lx, ly, 1, 1).data;
+    return sample[3] > 0;
+  }
+
+  function getSinglePaintedSelection(): HoveredPixel | null {
+    if (selectedPixels.size !== 1) {
+      return null;
+    }
+    const first = selectedPixels.values().next().value as HoveredPixel | undefined;
+    if (!first) {
+      return null;
+    }
+    const key = pixelKey(first.x, first.y);
+    if (cachedPaintedTargetKey !== key) {
+      cachedPaintedTargetKey = key;
+      cachedPaintedResult = isPixelPainted(first.x, first.y);
+    }
+    return cachedPaintedResult ? first : null;
+  }
+
+  function formatPixelUpdatedTime(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    return date.toLocaleString(i18n.getLanguage(), {
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      month: 'short',
+    });
+  }
+
+  function renderPixelInfoBar(): void {
+    if (!isPixelInfoOpen) {
+      pixelInfoBarEl.classList.add('is-hidden');
+      pixelInfoBarEl.innerHTML = '';
+      return;
+    }
+
+    pixelInfoBarEl.classList.remove('is-hidden');
+
+    if (pixelInfoLoading) {
+      pixelInfoBarEl.innerHTML = `<div class="component-stage__info-status">${escapeHtml(i18n.t('common.loading'))}</div>`;
+      return;
+    }
+
+    if (pixelInfoError) {
+      pixelInfoBarEl.innerHTML = `<div class="component-stage__info-status">${escapeHtml(i18n.t('canvas.pixel_info_error'))}</div>`;
+      return;
+    }
+
+    if (!pixelInfoPainted || !pixelInfoData) {
+      pixelInfoBarEl.innerHTML = `<div class="component-stage__info-status">${escapeHtml(i18n.t('canvas.pixel_info_unpainted'))}</div>`;
+      return;
+    }
+
+    const authorName = pixelInfoData.author?.username || i18n.t('canvas.pixel_info_unknown_author');
+
+    const allianceHtml = pixelInfoData.alliance
+      ? `<button
+           type="button"
+           class="component-stage__info-alliance"
+           data-action="pixel-info-open-alliance"
+           data-alliance-uuid="${escapeHtml(pixelInfoData.alliance.uuid)}"
+         >
+           <span class="component-icon">groups</span>
+           <span>${escapeHtml(pixelInfoData.alliance.name)}</span>
+         </button>`
+      : `<span class="component-stage__info-alliance component-stage__info-alliance--none">
+           <span class="component-icon">groups</span>
+           <span>${escapeHtml(i18n.t('canvas.pixel_info_no_alliance'))}</span>
+         </span>`;
+
+    const colorLabel = pixelInfoData.colorName || pixelInfoData.hexColor;
+    const formattedDate = formatPixelUpdatedTime(pixelInfoData.updatedAt);
+
+    pixelInfoBarEl.innerHTML = `
+      <div class="component-stage__info-top">
+        <div class="component-stage__info-author">
+          <span class="component-stage__info-name">${escapeHtml(authorName)}</span>
+        </div>
+        ${allianceHtml}
+      </div>
+      <div class="component-stage__info-meta">
+        <span class="component-stage__info-chip">
+          <span class="component-stage__info-swatch" style="background-color: ${escapeHtml(pixelInfoData.hexColor)};"></span>
+          <span>${escapeHtml(colorLabel)}</span>
+        </span>
+        <span class="component-stage__info-chip component-stage__info-coords">
+          ${pixelInfoData.x}, ${pixelInfoData.y}
+        </span>
+        ${formattedDate ? `<span class="component-stage__info-chip">${escapeHtml(formattedDate)}</span>` : ''}
+      </div>
+    `;
+
+    renderIcons(pixelInfoBarEl);
+
+    pixelInfoBarEl.querySelector<HTMLElement>('[data-action="pixel-info-open-alliance"]')?.addEventListener('click', () => {
+      const uuid = pixelInfoData?.alliance?.uuid || '';
+      if (!uuid) return;
+      setPixelInfoOpen(false);
+      openAlliancesView(uuid);
+    });
+  }
+
+  async function fetchPixelInfo(target: HoveredPixel): Promise<void> {
+    const reqKey = pixelKey(target.x, target.y);
+    const seq = ++pixelInfoRequestSeq;
+    pixelInfoKey = reqKey;
+    pixelInfoLoading = true;
+    pixelInfoError = false;
+    renderPixelInfoBar();
+
+    try {
+      const res = await getApi<PixelInfoApiResponse>(`/api/canvas/pixel?x=${target.x}&y=${target.y}`);
+      if (seq !== pixelInfoRequestSeq || !isPixelInfoOpen || pixelInfoKey !== reqKey) {
+        return;
+      }
+      pixelInfoLoading = false;
+      if (!res || !res.ok) {
+        pixelInfoError = true;
+      } else {
+        pixelInfoPainted = Boolean(res.painted);
+        pixelInfoData = res.pixel || null;
+      }
+      renderPixelInfoBar();
+    } catch {
+      if (seq !== pixelInfoRequestSeq || !isPixelInfoOpen || pixelInfoKey !== reqKey) {
+        return;
+      }
+      pixelInfoLoading = false;
+      pixelInfoError = true;
+      renderPixelInfoBar();
+    }
+  }
+
+  function setPixelInfoOpen(open: boolean): void {
+    if (open && isPaletteOpen) {
+      setPaletteOpen(false);
+    }
+    if (open && isColorPickerOpen) {
+      setColorPickerOpen(false);
+    }
+    if (open && isGadgetsBarOpen) {
+      setGadgetsBarOpen(false);
+    }
+    if (!open) {
+      isPixelInfoOpen = false;
+      pixelInfoKey = '';
+      pixelInfoLoading = false;
+      pixelInfoError = false;
+      pixelInfoBtn.classList.remove('is-active');
+      pixelInfoBtn.setAttribute('aria-expanded', 'false');
+      renderPixelInfoBar();
+      return;
+    }
+
+    const single = getSinglePaintedSelection();
+    if (!single) {
+      return;
+    }
+    isPixelInfoOpen = true;
+    pixelInfoBtn.classList.add('is-active');
+    pixelInfoBtn.setAttribute('aria-expanded', 'true');
+    void fetchPixelInfo(single);
   }
 
   function advanceQuotaFromClock(): void {
@@ -874,6 +1677,29 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     guestDockEl.classList.toggle('is-hidden', isLoggedIn);
     if (!isLoggedIn && isPaletteOpen) {
       setPaletteOpen(false);
+    }
+    if (!isLoggedIn && isColorPickerOpen) {
+      setColorPickerOpen(false);
+    }
+    if (!isLoggedIn && isEyedropperActive) {
+      setEyedropperActive(false);
+    }
+    if (!isLoggedIn && isPixelInfoOpen) {
+      setPixelInfoOpen(false);
+    }
+    if (!isLoggedIn && isGadgetsBarOpen) {
+      setGadgetsBarOpen(false);
+    }
+    if (!isLoggedIn && armedGadgetId !== null) {
+      disarmGadget();
+    }
+
+    const singlePainted = isLoggedIn ? getSinglePaintedSelection() : null;
+    pixelInfoBtn.classList.toggle('is-hidden', !singlePainted);
+    if (!singlePainted && isPixelInfoOpen) {
+      setPixelInfoOpen(false);
+    } else if (singlePainted && isPixelInfoOpen && pixelKey(singlePainted.x, singlePainted.y) !== pixelInfoKey) {
+      void fetchPixelInfo(singlePainted);
     }
 
     const selectedCount = selectedPixels.size;
@@ -983,6 +1809,21 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     scheduleVisibleChunksFetch();
     scheduleRender();
     toast.info(i18n.t('alliances.teleported_hq', { name: alliance.name }));
+  }
+
+  function teleportToCoords(x: number, y: number): void {
+    if (viewportWidth <= 0 || viewportHeight <= 0) {
+      return;
+    }
+    const targetX = Math.round(x);
+    const targetY = Math.round(y);
+    zoom = clamp(Math.max(zoom, 6), minZoom, maxZoom);
+    panX = Math.round(viewportWidth / 2 - targetX * zoom);
+    panY = Math.round(viewportHeight / 2 - targetY * zoom);
+    clampPan();
+    scheduleVisibleChunksFetch();
+    scheduleRender();
+    toast.info(i18n.t('chat.coords_teleported', { x: targetX, y: targetY }));
   }
 
   async function startHqPlacementMode(alliance: AllianceSummary): Promise<void> {
@@ -1325,6 +2166,20 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       insufficientCoins;
   }
 
+  function getUnlockedPalette() {
+    if (!board) {
+      return [];
+    }
+    return board.palette.filter((entry) => !entry.packId || unlockedItems.has(entry.packId));
+  }
+
+  function hasLockedColorPacks(): boolean {
+    if (!board) {
+      return false;
+    }
+    return board.palette.some((entry) => Boolean(entry.packId && !unlockedItems.has(entry.packId)));
+  }
+
   function recomputeStampPreview(): void {
     if (!stampState || !board) {
       return;
@@ -1333,7 +2188,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       stampState.img,
       stampState.width,
       stampState.height,
-      board.palette,
+      getUnlockedPalette(),
       stampState.dither
     );
     stampState.indices = q.indices;
@@ -1409,14 +2264,18 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     if (!board) {
       return;
     }
-    if (!board.palette.some((c) => c.colorIndex === selectedColorIndex) && board.palette.length > 0) {
-      selectedColorIndex = board.palette[0].colorIndex;
+    const availablePalette = getUnlockedPalette();
+    if (selectedCustomHex && !hasColorTools()) {
+      selectedCustomHex = null;
     }
-    for (const entry of board.palette) {
+    if (!selectedCustomHex && !availablePalette.some((c) => c.colorIndex === selectedColorIndex) && availablePalette.length > 0) {
+      selectedColorIndex = availablePalette[0].colorIndex;
+    }
+    for (const entry of availablePalette) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'component-stage__swatch';
-      if (entry.colorIndex === selectedColorIndex) {
+      if (!selectedCustomHex && entry.colorIndex === selectedColorIndex) {
         btn.classList.add('is-selected');
       }
       btn.style.backgroundColor = entry.hexColor;
@@ -1426,13 +2285,71 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       btn.setAttribute('data-color-index', String(entry.colorIndex));
       btn.addEventListener('click', () => {
         selectedColorIndex = entry.colorIndex;
+        selectedCustomHex = null;
+        syncPickerHsvFromHex(entry.hexColor);
         for (const el of paletteBarEl.querySelectorAll('.component-stage__swatch')) {
           el.classList.toggle('is-selected', el === btn);
         }
+        paletteBarEl.querySelector('[data-ref="btn-custom-color-picker"]')?.classList.remove('is-selected');
         updateColorTriggerDot();
         setPaletteOpen(false);
       });
       paletteBarEl.appendChild(btn);
+    }
+    if (hasColorTools()) {
+      const divider = document.createElement('span');
+      divider.className = 'component-stage__palette-divider';
+      divider.setAttribute('aria-hidden', 'true');
+      paletteBarEl.appendChild(divider);
+
+      const eyedropperBtn = document.createElement('button');
+      eyedropperBtn.type = 'button';
+      eyedropperBtn.className = 'component-stage__tool-btn';
+      if (isEyedropperActive) {
+        eyedropperBtn.classList.add('is-active');
+      }
+      eyedropperBtn.setAttribute('data-ref', 'btn-eyedropper');
+      eyedropperBtn.setAttribute('data-tooltip', i18n.t('canvas.eyedropper_btn'));
+      eyedropperBtn.setAttribute('data-tooltip-placement', 'top');
+      eyedropperBtn.setAttribute('aria-label', i18n.t('canvas.eyedropper_btn'));
+      eyedropperBtn.appendChild(createSvgIcon('colorize', 'component-stage__tool-icon'));
+      eyedropperBtn.addEventListener('click', () => {
+        setPaletteOpen(false);
+        setEyedropperActive(!isEyedropperActive);
+      });
+      paletteBarEl.appendChild(eyedropperBtn);
+
+      const pickerBtn = document.createElement('button');
+      pickerBtn.type = 'button';
+      pickerBtn.className = 'component-stage__tool-btn component-stage__tool-btn--picker';
+      if (selectedCustomHex !== null) {
+        pickerBtn.classList.add('is-selected');
+        pickerBtn.setAttribute('data-tooltip', `${i18n.t('canvas.color_picker_btn')} (${selectedCustomHex})`);
+      } else {
+        pickerBtn.setAttribute('data-tooltip', i18n.t('canvas.color_picker_btn'));
+      }
+      pickerBtn.setAttribute('data-ref', 'btn-custom-color-picker');
+      pickerBtn.setAttribute('data-tooltip-placement', 'top');
+      pickerBtn.setAttribute('aria-label', i18n.t('canvas.color_picker_btn'));
+      pickerBtn.addEventListener('click', () => {
+        setColorPickerOpen(true);
+      });
+      paletteBarEl.appendChild(pickerBtn);
+    }
+    if (currentUser && hasLockedColorPacks()) {
+      const unlockBtn = document.createElement('button');
+      unlockBtn.type = 'button';
+      unlockBtn.className = 'component-stage__swatch-more';
+      unlockBtn.setAttribute('data-ref', 'btn-unlock-more-colors');
+      unlockBtn.setAttribute('data-tooltip', i18n.t('canvas.unlock_more_colors_btn'));
+      unlockBtn.setAttribute('data-tooltip-placement', 'top');
+      unlockBtn.setAttribute('aria-label', i18n.t('canvas.unlock_more_colors_btn'));
+      unlockBtn.appendChild(createSvgIcon('add', 'component-stage__swatch-more-icon'));
+      unlockBtn.addEventListener('click', () => {
+        setPaletteOpen(false);
+        openUnifiedShop('content');
+      });
+      paletteBarEl.appendChild(unlockBtn);
     }
     updateColorTriggerDot();
   }
@@ -1463,7 +2380,15 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     return entry;
   }
 
-  function applyChunkData(cx: number, cy: number, width: number, height: number, revision: number, bytes: Uint8Array): void {
+  function applyChunkData(
+    cx: number,
+    cy: number,
+    width: number,
+    height: number,
+    revision: number,
+    bytes: Uint8Array,
+    customBytes?: Uint8Array
+  ): void {
     if (!board) {
       return;
     }
@@ -1475,6 +2400,13 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     const paletteRgb = new Map<number, [number, number, number]>();
     for (const p of board.palette) {
       paletteRgb.set(p.colorIndex, hexToRgbTuple(p.hexColor));
+    }
+    const customRgb = new Map<number, [number, number, number]>();
+    if (customBytes && customBytes.length >= 5) {
+      for (let i = 0; i + 4 < customBytes.length; i += 5) {
+        const cellIdx = customBytes[i] | (customBytes[i + 1] << 8);
+        customRgb.set(cellIdx, [customBytes[i + 2], customBytes[i + 3], customBytes[i + 4]]);
+      }
     }
     const data = imgData.data;
     const startX = cx * chunkSize;
@@ -1490,6 +2422,12 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
         const out = idx * 4;
         if (override && override.revision >= revision) {
           const rgb = hexToRgbTuple(override.hexColor);
+          data[out] = rgb[0];
+          data[out + 1] = rgb[1];
+          data[out + 2] = rgb[2];
+          data[out + 3] = 255;
+        } else if (cIdx === CUSTOM_COLOR_INDEX && customRgb.has(idx)) {
+          const rgb = customRgb.get(idx)!;
           data[out] = rgb[0];
           data[out + 1] = rgb[1];
           data[out + 2] = rgb[2];
@@ -1511,6 +2449,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
 
     entry.ctx.putImageData(imgData, 0, 0);
     syncedChunks.add(chunkKey(cx, cy));
+    cachedPaintedTargetKey = '';
   }
 
   function paintSinglePixel(x: number, y: number, hexColor: string, revision: number): void {
@@ -1533,11 +2472,31 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     entry.ctx.fillRect(lx, ly, 1, 1);
   }
 
+  function erasePixelsLocally(coords: Array<[number, number]>): void {
+    if (!board || coords.length === 0) {
+      return;
+    }
+    for (const [x, y] of coords) {
+      liveOverrides.delete(pixelKey(x, y));
+      const cx = Math.floor(x / chunkSize);
+      const cy = Math.floor(y / chunkSize);
+      const lx = x - cx * chunkSize;
+      const ly = y - cy * chunkSize;
+      const entry = chunkCanvases.get(chunkKey(cx, cy));
+      if (entry) {
+        entry.ctx.clearRect(lx, ly, 1, 1);
+      }
+    }
+    cachedPaintedTargetKey = '';
+  }
+
   function resetInfiniteBoard(): void {
     chunkCanvases.clear();
     syncedChunks.clear();
     liveOverrides.clear();
     selectedPixels.clear();
+    cachedPaintedTargetKey = '';
+    setPixelInfoOpen(false);
     inFlightViewportKey = '';
     lastSyncedViewportKey = '';
   }
@@ -1748,18 +2707,21 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     }
     ctx.restore();
 
+    const nowEpochMs = Date.now();
     for (const hq of canvasHqs) {
       const rx = originX + hq.hqX * zoom;
       const ry = originY + hq.hqY * zoom;
       const rw = hq.hqWidth * zoom;
       const rh = hq.hqHeight * zoom;
-      if (rx + rw < 0 || ry + rh < 0 || rx > viewportWidth || ry > viewportHeight) {
+      if (rx + rw < 0 || ry + rh < 0 || rx > viewportWidth || ry - 40 > viewportHeight) {
         continue;
       }
-      const isMine = myAlliance?.uuid === hq.allianceUuid;
+      const hqShield = activeShields.find(
+        (s) => s.allianceUuid === hq.allianceUuid && getShieldExpiryMs(s) > nowEpochMs
+      );
       ctx.save();
-      ctx.strokeStyle = isMine ? 'rgba(37, 99, 235, 0.92)' : 'rgba(71, 85, 105, 0.78)';
-      ctx.lineWidth = isMine ? 2 : 1.5;
+      ctx.strokeStyle = hqShield ? '#06b6d4' : '#09090b';
+      ctx.lineWidth = hqShield ? 2.5 : 2;
       ctx.setLineDash([]);
       ctx.strokeRect(rx, ry, rw, rh);
       if (rw >= 90 && rh >= 32) {
@@ -1769,17 +2731,39 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
         const padX = 11;
         const badgeH = 24;
         const badgeW = textWidth + padX * 2;
-        const labelX = clamp(rx + 10, 8, Math.max(8, viewportWidth - badgeW - 8));
-        const labelY = clamp(ry + 10, 8, Math.max(8, viewportHeight - badgeH - 8));
-        drawRoundedRectPath(ctx, labelX, labelY, badgeW, badgeH, badgeH / 2);
-        ctx.fillStyle = isMine ? 'rgba(37, 99, 235, 0.94)' : 'rgba(17, 17, 20, 0.84)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(labelText, labelX + padX, labelY + badgeH / 2 + 0.5);
+        const maxSpanX = Math.max(rx, rx + rw - badgeW);
+        const labelX = clamp(rx, 8, Math.min(maxSpanX, Math.max(8, viewportWidth - badgeW - 8)));
+        const labelY = ry - badgeH - 8;
+        if (labelY + badgeH >= 0 && labelY <= viewportHeight) {
+          drawRoundedRectPath(ctx, labelX, labelY, badgeW, badgeH, badgeH / 2);
+          ctx.fillStyle = '#09090b';
+          ctx.fill();
+          ctx.strokeStyle = hqShield ? 'rgba(6, 182, 212, 0.7)' : 'rgba(255, 255, 255, 0.16)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, labelX + padX, labelY + badgeH / 2 + 0.5);
+
+          if (hqShield) {
+            const shieldText = i18n.t('gadgets.shield_hud_badge', {
+              time: formatShieldRemaining(getShieldExpiryMs(hqShield)),
+            });
+            const sTextW = ctx.measureText(shieldText).width;
+            const sBadgeW = sTextW + padX * 2;
+            const sLabelX = labelX + badgeW + 6;
+            if (sLabelX + sBadgeW <= viewportWidth - 8) {
+              drawRoundedRectPath(ctx, sLabelX, labelY, sBadgeW, badgeH, badgeH / 2);
+              ctx.fillStyle = 'rgba(8, 51, 68, 0.92)';
+              ctx.fill();
+              ctx.strokeStyle = '#22d3ee';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+              ctx.fillStyle = '#a5f3fc';
+              ctx.fillText(shieldText, sLabelX + padX, labelY + badgeH / 2 + 0.5);
+            }
+          }
+        }
       }
       ctx.restore();
     }
@@ -1887,6 +2871,155 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       outlineCells.set(pixelKey(hoveredPixel.x, hoveredPixel.y), hoveredPixel);
     }
     strokeMergedOutline(outlineCells, originX, originY);
+
+    if (armedGadgetId && hoveredPixel && !didDrag && !isPlacingHqFor) {
+      const cx = originX + (hoveredPixel.x + 0.5) * zoom;
+      const cy = originY + (hoveredPixel.y + 0.5) * zoom;
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      if (armedGadgetId === 'grenade' || armedGadgetId === 'nuclear_bomb') {
+        const rad = (armedGadgetId === 'grenade' ? 4.5 : 18.5) * zoom;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (armedGadgetId === 'tactical_missile') {
+        const s = 6.5 * zoom;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - s);
+        ctx.lineTo(cx + s, cy);
+        ctx.lineTo(cx, cy + s);
+        ctx.lineTo(cx - s, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (armedGadgetId === 'missile_barrage') {
+        const halfSpan = 20 * zoom;
+        ctx.fillRect(cx - halfSpan, cy - halfSpan, halfSpan * 2, halfSpan * 2);
+        ctx.strokeRect(cx - halfSpan, cy - halfSpan, halfSpan * 2, halfSpan * 2);
+      } else if (armedGadgetId === 'orbital_laser') {
+        const vertical = armedLaserOrientation === 'vertical';
+        const hw = (vertical ? 3.5 : 22.5) * zoom;
+        const hh = (vertical ? 22.5 : 3.5) * zoom;
+        ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2);
+        ctx.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2);
+      }
+      ctx.restore();
+    }
+
+    const animNow = performance.now();
+    for (const [launchId, eff] of activeLaunchEffects) {
+      const elapsed = animNow - eff.startedAt;
+      if (elapsed > eff.fuseMs + 12000) {
+        activeLaunchEffects.delete(launchId);
+        continue;
+      }
+      const cx = originX + (eff.x + 0.5) * zoom;
+      const cy = originY + (eff.y + 0.5) * zoom;
+      const pulse = 0.65 + 0.35 * Math.sin(animNow * 0.014);
+      ctx.save();
+      ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(2)})`;
+      ctx.lineWidth = 2.5;
+      if (eff.gadgetId === 'missile_barrage' && eff.subTargets.length > 0) {
+        const halfSpan = 20 * zoom;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(cx - halfSpan, cy - halfSpan, halfSpan * 2, halfSpan * 2);
+        ctx.setLineDash([]);
+        for (const sub of eff.subTargets) {
+          if (elapsed < 500 + sub.delayMs) {
+            const sx = originX + (sub.x + 0.5) * zoom;
+            const sy = originY + (sub.y + 0.5) * zoom;
+            ctx.beginPath();
+            ctx.arc(sx, sy, Math.max(8, 3.5 * zoom), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      } else if (eff.gadgetId === 'orbital_laser') {
+        const vertical = eff.orientation === 'vertical';
+        const hw = (vertical ? 3.5 : 22.5) * zoom;
+        const hh = (vertical ? 22.5 : 3.5) * zoom;
+        ctx.fillStyle = `rgba(56, 189, 248, ${(0.12 + 0.14 * pulse).toFixed(2)})`;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2);
+        ctx.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2);
+      } else {
+        const rad =
+          eff.gadgetId === 'nuclear_bomb'
+            ? 18.5 * zoom
+            : eff.gadgetId === 'tactical_missile'
+              ? 6.5 * zoom
+              : 4.5 * zoom;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(10, rad), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const remSec = Math.max(0, (eff.fuseMs - elapsed) / 1000);
+      if (remSec > 0 && eff.fuseMs >= 1500) {
+        const label = `${remSec.toFixed(1)}s`;
+        ctx.font = '700 12px Inter, system-ui, sans-serif';
+        const tw = ctx.measureText(label).width;
+        const bw = tw + 14;
+        const bh = 22;
+        drawRoundedRectPath(ctx, cx - bw / 2, cy - bh / 2, bw, bh, 11);
+        ctx.fillStyle = 'rgba(15, 15, 18, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, cx, cy + 0.5);
+      }
+      ctx.restore();
+    }
+
+    for (let i = activeImpactEffects.length - 1; i >= 0; i--) {
+      const imp = activeImpactEffects[i];
+      const elapsed = animNow - imp.startedAt;
+      if (elapsed >= IMPACT_EFFECT_DURATION_MS) {
+        activeImpactEffects.splice(i, 1);
+        continue;
+      }
+      const progress = clamp(elapsed / IMPACT_EFFECT_DURATION_MS, 0, 1);
+      const alpha = 1 - progress;
+      const cx = originX + (imp.x + 0.5) * zoom;
+      const cy = originY + (imp.y + 0.5) * zoom;
+      const baseRad =
+        imp.gadgetId === 'nuclear_bomb'
+          ? 20 * zoom
+          : imp.gadgetId === 'missile_barrage'
+            ? 4.5 * zoom
+            : imp.gadgetId === 'tactical_missile'
+              ? 8 * zoom
+              : 5.5 * zoom;
+      ctx.save();
+      if (imp.gadgetId === 'orbital_laser') {
+        const vertical = imp.orientation === 'vertical';
+        const hw = (vertical ? 3.5 : 22.5) * zoom;
+        const hh = (vertical ? 22.5 : 3.5) * zoom;
+        ctx.fillStyle = `rgba(56, 189, 248, ${(alpha * 0.55).toFixed(2)})`;
+        ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2);
+      } else {
+        const ringRad = Math.max(8, baseRad * (0.4 + progress * 1.15));
+        ctx.strokeStyle =
+          imp.blockedCount > 0
+            ? `rgba(34, 211, 238, ${alpha.toFixed(2)})`
+            : `rgba(239, 68, 68, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (activeLaunchEffects.size > 0 || activeImpactEffects.length > 0) {
+      scheduleRender();
+    }
   }
 
   function scheduleRender(): void {
@@ -1941,7 +3074,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   }
 
   function syncMultiSelectVisuals(): void {
-    const active = brushSelectMode !== null || (isShiftHeld && canStartMultiSelect());
+    const active = !isEyedropperActive && armedGadgetId === null && (brushSelectMode !== null || (isShiftHeld && canStartMultiSelect()));
     stage.classList.toggle('is-selecting', active);
     multiSelectPill.style.display = active ? '' : 'none';
     if (active) {
@@ -2049,6 +3182,61 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       toast.info(i18n.t('canvas.login_to_draw'));
       return;
     }
+    if (isEyedropperActive) {
+      const pickedHex = sampleCanvasPixelHex(pixel.x, pixel.y);
+      const unlockedMatch = getUnlockedPalette().find(
+        (entry) => entry.hexColor.toUpperCase() === pickedHex
+      );
+      if (unlockedMatch) {
+        selectedColorIndex = unlockedMatch.colorIndex;
+        selectedCustomHex = null;
+      } else {
+        selectedColorIndex = CUSTOM_COLOR_INDEX;
+        selectedCustomHex = pickedHex;
+        pushRecentCustomColor(pickedHex);
+      }
+      syncPickerHsvFromHex(pickedHex);
+      setEyedropperActive(false);
+      rebuildPalette();
+      toast.info(i18n.t('canvas.eyedropper_picked', { hex: pickedHex }));
+      return;
+    }
+    if (armedGadgetId) {
+      if (!isBoardWritable()) {
+        toast.warning(i18n.t('canvas.read_only_badge'));
+        return;
+      }
+      if (quota.isBlocked) {
+        toast.error(i18n.t('canvas.blocked_error'));
+        return;
+      }
+      const targetGadget = armedGadgetId;
+      const qty = Number(userGadgets[targetGadget] || 0);
+      if (qty <= 0) {
+        toast.error(i18n.t('gadgets.no_stock'));
+        disarmGadget();
+        return;
+      }
+      const cd = getGadgetCooldownRemaining(targetGadget);
+      if (cd > 0) {
+        toast.warning(`${i18n.t(`shop.gadget_${targetGadget}_name`)} · ${i18n.t('gadgets.cooldown_short', { seconds: String(cd) })}`);
+        disarmGadget();
+        return;
+      }
+      if (!wsClient?.useGadget(
+        board.id,
+        targetGadget,
+        pixel.x,
+        pixel.y,
+        targetGadget === 'orbital_laser' ? armedLaserOrientation : undefined
+      )) {
+        toast.error(i18n.t('canvas.ws_disconnected'));
+        return;
+      }
+      disarmGadget();
+      toast.info(i18n.t('gadgets.launched_toast', { name: i18n.t(`shop.gadget_${targetGadget}_name`) }));
+      return;
+    }
     if (!isBoardWritable()) {
       toast.warning(i18n.t('canvas.read_only_badge'));
       return;
@@ -2076,8 +3264,21 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
 
   const chatDrawer: ChatDrawerController | null = wsClient
     ? createChatDrawerController({
-        onOpenAlliances: () => {
-          alliancesBtn.click();
+        getCurrentAlliance: () => myAlliance,
+        getViewportCenter: () => ({
+          x: Math.round((viewportWidth / 2 - panX) / zoom),
+          y: Math.round((viewportHeight / 2 - panY) / zoom),
+        }),
+        onJoinOverlay: (roomId) => {
+          if (!wsClient.joinOverlayRoom(roomId)) {
+            toast.error(i18n.t('chat.disconnected'));
+          }
+        },
+        onOpenAlliances: (allianceUuid) => {
+          openAlliancesView(allianceUuid);
+        },
+        onTeleportCoords: (x, y) => {
+          teleportToCoords(x, y);
         },
         onToggle: (open) => {
           chatBtn.classList.toggle('is-active', open);
@@ -2116,6 +3317,17 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
           const nextBoard = msg.canvas;
           board = nextBoard;
           chunkSize = msg.chunkSize || 64;
+          unlockedItems = new Set<string>(msg.unlockedItems || []);
+          userGadgets = { ...(msg.gadgets || {}) };
+          gadgetCooldownUntilMs = {};
+          if (msg.gadgetCooldowns) {
+            for (const [gid, secs] of Object.entries(msg.gadgetCooldowns)) {
+              setGadgetCooldown(gid, Number(secs || 0));
+            }
+          }
+          if (Array.isArray(msg.activeShields)) {
+            activeShields = msg.activeShields;
+          }
           if (msg.quota) {
             syncQuotaClock(msg.quota);
           }
@@ -2139,7 +3351,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
             return;
           }
           const bytes = decodeBase64Bytes(msg.data);
-          applyChunkData(msg.cx, msg.cy, msg.width, msg.height, msg.revision, bytes);
+          const customBytes = msg.customData ? decodeBase64Bytes(msg.customData) : undefined;
+          applyChunkData(msg.cx, msg.cy, msg.width, msg.height, msg.revision, bytes, customBytes);
           scheduleRender();
           return;
         }
@@ -2178,6 +3391,12 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
           for (const px of msg.pixels) {
             paintSinglePixel(px.x, px.y, px.hexColor, msg.revision);
           }
+          cachedPaintedTargetKey = '';
+          const inspected = isPixelInfoOpen ? getSinglePaintedSelection() : null;
+          if (inspected && msg.pixels.some((px) => px.x === inspected.x && px.y === inspected.y)) {
+            void fetchPixelInfo(inspected);
+          }
+          updateHudAndToolbar();
           scheduleRender();
           return;
         }
@@ -2203,6 +3422,8 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
               }
             }
           }
+          cachedPaintedTargetKey = '';
+          updateHudAndToolbar();
           scheduleRender();
           return;
         }
@@ -2244,6 +3465,14 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
           }
           board = msg.canvas;
           isPlacingHqFor = null;
+          selectedCustomHex = null;
+          setEyedropperActive(false);
+          setColorPickerOpen(false);
+          setGadgetsBarOpen(false);
+          disarmGadget();
+          activeLaunchEffects.clear();
+          activeImpactEffects.length = 0;
+          activeShields = [];
           clearActiveOverlay();
           exitStampMode();
           resetInfiniteBoard();
@@ -2324,12 +3553,87 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
           return;
         }
 
+        if (msg.type === 'gadget_ack') {
+          userGadgets[msg.gadgetId] = msg.remainingQuantity;
+          setGadgetCooldown(msg.gadgetId, msg.cooldownSeconds);
+          if (isGadgetsBarOpen) {
+            renderGadgetsBar();
+          }
+          return;
+        }
+
+        if (msg.type === 'gadget_error') {
+          if (msg.code === 'GADGET_COOLDOWN' && typeof msg.retryAfterSeconds === 'number') {
+            toast.warning(msg.message);
+          } else {
+            toast.error(msg.message || i18n.t('common.error'));
+          }
+          return;
+        }
+
+        if (msg.type === 'gadget_launched') {
+          if (!board || msg.canvasId !== board.id) {
+            return;
+          }
+          activeLaunchEffects.set(msg.launchId, {
+            fuseMs: msg.fuseMs,
+            gadgetId: msg.gadgetId,
+            launchId: msg.launchId,
+            orientation: msg.orientation || 'horizontal',
+            startedAt: performance.now(),
+            subTargets: msg.subTargets || [],
+            x: msg.x,
+            y: msg.y,
+          });
+          scheduleRender();
+          return;
+        }
+
+        if (msg.type === 'gadget_impact') {
+          if (!board || msg.canvasId !== board.id) {
+            return;
+          }
+          if (msg.isFinal) {
+            activeLaunchEffects.delete(msg.launchId);
+          }
+          if (Array.isArray(msg.erased) && msg.erased.length > 0) {
+            erasePixelsLocally(msg.erased);
+          }
+          activeImpactEffects.push({
+            blockedCount: msg.blockedCount || 0,
+            gadgetId: msg.gadgetId,
+            orientation: msg.orientation || 'horizontal',
+            startedAt: performance.now(),
+            x: msg.x,
+            y: msg.y,
+          });
+          if (msg.blockedCount > 0 && myAlliance && msg.blockedShieldUuids.includes(myAlliance.uuid)) {
+            toast.info(i18n.t('gadgets.shield_blocked_toast', { count: msg.blockedCount }));
+          }
+          updateHudAndToolbar();
+          scheduleRender();
+          return;
+        }
+
+        if (msg.type === 'shields_updated') {
+          if (!board || msg.canvasId !== board.id) {
+            return;
+          }
+          activeShields = Array.isArray(msg.activeShields) ? msg.activeShields : [];
+          scheduleRender();
+          return;
+        }
+
         if (msg.type === 'error') {
           isSubmitting = false;
           if (msg.quota) {
             syncQuotaClock(msg.quota);
           }
-          toast.error(msg.message || i18n.t('canvas.place_failed'));
+          if (msg.code === 'LOCKED_COLOR') {
+            toast.error(i18n.t('canvas.err_locked_color'));
+          } else {
+            toast.error(msg.message || i18n.t('canvas.place_failed'));
+          }
           updateHudAndToolbar();
         }
       })
@@ -2347,11 +3651,21 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       toast.warning(i18n.t('canvas.quota_limit', { count: String(quota.available) }));
       return;
     }
-    const payload = Array.from(selectedPixels.values()).map((p) => ({
-      colorIndex: selectedColorIndex,
-      x: p.x,
-      y: p.y
-    }));
+    const payload = selectedCustomHex
+      ? Array.from(selectedPixels.values()).map((p) => ({
+          colorIndex: CUSTOM_COLOR_INDEX,
+          customHex: selectedCustomHex!,
+          x: p.x,
+          y: p.y
+        }))
+      : Array.from(selectedPixels.values()).map((p) => ({
+          colorIndex: selectedColorIndex,
+          x: p.x,
+          y: p.y
+        }));
+    if (selectedCustomHex) {
+      pushRecentCustomColor(selectedCustomHex);
+    }
     isSubmitting = true;
     updateHudAndToolbar();
     const sent = wsClient.placePixels(board.id, payload);
@@ -2364,7 +3678,136 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
 
   colorTriggerBtn.addEventListener('click', (event) => {
     event.stopPropagation();
+    if (isColorPickerOpen) {
+      setColorPickerOpen(false);
+      return;
+    }
     setPaletteOpen(!isPaletteOpen);
+  });
+
+  pickerBackBtn.addEventListener('click', () => {
+    setColorPickerOpen(false);
+    setPaletteOpen(true);
+  });
+
+  pickerCloseBtn.addEventListener('click', () => {
+    setColorPickerOpen(false);
+  });
+
+  pickerEyedropperBtn.addEventListener('click', () => {
+    setColorPickerOpen(false);
+    setEyedropperActive(true);
+  });
+
+  const updateSvFromPointer = (clientX: number, clientY: number): void => {
+    const rect = pickerSvEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      return;
+    }
+    pickerSat = clamp((clientX - rect.left) / rect.width, 0, 1);
+    pickerVal = clamp(1 - (clientY - rect.top) / rect.height, 0, 1);
+    syncColorPickerUi(true);
+  };
+
+  let svDragPointerId: number | null = null;
+  pickerSvEl.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    svDragPointerId = event.pointerId;
+    try {
+      pickerSvEl.setPointerCapture(event.pointerId);
+    } catch {}
+    updateSvFromPointer(event.clientX, event.clientY);
+  });
+  pickerSvEl.addEventListener('pointermove', (event) => {
+    if (svDragPointerId === event.pointerId) {
+      updateSvFromPointer(event.clientX, event.clientY);
+    }
+  });
+  const endSvDrag = (event: PointerEvent): void => {
+    if (svDragPointerId !== event.pointerId) {
+      return;
+    }
+    svDragPointerId = null;
+    try {
+      if (pickerSvEl.hasPointerCapture(event.pointerId)) {
+        pickerSvEl.releasePointerCapture(event.pointerId);
+      }
+    } catch {}
+  };
+  pickerSvEl.addEventListener('pointerup', endSvDrag);
+  pickerSvEl.addEventListener('pointercancel', endSvDrag);
+
+  const updateHueFromPointer = (clientX: number): void => {
+    const rect = pickerHueEl.getBoundingClientRect();
+    if (rect.width <= 0) {
+      return;
+    }
+    pickerHue = clamp((clientX - rect.left) / rect.width, 0, 1) * 359.99;
+    syncColorPickerUi(true);
+  };
+
+  let hueDragPointerId: number | null = null;
+  pickerHueEl.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    hueDragPointerId = event.pointerId;
+    try {
+      pickerHueEl.setPointerCapture(event.pointerId);
+    } catch {}
+    updateHueFromPointer(event.clientX);
+  });
+  pickerHueEl.addEventListener('pointermove', (event) => {
+    if (hueDragPointerId === event.pointerId) {
+      updateHueFromPointer(event.clientX);
+    }
+  });
+  const endHueDrag = (event: PointerEvent): void => {
+    if (hueDragPointerId !== event.pointerId) {
+      return;
+    }
+    hueDragPointerId = null;
+    try {
+      if (pickerHueEl.hasPointerCapture(event.pointerId)) {
+        pickerHueEl.releasePointerCapture(event.pointerId);
+      }
+    } catch {}
+  };
+  pickerHueEl.addEventListener('pointerup', endHueDrag);
+  pickerHueEl.addEventListener('pointercancel', endHueDrag);
+
+  pickerHexInput.addEventListener('input', () => {
+    const normalized = normalizeHexColor(pickerHexInput.value);
+    if (!normalized) {
+      return;
+    }
+    const [r, g, b] = hexToRgb(normalized);
+    const hsv = rgbToHsv(r, g, b);
+    pickerHue = hsv.h;
+    pickerSat = hsv.s;
+    pickerVal = hsv.v;
+    syncColorPickerUi(false);
+  });
+
+  pickerHexInput.addEventListener('change', () => {
+    const normalized = normalizeHexColor(pickerHexInput.value);
+    if (normalized) {
+      syncPickerHsvFromHex(normalized);
+      syncColorPickerUi(true);
+    } else {
+      syncColorPickerUi(true);
+    }
+  });
+
+  pickerHexInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const targetHex = normalizeHexColor(pickerHexInput.value) || hsvToHex(pickerHue, pickerSat, pickerVal);
+      applyColorPickerSelection(targetHex);
+    }
+  });
+
+  pickerApplyBtn.addEventListener('click', () => {
+    const targetHex = normalizeHexColor(pickerHexInput.value) || hsvToHex(pickerHue, pickerSat, pickerVal);
+    applyColorPickerSelection(targetHex);
   });
 
   actionBtn.addEventListener('click', () => {
@@ -2379,8 +3822,13 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     submitSelectedPixels();
   });
 
+  pixelInfoBtn.addEventListener('click', () => {
+    setPixelInfoOpen(!isPixelInfoOpen);
+  });
+
   clearBtn.addEventListener('click', () => {
     selectedPixels.clear();
+    setPixelInfoOpen(false);
     updateHudAndToolbar();
     scheduleRender();
   });
@@ -2423,33 +3871,62 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     applyZoomAtPoint(viewportWidth / 2, viewportHeight / 2, 1.4);
   });
 
+  function openAlliancesView(initialAllianceUuid?: string): void {
+    openAlliancesModal(
+      {
+        activeOverlayRoom,
+        getViewportCenter: () => ({
+          x: Math.round((viewportWidth / 2 - panX) / zoom),
+          y: Math.round((viewportHeight / 2 - panY) / zoom),
+        }),
+        navigate,
+        onAllianceChanged: async () => {
+          await refreshAllianceState();
+          await refreshCoinsBalance();
+        },
+        onShareAlliance: (alliance) => {
+          chatDrawer?.shareAllianceInGlobal(alliance);
+        },
+        onShareOverlay: (room) => {
+          chatDrawer?.shareOverlayInAlliance(room);
+        },
+        onStartSetHq: (alliance) => {
+          void startHqPlacementMode(alliance);
+        },
+        onTeleportHq: (alliance) => {
+          teleportToHq(alliance);
+        },
+        wsClient,
+      },
+      initialAllianceUuid
+    );
+  }
+
   alliancesBtn.addEventListener('click', () => {
-    openAlliancesModal({
-      activeOverlayRoom,
-      getViewportCenter: () => ({
-        x: Math.round((viewportWidth / 2 - panX) / zoom),
-        y: Math.round((viewportHeight / 2 - panY) / zoom),
-      }),
-      navigate,
-      onAllianceChanged: async () => {
-        await refreshAllianceState();
-        await refreshCoinsBalance();
-      },
-      onStartSetHq: (alliance) => {
-        void startHqPlacementMode(alliance);
-      },
-      onTeleportHq: (alliance) => {
-        teleportToHq(alliance);
-      },
-      wsClient,
-    });
+    openAlliancesView();
   });
 
-  function openUnifiedShop(initialTab: 'coins' | 'upgrades' = 'upgrades'): void {
+  function openUnifiedShop(initialTab: 'coins' | 'content' = 'content'): void {
     openCanvasShopModal({
       currentMaxBatch: quota.maxBatch,
       initialTab,
       navigate,
+      onContentPurchased(result) {
+        coinsBalance = result.coinsBalance;
+        unlockedItems = new Set<string>(result.unlockedItems);
+        renderCoinsHud();
+        rebuildPalette();
+        recomputeStampPreview();
+        updateHudAndToolbar();
+      },
+      onGadgetPurchased(result) {
+        coinsBalance = result.coinsBalance;
+        userGadgets = { ...result.gadgets };
+        renderCoinsHud();
+        if (isGadgetsBarOpen) {
+          renderGadgetsBar();
+        }
+      },
       onPurchased(result) {
         coinsBalance = result.coinsBalance;
         quota.maxBatch = result.maxBatch;
@@ -2461,11 +3938,28 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
         updateHudAndToolbar();
         syncStampPanel();
       },
+      onShieldActivated(result) {
+        coinsBalance = result.coinsBalance;
+        renderCoinsHud();
+        activeShields = [
+          ...activeShields.filter((s) => s.allianceUuid !== result.shield.allianceUuid),
+          result.shield,
+        ];
+        scheduleRender();
+      },
     });
   }
 
+  gadgetsBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (!currentUser) {
+      return;
+    }
+    setGadgetsBarOpen(!isGadgetsBarOpen);
+  });
+
   shopBtn.addEventListener('click', () => {
-    openUnifiedShop('upgrades');
+    openUnifiedShop('content');
   });
 
   stampBtn.addEventListener('click', () => {
@@ -2796,8 +4290,14 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     if (isPaletteOpen) {
       setPaletteOpen(false);
     }
+    if (isColorPickerOpen) {
+      setColorPickerOpen(false);
+    }
+    if (isGadgetsBarOpen) {
+      setGadgetsBarOpen(false);
+    }
 
-    if (event.shiftKey && !isPlacingHqFor) {
+    if (event.shiftKey && !isPlacingHqFor && !isEyedropperActive && armedGadgetId === null) {
       if (!board) {
         return;
       }
@@ -3008,6 +4508,11 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       hoveredPixel = nextHover;
       if (nextHover) {
         coordsText.textContent = `${nextHover.x}, ${nextHover.y}`;
+        if (isEyedropperActive) {
+          const sampled = sampleCanvasPixelHex(nextHover.x, nextHover.y);
+          eyedropperHoverDot.style.backgroundColor = sampled;
+          eyedropperHoverHex.textContent = sampled;
+        }
       }
       if (isPlacingHqFor) {
         updateAllianceHud();
@@ -3103,14 +4608,52 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   };
 
   const handleKeyDown = (event: KeyboardEvent): void => {
+    if (
+      (event.key === 'r' || event.key === 'R') &&
+      armedGadgetId === 'orbital_laser' &&
+      !isEditableElementFocused() &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !document.querySelector('.modal-backdrop')
+    ) {
+      event.preventDefault();
+      armedLaserOrientation = armedLaserOrientation === 'horizontal' ? 'vertical' : 'horizontal';
+      syncGadgetTargetingVisuals();
+      scheduleRender();
+      return;
+    }
+    if (
+      (event.key === 'i' || event.key === 'I') &&
+      !isEditableElementFocused() &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      hasColorTools() &&
+      !document.querySelector('.modal-backdrop')
+    ) {
+      event.preventDefault();
+      setEyedropperActive(!isEyedropperActive);
+      return;
+    }
     if (event.key === 'Shift' && !isEditableElementFocused()) {
       isShiftHeld = true;
       syncMultiSelectVisuals();
       return;
     }
     if (event.key === 'Escape') {
-      if (isPaletteOpen) {
+      if (isGadgetsBarOpen) {
+        setGadgetsBarOpen(false);
+      } else if (armedGadgetId !== null) {
+        disarmGadget();
+      } else if (isColorPickerOpen) {
+        setColorPickerOpen(false);
+      } else if (isEyedropperActive) {
+        setEyedropperActive(false);
+      } else if (isPaletteOpen) {
         setPaletteOpen(false);
+      } else if (isPixelInfoOpen) {
+        setPixelInfoOpen(false);
       } else if (stampState && !document.querySelector('.modal-backdrop')) {
         exitStampMode();
       } else if (isPlacingHqFor && !document.querySelector('.modal-backdrop')) {
@@ -3138,12 +4681,23 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
   };
 
   const handleDocumentClick = (event: MouseEvent): void => {
-    if (!isPaletteOpen) {
+    if (!isPaletteOpen && !isPixelInfoOpen && !isColorPickerOpen && !isGadgetsBarOpen) {
       return;
     }
     const target = event.target;
     if (target instanceof Node && !toolbarWrapEl.contains(target)) {
-      setPaletteOpen(false);
+      if (isPaletteOpen) {
+        setPaletteOpen(false);
+      }
+      if (isColorPickerOpen) {
+        setColorPickerOpen(false);
+      }
+      if (isPixelInfoOpen) {
+        setPixelInfoOpen(false);
+      }
+      if (isGadgetsBarOpen) {
+        setGadgetsBarOpen(false);
+      }
     }
   };
 
@@ -3168,6 +4722,15 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
       clearActiveOverlay();
       exitStampMode();
       chatDrawer?.close();
+      selectedCustomHex = null;
+      setEyedropperActive(false);
+      setColorPickerOpen(false);
+      setGadgetsBarOpen(false);
+      disarmGadget();
+      userGadgets = {};
+      gadgetCooldownUntilMs = {};
+      unlockedItems.clear();
+      rebuildPalette();
     }
     updateHudAndToolbar();
     void refreshAllianceState();
@@ -3181,6 +4744,13 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     updateHudAndToolbar();
     if (stampState && stampCooldownUntilMs > 0) {
       syncStampPanel();
+    }
+    if (isGadgetsBarOpen) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (nowSec !== lastGadgetBarRenderSec) {
+        lastGadgetBarRenderSec = nowSec;
+        renderGadgetsBar();
+      }
     }
   }, 200);
 

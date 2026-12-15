@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111216"/>
+      <stop offset="100%" stop-color="#1B1D24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gem" x1="250" y1="130" x2="390" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D4D7D9"/>
+      <stop offset="100%" stop-color="#898D90"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect width="640" height="400" fill="url(#glow)"/>
+  <circle cx="320" cy="200" r="142" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5"/>
+  <circle cx="320" cy="200" r="98" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+  <path d="M276 138h88l34 44-78 88-78-88 34-44Z" fill="url(#gem)" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2"/>
+  <path d="M242 182h156M276 138l18 44 26 88M364 138l-18 44-26 88M294 182l26-44 26 44" stroke="#111216" stroke-opacity="0.32" stroke-width="2" stroke-linejoin="round"/>
+</svg>

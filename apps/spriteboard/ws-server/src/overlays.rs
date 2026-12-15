@@ -501,6 +501,20 @@ impl OverlayManager {
         Ok((Some(alliance_uuid), rooms))
     }
 
+    pub async fn get_room_for_alliance(
+        &self,
+        canvas_id: i32,
+        alliance_id: i32,
+        room_id: &str,
+    ) -> Option<OverlayRoomDto> {
+        let guard = self.store.read().await;
+        let room = guard.rooms.get(room_id)?;
+        if room.canvas_id != canvas_id || room.alliance_id != alliance_id {
+            return None;
+        }
+        Some(room.to_dto())
+    }
+
     pub async fn create_room(
         &self,
         app_pool: &MySqlPool,

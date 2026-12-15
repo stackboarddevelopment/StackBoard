@@ -2,20 +2,57 @@ import { appPool, centralPool } from '../config/database.config.js';
 import {
   COIN_ACTION_COSTS,
   COIN_PACKAGES,
+  CONTENT_PACKS,
   type CoinPackage,
   type CoinPackageId,
+  type ContentPack,
+  type ContentPackId,
+  GADGET_PACKS,
+  type GadgetId,
+  type GadgetPack,
+  HQ_SHIELD_PACK,
+  type HqShieldPack,
   MAX_BONUS_PIXEL_BATCH,
   PIXEL_LIMIT_PACKS,
   type PixelLimitPack,
   type PixelLimitPackId,
   getCoinPackageById,
+  getContentPackById,
+  getGadgetPackById,
   getPixelLimitPackById,
 } from '../config/coin-packages.config.js';
 import { config } from '../config/env.config.js';
+import crypto from 'crypto';
 import { ensureUserAppProfile, invalidateUserCache } from './user.service.js';
 import { getOrCreateStripeCustomer } from './subscription.service.js';
+import { logger } from '../utils/logger.js';
 import type { RowDataPacket } from 'mysql2';
 import Stripe from 'stripe';
+
+interface ActiveHqShield {
+  allianceId: number;
+  allianceName: string;
+  allianceUuid: string;
+  canvasId: number;
+  expiresAt: string;
+  hqHeight: number;
+  hqWidth: number;
+  hqX: number;
+  hqY: number;
+  id: number;
+}
+
+interface PurchaseGadgetResult {
+  coinsBalance: number;
+  gadgetId: GadgetId;
+  gadgets: Record<string, number>;
+  quantityAdded: number;
+}
+
+interface PurchaseHqShieldResult {
+  coinsBalance: number;
+  shield: ActiveHqShield;
+}
 
 interface CoinPaymentIntentResult {
   amount: number;
@@ -41,6 +78,12 @@ interface PurchasePixelLimitResult {
   extraPixels: number;
   maxBatch: number;
   packId: PixelLimitPackId;
+}
+
+interface PurchaseContentPackResult {
+  coinsBalance: number;
+  packId: ContentPackId;
+  unlockedItems: string[];
 }
 
 class CoinsError extends Error {
@@ -79,15 +122,176 @@ function getCoinPackagesConfig(): {
   };
 }
 
+async function notifyWsInternalSync(payload: {
+  actorUserId?: number | null;
+  canvasId: number;
+  data?: unknown;
+  event: string;
+  userId?: number | null;
+}): Promise<void> {
+  const base = config.wsInternalUrl.replace(/\/+$/, '');
+  if (!base) {
+    return;
+  }
+  const ts = String(Math.floor(Date.now() / 1000));
+  const bodyStr = JSON.stringify(payload);
+  const sig = crypto
+    .createHmac('sha256', config.sessionSecret)
+    .update(`${ts}.${bodyStr}`)
+    .digest('hex');
+
+  try {
+    const res = await fetch(`${base}/internal/sync`, {
+      body: bodyStr,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-internal-signature': sig,
+        'x-internal-timestamp': ts,
+      },
+      method: 'POST',
+    });
+    if (!res.ok) {
+      logger.app.warn(`[Coins] Internal WS sync failed with status ${res.status}`);
+    }
+  } catch (err) {
+    logger.app.warn('[Coins] Failed to notify WS server:', err);
+  }
+}
+
 function getCoinShopConfig(): {
+  contentPacks: ContentPack[];
   costs: typeof COIN_ACTION_COSTS;
+  gadgetPacks: GadgetPack[];
+  hqShieldPack: HqShieldPack;
   maxBonusPixelBatch: number;
   pixelPacks: PixelLimitPack[];
 } {
   return {
+    contentPacks: CONTENT_PACKS,
     costs: COIN_ACTION_COSTS,
+    gadgetPacks: GADGET_PACKS,
+    hqShieldPack: HQ_SHIELD_PACK,
     maxBonusPixelBatch: MAX_BONUS_PIXEL_BATCH,
     pixelPacks: PIXEL_LIMIT_PACKS,
+  };
+}
+
+async function getUserUnlockedItems(userId: number): Promise<string[]> {
+  const [rows] = await appPool.execute<RowDataPacket[]>(
+    'SELECT item_id FROM user_unlocked_items WHERE user_id = ? ORDER BY item_id ASC',
+    [userId]
+  );
+  return rows.map((r) => String(r.item_id));
+}
+
+async function getUserGadgets(userId: number): Promise<Record<string, number>> {
+  const [rows] = await appPool.execute<RowDataPacket[]>(
+    'SELECT gadget_id, quantity FROM user_gadgets WHERE user_id = ? AND quantity > 0',
+    [userId]
+  );
+  const map: Record<string, number> = {};
+  for (const row of rows) {
+    map[String(row.gadget_id)] = Number(row.quantity || 0);
+  }
+  return map;
+}
+
+async function getActiveShieldsForCanvas(canvasId: number): Promise<ActiveHqShield[]> {
+  const [rows] = await appPool.execute<RowDataPacket[]>(
+    `SELECT s.id, s.canvas_id, s.alliance_id,
+            DATE_FORMAT(s.expires_at, '%Y-%m-%dT%H:%i:%sZ') AS expires_at,
+            a.uuid AS alliance_uuid, a.name AS alliance_name,
+            a.hq_x, a.hq_y, a.hq_width, a.hq_height
+     FROM alliance_hq_shields s
+     INNER JOIN alliances a ON a.id = s.alliance_id
+     WHERE s.canvas_id = ?
+       AND s.expires_at > CURRENT_TIMESTAMP
+       AND a.hq_x IS NOT NULL
+       AND a.hq_y IS NOT NULL
+     ORDER BY s.expires_at DESC`,
+    [canvasId]
+  );
+  return rows.map((r) => ({
+    allianceId: Number(r.alliance_id),
+    allianceName: String(r.alliance_name || ''),
+    allianceUuid: String(r.alliance_uuid || ''),
+    canvasId: Number(r.canvas_id),
+    expiresAt: String(r.expires_at),
+    hqHeight: Number(r.hq_height || 2000),
+    hqWidth: Number(r.hq_width || 2000),
+    hqX: Number(r.hq_x),
+    hqY: Number(r.hq_y),
+    id: Number(r.id),
+  }));
+}
+
+async function getUserAllianceShieldStatus(userId: number): Promise<{
+  myAllianceHasHq: boolean;
+  myAllianceName: string | null;
+  myAllianceShield: ActiveHqShield | null;
+}> {
+  const [canvasRows] = await appPool.execute<RowDataPacket[]>(
+    "SELECT id FROM canvases WHERE status = 'active' LIMIT 1"
+  );
+  if (canvasRows.length === 0) {
+    return {
+      myAllianceHasHq: false,
+      myAllianceName: null,
+      myAllianceShield: null,
+    };
+  }
+  const canvasId = Number(canvasRows[0].id);
+  const [memberRows] = await appPool.execute<RowDataPacket[]>(
+    `SELECT a.id AS alliance_id, a.uuid AS alliance_uuid, a.name AS alliance_name,
+            a.hq_x, a.hq_y, a.hq_width, a.hq_height
+     FROM alliance_members am
+     INNER JOIN alliances a ON a.id = am.alliance_id
+     WHERE am.canvas_id = ? AND am.user_id = ? AND a.canvas_id = ?
+     LIMIT 1`,
+    [canvasId, userId, canvasId]
+  );
+  if (memberRows.length === 0) {
+    return {
+      myAllianceHasHq: false,
+      myAllianceName: null,
+      myAllianceShield: null,
+    };
+  }
+  const alliance = memberRows[0];
+  const hasHq = alliance.hq_x !== null && alliance.hq_y !== null;
+  if (!hasHq) {
+    return {
+      myAllianceHasHq: false,
+      myAllianceName: String(alliance.alliance_name || ''),
+      myAllianceShield: null,
+    };
+  }
+  const [shieldRows] = await appPool.execute<RowDataPacket[]>(
+    `SELECT id, DATE_FORMAT(expires_at, '%Y-%m-%dT%H:%i:%sZ') AS expires_at
+     FROM alliance_hq_shields
+     WHERE canvas_id = ? AND alliance_id = ? AND expires_at > CURRENT_TIMESTAMP
+     ORDER BY expires_at DESC
+     LIMIT 1`,
+    [canvasId, Number(alliance.alliance_id)]
+  );
+  const shieldRow = shieldRows[0];
+  return {
+    myAllianceHasHq: true,
+    myAllianceName: String(alliance.alliance_name || ''),
+    myAllianceShield: shieldRow
+      ? {
+          allianceId: Number(alliance.alliance_id),
+          allianceName: String(alliance.alliance_name || ''),
+          allianceUuid: String(alliance.alliance_uuid || ''),
+          canvasId,
+          expiresAt: String(shieldRow.expires_at),
+          hqHeight: Number(alliance.hq_height || 2000),
+          hqWidth: Number(alliance.hq_width || 2000),
+          hqX: Number(alliance.hq_x),
+          hqY: Number(alliance.hq_y),
+          id: Number(shieldRow.id),
+        }
+      : null,
   };
 }
 
@@ -106,10 +310,15 @@ async function getUserCoinsBalance(userId: number): Promise<number> {
 async function getUserPixelLimitInfo(userId: number): Promise<{
   bonusPixelBatch: number;
   coinsBalance: number;
+  gadgets: Record<string, number>;
   maxBatch: number;
   maxBonusPixelBatch: number;
+  myAllianceHasHq: boolean;
+  myAllianceName: string | null;
+  myAllianceShield: ActiveHqShield | null;
+  unlockedItems: string[];
 }> {
-  const [[profileRows], [canvasRows]] = await Promise.all([
+  const [[profileRows], [canvasRows], unlockedItems, gadgets, allianceShieldStatus] = await Promise.all([
     appPool.execute<RowDataPacket[]>(
       'SELECT coins_balance, bonus_pixel_batch FROM user_app_profiles WHERE user_id = ? LIMIT 1',
       [userId]
@@ -117,6 +326,9 @@ async function getUserPixelLimitInfo(userId: number): Promise<{
     appPool.execute<RowDataPacket[]>(
       "SELECT pixel_batch_limit FROM canvases WHERE status = 'active' LIMIT 1"
     ),
+    getUserUnlockedItems(userId),
+    getUserGadgets(userId),
+    getUserAllianceShieldStatus(userId),
   ]);
 
   if (profileRows.length === 0) {
@@ -131,8 +343,13 @@ async function getUserPixelLimitInfo(userId: number): Promise<{
   return {
     bonusPixelBatch,
     coinsBalance,
+    gadgets,
     maxBatch: baseBatch + bonusPixelBatch,
     maxBonusPixelBatch: MAX_BONUS_PIXEL_BATCH,
+    myAllianceHasHq: allianceShieldStatus.myAllianceHasHq,
+    myAllianceName: allianceShieldStatus.myAllianceName,
+    myAllianceShield: allianceShieldStatus.myAllianceShield,
+    unlockedItems,
   };
 }
 
@@ -442,19 +659,322 @@ async function confirmCoinPayment(
   }
 }
 
+async function purchaseContentPack(
+  userId: number,
+  rawPackId: unknown
+): Promise<PurchaseContentPackResult> {
+  const pack = getContentPackById(rawPackId);
+  if (!pack) {
+    throw new CoinsError(400, 'INVALID_PACK', 'Invalid content pack selected.');
+  }
+
+  await ensureUserAppProfile(userId);
+  const conn = await appPool.getConnection();
+  let coinsBalance = 0;
+
+  try {
+    await conn.beginTransaction();
+
+    const [profileRows] = await conn.query<RowDataPacket[]>(
+      'SELECT coins_balance FROM user_app_profiles WHERE user_id = ? LIMIT 1 FOR UPDATE',
+      [userId]
+    );
+    const currentCoins = Number(profileRows[0]?.coins_balance || 0);
+
+    const [existingRows] = await conn.query<RowDataPacket[]>(
+      'SELECT id FROM user_unlocked_items WHERE user_id = ? AND item_id = ? LIMIT 1 FOR UPDATE',
+      [userId, pack.id]
+    );
+    if (existingRows.length > 0) {
+      throw new CoinsError(409, 'ALREADY_OWNED', 'You have already unlocked this content pack.');
+    }
+
+    if (currentCoins < pack.coinCost) {
+      throw new CoinsError(
+        402,
+        'INSUFFICIENT_COINS',
+        `You need ${pack.coinCost} coins to unlock this content pack.`
+      );
+    }
+
+    coinsBalance = currentCoins - pack.coinCost;
+
+    await conn.query(
+      'UPDATE user_app_profiles SET coins_balance = ? WHERE user_id = ?',
+      [coinsBalance, userId]
+    );
+
+    await conn.query(
+      `INSERT INTO user_unlocked_items (user_id, item_id, item_type, coin_cost)
+       VALUES (?, ?, ?, ?)`,
+      [userId, pack.id, pack.itemType, pack.coinCost]
+    );
+
+    await conn.query(
+      `INSERT INTO coin_transactions (
+        user_id, delta, balance_after, reason, package_id, stripe_payment_intent_id
+      ) VALUES (?, ?, ?, 'content_pack_purchase', ?, NULL)`,
+      [userId, -pack.coinCost, coinsBalance, pack.id]
+    );
+
+    await conn.commit();
+    await invalidateUserCache(userId);
+    const unlockedItems = await getUserUnlockedItems(userId);
+
+    return {
+      coinsBalance,
+      packId: pack.id,
+      unlockedItems,
+    };
+  } catch (error) {
+    try {
+      await conn.rollback();
+    } catch {}
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+
+async function purchaseGadgetPack(
+  userId: number,
+  rawGadgetId: unknown
+): Promise<PurchaseGadgetResult> {
+  const pack = getGadgetPackById(rawGadgetId);
+  if (!pack) {
+    throw new CoinsError(400, 'INVALID_GADGET', 'Invalid gadget selected.');
+  }
+
+  await ensureUserAppProfile(userId);
+  const conn = await appPool.getConnection();
+  let coinsBalance = 0;
+
+  try {
+    await conn.beginTransaction();
+
+    const [profileRows] = await conn.query<RowDataPacket[]>(
+      'SELECT coins_balance FROM user_app_profiles WHERE user_id = ? LIMIT 1 FOR UPDATE',
+      [userId]
+    );
+    const currentCoins = Number(profileRows[0]?.coins_balance || 0);
+
+    const [gadgetRows] = await conn.query<RowDataPacket[]>(
+      'SELECT quantity FROM user_gadgets WHERE user_id = ? AND gadget_id = ? LIMIT 1 FOR UPDATE',
+      [userId, pack.id]
+    );
+    const currentQty = Number(gadgetRows[0]?.quantity || 0);
+
+    if (currentQty + pack.quantity > pack.maxStack) {
+      throw new CoinsError(
+        409,
+        'MAX_GADGET_STACK_REACHED',
+        `You cannot hold more than ${pack.maxStack} charges of this gadget.`
+      );
+    }
+
+    if (currentCoins < pack.coinCost) {
+      throw new CoinsError(
+        402,
+        'INSUFFICIENT_COINS',
+        `You need ${pack.coinCost} coins to purchase this gadget.`
+      );
+    }
+
+    coinsBalance = currentCoins - pack.coinCost;
+
+    await conn.query(
+      'UPDATE user_app_profiles SET coins_balance = ? WHERE user_id = ?',
+      [coinsBalance, userId]
+    );
+
+    await conn.query(
+      `INSERT INTO user_gadgets (user_id, gadget_id, quantity)
+       VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)`,
+      [userId, pack.id, pack.quantity]
+    );
+
+    await conn.query(
+      `INSERT INTO coin_transactions (
+        user_id, delta, balance_after, reason, package_id, stripe_payment_intent_id
+      ) VALUES (?, ?, ?, 'gadget_purchase', ?, NULL)`,
+      [userId, -pack.coinCost, coinsBalance, pack.id]
+    );
+
+    await conn.commit();
+  } catch (error) {
+    try {
+      await conn.rollback();
+    } catch {}
+    throw error;
+  } finally {
+    conn.release();
+  }
+
+  await invalidateUserCache(userId);
+  const gadgets = await getUserGadgets(userId);
+
+  return {
+    coinsBalance,
+    gadgetId: pack.id,
+    gadgets,
+    quantityAdded: pack.quantity,
+  };
+}
+
+async function purchaseHqShield(userId: number): Promise<PurchaseHqShieldResult> {
+  await ensureUserAppProfile(userId);
+  const conn = await appPool.getConnection();
+  let coinsBalance = 0;
+  let canvasId = 0;
+  let shield: ActiveHqShield | null = null;
+
+  try {
+    await conn.beginTransaction();
+
+    const [canvasRows] = await conn.query<RowDataPacket[]>(
+      "SELECT id FROM canvases WHERE status = 'active' LIMIT 1"
+    );
+    if (canvasRows.length === 0) {
+      throw new CoinsError(400, 'NO_ACTIVE_CANVAS', 'There is no active canvas.');
+    }
+    canvasId = Number(canvasRows[0].id);
+
+    const [memberRows] = await conn.query<RowDataPacket[]>(
+      'SELECT alliance_id FROM alliance_members WHERE canvas_id = ? AND user_id = ? LIMIT 1',
+      [canvasId, userId]
+    );
+    if (memberRows.length === 0) {
+      throw new CoinsError(400, 'NO_ALLIANCE', 'You must belong to an alliance to activate an HQ shield.');
+    }
+    const allianceId = Number(memberRows[0].alliance_id);
+
+    const [allianceRows] = await conn.query<RowDataPacket[]>(
+      `SELECT id, uuid, name, hq_x, hq_y, hq_width, hq_height
+       FROM alliances
+       WHERE id = ? AND canvas_id = ?
+       LIMIT 1
+       FOR UPDATE`,
+      [allianceId, canvasId]
+    );
+    const alliance = allianceRows[0];
+    if (!alliance || alliance.hq_x === null || alliance.hq_y === null) {
+      throw new CoinsError(400, 'HQ_NOT_PLACED', 'Your alliance must place its headquarters before activating a shield.');
+    }
+
+    const [existingShieldRows] = await conn.query<RowDataPacket[]>(
+      `SELECT id, DATE_FORMAT(expires_at, '%Y-%m-%dT%H:%i:%sZ') AS expires_at
+       FROM alliance_hq_shields
+       WHERE canvas_id = ? AND alliance_id = ? AND expires_at > CURRENT_TIMESTAMP
+       LIMIT 1
+       FOR UPDATE`,
+      [canvasId, allianceId]
+    );
+    if (existingShieldRows.length > 0) {
+      throw new CoinsError(409, 'SHIELD_ALREADY_ACTIVE', 'Your alliance headquarters already has an active shield.');
+    }
+
+    const [profileRows] = await conn.query<RowDataPacket[]>(
+      'SELECT coins_balance FROM user_app_profiles WHERE user_id = ? LIMIT 1 FOR UPDATE',
+      [userId]
+    );
+    const currentCoins = Number(profileRows[0]?.coins_balance || 0);
+
+    if (currentCoins < HQ_SHIELD_PACK.coinCost) {
+      throw new CoinsError(
+        402,
+        'INSUFFICIENT_COINS',
+        `You need ${HQ_SHIELD_PACK.coinCost} coins to activate the HQ shield.`
+      );
+    }
+
+    coinsBalance = currentCoins - HQ_SHIELD_PACK.coinCost;
+
+    await conn.query(
+      'UPDATE user_app_profiles SET coins_balance = ? WHERE user_id = ?',
+      [coinsBalance, userId]
+    );
+
+    await conn.query(
+      `INSERT INTO coin_transactions (
+        user_id, delta, balance_after, reason, package_id, stripe_payment_intent_id
+      ) VALUES (?, ?, ?, 'hq_shield_purchase', ?, NULL)`,
+      [userId, -HQ_SHIELD_PACK.coinCost, coinsBalance, HQ_SHIELD_PACK.id]
+    );
+
+    const [insertRes] = await conn.query<any>(
+      `INSERT INTO alliance_hq_shields (
+        canvas_id, alliance_id, activated_by_user_id, coin_cost, expires_at
+      ) VALUES (?, ?, ?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? HOUR))`,
+      [canvasId, allianceId, userId, HQ_SHIELD_PACK.coinCost, HQ_SHIELD_PACK.durationHours]
+    );
+
+    const insertedId = Number(insertRes.insertId);
+    const [createdRows] = await conn.query<RowDataPacket[]>(
+      "SELECT DATE_FORMAT(expires_at, '%Y-%m-%dT%H:%i:%sZ') AS expires_at FROM alliance_hq_shields WHERE id = ? LIMIT 1",
+      [insertedId]
+    );
+
+    shield = {
+      allianceId,
+      allianceName: String(alliance.name || ''),
+      allianceUuid: String(alliance.uuid || ''),
+      canvasId,
+      expiresAt: String(createdRows[0]?.expires_at || ''),
+      hqHeight: Number(alliance.hq_height || 2000),
+      hqWidth: Number(alliance.hq_width || 2000),
+      hqX: Number(alliance.hq_x),
+      hqY: Number(alliance.hq_y),
+      id: insertedId,
+    };
+
+    await conn.commit();
+  } catch (error) {
+    try {
+      await conn.rollback();
+    } catch {}
+    throw error;
+  } finally {
+    conn.release();
+  }
+
+  await invalidateUserCache(userId);
+  await notifyWsInternalSync({
+    actorUserId: userId,
+    canvasId,
+    data: shield,
+    event: 'shield_activated',
+  });
+
+  return {
+    coinsBalance,
+    shield,
+  };
+}
+
 export {
   CoinsError,
   confirmCoinPayment,
   createCoinPaymentIntent,
+  getActiveShieldsForCanvas,
   getCoinPackagesConfig,
   getCoinShopConfig,
   getUserCoinsBalance,
+  getUserGadgets,
   getUserPixelLimitInfo,
+  getUserUnlockedItems,
+  purchaseContentPack,
+  purchaseGadgetPack,
+  purchaseHqShield,
   purchasePixelLimitPack,
 };
 
 export type {
+  ActiveHqShield,
   CoinPaymentIntentResult,
   ConfirmCoinPaymentResult,
+  PurchaseContentPackResult,
+  PurchaseGadgetResult,
+  PurchaseHqShieldResult,
   PurchasePixelLimitResult,
 };

@@ -35,6 +35,8 @@ interface AlliancesModalCallbacks {
   getViewportCenter?: () => { x: number; y: number };
   navigate?: (path: string) => void;
   onAllianceChanged?: () => void | Promise<void>;
+  onShareAlliance?: (alliance: { name: string; uuid: string }) => void;
+  onShareOverlay?: (room: WsOverlayRoom) => void;
   onStartSetHq?: (alliance: AllianceSummary) => void;
   onTeleportHq?: (alliance: AllianceSummary) => void;
   wsClient?: CanvasWsClient | null;
@@ -497,11 +499,12 @@ function openAlliancesModal(
 
     root.innerHTML = `
       <aside class="component-explorer__sidebar" data-ref="alliances-sidebar">
-        <div class="component-explorer__sidebar-top">
-          <div class="component-explorer__heading">
-            <h2 class="component-explorer__title">${escapeHtml(i18n.t('alliances.title'))}</h2>
-            <p class="component-explorer__subtitle">${escapeHtml(i18n.t('alliances.subtitle'))}</p>
+        <div class="component-explorer__top" data-ref="alliances-sidebar-top">
+          <div class="component-title-badge" data-ref="alliances-sidebar-title-badge">
+            <span class="component-title-badge__text" data-ref="alliances-sidebar-title">${escapeHtml(i18n.t('alliances.title'))}</span>
           </div>
+        </div>
+        <div class="component-explorer__bottom component-explorer__bottom--sidebar" data-ref="alliances-sidebar-bottom">
           <nav class="component-explorer__nav" data-ref="alliances-sidebar-nav">
             <button
               type="button"
@@ -514,17 +517,17 @@ function openAlliancesModal(
               <span class="component-menu__item-text">${escapeHtml(i18n.t('alliances.explore_nav'))}</span>
             </button>
           </nav>
+          ${
+            canCreate
+              ? `<div class="component-explorer__sidebar-footer">
+                   <button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-create-alliance">
+                     <span class="component-icon">add</span>
+                     <span>${escapeHtml(i18n.t('alliances.create_button'))}</span>
+                   </button>
+                 </div>`
+              : ''
+          }
         </div>
-        ${
-          canCreate
-            ? `<div class="component-explorer__sidebar-footer">
-                 <button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-create-alliance">
-                   <span class="component-icon">add</span>
-                   <span>${escapeHtml(i18n.t('alliances.create_button'))}</span>
-                 </button>
-               </div>`
-            : ''
-        }
       </aside>
       <section class="component-explorer__main" data-ref="alliances-main">
         <div class="component-explorer__top" data-ref="alliances-explorer-top">${topHtml}</div>
@@ -739,35 +742,31 @@ function openAlliancesModal(
                           ${isMine ? `<span class="component-badge component-badge--sm component-badge--info">${escapeHtml(i18n.t('alliances.your_alliance_badge'))}</span>` : ''}
                           ${a.isBanned ? `<span class="component-badge component-badge--sm component-badge--danger">${escapeHtml(i18n.t('alliances.banned_badge'))}</span>` : ''}
                           ${isFull ? `<span class="component-badge component-badge--sm component-badge--warning">${escapeHtml(i18n.t('alliances.full_badge'))}</span>` : ''}
+                          ${
+                            canJoin
+                              ? `<button type="button" class="component-button component-button--h34 component-button--black" data-action="row-join" data-uuid="${escapeHtml(a.uuid)}">
+                                   ${escapeHtml(i18n.t('alliances.join_btn'))}
+                                 </button>`
+                              : ''
+                          }
                         </div>
                       </div>
                       <div class="component-media-card__title">
                         <span>${escapeHtml(a.name)}</span>
                       </div>
-                      <div class="component-media-card__meta">
-                        <span>${escapeHtml(i18n.t('alliances.leader_label', { username: a.leaderUsername }))}</span>
-                        <span>${escapeHtml(i18n.t('alliances.members_ratio', { count: a.memberCount.toLocaleString(), max: a.maxMembers.toLocaleString() }))}</span>
-                        <span>${escapeHtml(i18n.t('alliances.pixels_count', { count: a.totalPixelsPlaced.toLocaleString() }))}</span>
-                        <span>${escapeHtml(hqText)}</span>
+                      <div class="component-media-card__stats">
+                        <span class="component-media-card__stat">
+                          <span class="component-icon">groups</span>
+                          <span>${escapeHtml(i18n.t('alliances.members_ratio', { count: a.memberCount.toLocaleString(), max: a.maxMembers.toLocaleString() }))}</span>
+                        </span>
+                        <span class="component-media-card__stat">
+                          <span class="component-icon">brush</span>
+                          <span>${escapeHtml(i18n.t('alliances.pixels_count', { count: a.totalPixelsPlaced.toLocaleString() }))}</span>
+                        </span>
                       </div>
-                      <div class="component-media-card__actions">
-                        ${
-                          a.hqPlaced
-                            ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-action="row-go-hq" data-uuid="${escapeHtml(a.uuid)}" title="${escapeHtml(i18n.t('alliances.go_hq_btn'))}">
-                                 <span class="component-icon">center_focus_strong</span>
-                               </button>`
-                            : ''
-                        }
-                        ${
-                          canJoin
-                            ? `<button type="button" class="component-button component-button--h34 component-button--black" data-action="row-join" data-uuid="${escapeHtml(a.uuid)}">
-                                 ${escapeHtml(i18n.t('alliances.join_btn'))}
-                               </button>`
-                            : ''
-                        }
-                        <button type="button" class="component-button component-button--h34 component-button--secondary" data-action="view-alliance" data-uuid="${escapeHtml(a.uuid)}">
-                          ${escapeHtml(i18n.t('alliances.view_btn'))}
-                        </button>
+                      <div class="component-media-card__location">
+                        <span class="component-icon">center_focus_strong</span>
+                        <span>${escapeHtml(hqText)}</span>
                       </div>
                     </div>
                   </article>
@@ -814,9 +813,15 @@ function openAlliancesModal(
       </div>
       ${
         myAlliance
-          ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-my-alliance">
+          ? `<button
+               type="button"
+               class="component-button component-button--h34 component-button--icon-only component-button--secondary"
+               data-ref="btn-my-alliance"
+               data-tooltip="${escapeHtml(i18n.t('alliances.my_alliance_btn'))}"
+               data-tooltip-placement="bottom"
+               aria-label="${escapeHtml(i18n.t('alliances.my_alliance_btn'))}"
+             >
                <span class="component-icon">groups</span>
-               <span>${escapeHtml(i18n.t('alliances.my_alliance_btn'))}</span>
              </button>`
           : ''
       }
@@ -886,18 +891,6 @@ function openAlliancesModal(
       }
     });
 
-    root.querySelectorAll<HTMLElement>('[data-action="row-go-hq"]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const uuid = btn.getAttribute('data-uuid') || '';
-        const target = listItems.find((item) => item.uuid === uuid);
-        if (target && target.hqPlaced) {
-          modal.close();
-          callbacks.onTeleportHq?.(target);
-        }
-      });
-    });
-
     root.querySelectorAll<HTMLElement>('[data-action="row-join"]').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -934,9 +927,15 @@ function openAlliancesModal(
   const renderDetailMode = (): void => {
     if (!selectedAlliance) {
       renderExplorerShell(
-        `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-back-list">
+        `<button
+           type="button"
+           class="component-button component-button--h34 component-button--icon-only component-button--secondary"
+           data-ref="btn-back-list"
+           data-tooltip="${escapeHtml(i18n.t('alliances.back_to_list'))}"
+           data-tooltip-placement="bottom"
+           aria-label="${escapeHtml(i18n.t('alliances.back_to_list'))}"
+         >
            <span class="component-icon">arrow_back</span>
-           <span>${escapeHtml(i18n.t('alliances.back_to_list'))}</span>
          </button>`,
         `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('common.loading'))}</div></div>`
       );
@@ -1124,6 +1123,21 @@ function openAlliancesModal(
                       </div>
                       <div class="component-list-row__actions">
                         ${
+                          callbacks.onShareOverlay
+                            ? `<button
+                                 type="button"
+                                 class="component-button component-button--h34 component-button--icon-only component-button--secondary"
+                                 data-action="share-overlay"
+                                 data-room-id="${escapeHtml(r.roomId)}"
+                                 data-tooltip="${escapeHtml(i18n.t('chat.share_overlay_btn'))}"
+                                 data-tooltip-placement="bottom"
+                                 aria-label="${escapeHtml(i18n.t('chat.share_overlay_btn'))}"
+                               >
+                                 <span class="component-icon">share</span>
+                               </button>`
+                            : ''
+                        }
+                        ${
                           isJoined
                             ? `<button type="button" class="component-button component-button--h34 component-button--secondary" disabled>
                                  ${escapeHtml(i18n.t('overlays.active_badge'))}
@@ -1161,9 +1175,6 @@ function openAlliancesModal(
               : ''
           }
           <div class="component-toolbar-row">
-            <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-refresh-overlays">
-              <span class="component-icon">refresh</span>
-            </button>
             <div class="component-list-row__main"></div>
             <button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-create-overlay">
               <span class="component-icon">add</span>
@@ -1209,18 +1220,36 @@ function openAlliancesModal(
     }
 
     const topHtml = `
-      <button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-back-list">
+      <button
+        type="button"
+        class="component-button component-button--h34 component-button--icon-only component-button--secondary"
+        data-ref="btn-back-list"
+        data-tooltip="${escapeHtml(i18n.t('alliances.back_to_list'))}"
+        data-tooltip-placement="bottom"
+        aria-label="${escapeHtml(i18n.t('alliances.back_to_list'))}"
+      >
         <span class="component-icon">arrow_back</span>
-        <span>${escapeHtml(i18n.t('alliances.back_to_list'))}</span>
       </button>
-      <div class="component-list-row__main">
-        <div class="component-list-row__title">
-          <span>${escapeHtml(d.name)}</span>
-          ${d.myRole ? `<span class="component-badge component-badge--sm ${getRoleBadgeClass(d.myRole)}">${escapeHtml(getRoleLabel(d.myRole))}</span>` : ''}
-          ${d.isBanned ? `<span class="component-badge component-badge--sm component-badge--danger">${escapeHtml(i18n.t('alliances.banned_badge'))}</span>` : ''}
-        </div>
+      <div class="component-title-badge" data-ref="alliance-detail-title-badge">
+        <span class="component-title-badge__text" data-ref="alliance-detail-title">${escapeHtml(d.name)}</span>
       </div>
+      ${d.isBanned ? `<span class="component-badge component-badge--sm component-badge--danger">${escapeHtml(i18n.t('alliances.banned_badge'))}</span>` : ''}
+      <div class="component-explorer__top-spacer"></div>
       <div class="component-list-row__actions">
+        ${
+          callbacks.onShareAlliance
+            ? `<button
+                 type="button"
+                 class="component-button component-button--h34 component-button--icon-only component-button--secondary"
+                 data-ref="btn-detail-share-alliance"
+                 data-tooltip="${escapeHtml(i18n.t('chat.share_alliance_btn'))}"
+                 data-tooltip-placement="bottom"
+                 aria-label="${escapeHtml(i18n.t('chat.share_alliance_btn'))}"
+               >
+                 <span class="component-icon">share</span>
+               </button>`
+            : ''
+        }
         ${
           canJoin
             ? `<button type="button" class="component-button component-button--h34 component-button--black" data-ref="btn-join-alliance">${escapeHtml(i18n.t('alliances.join_btn'))}</button>`
@@ -1233,9 +1262,15 @@ function openAlliancesModal(
         }
         ${
           isLeader
-            ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="btn-detail-rename-alliance">
+            ? `<button
+                 type="button"
+                 class="component-button component-button--h34 component-button--icon-only component-button--secondary"
+                 data-ref="btn-detail-rename-alliance"
+                 data-tooltip="${escapeHtml(i18n.t('alliances.rename_btn', { cost: 150 }))}"
+                 data-tooltip-placement="bottom"
+                 aria-label="${escapeHtml(i18n.t('alliances.rename_btn', { cost: 150 }))}"
+               >
                  <span class="component-icon">edit</span>
-                 <span>${escapeHtml(i18n.t('alliances.rename_btn', { cost: 150 }))}</span>
                </button>`
             : ''
         }
@@ -1404,10 +1439,6 @@ function openAlliancesModal(
       callbacks.navigate?.('/pricing');
     });
 
-    root.querySelector<HTMLElement>('[data-ref="btn-refresh-overlays"]')?.addEventListener('click', () => {
-      loadOverlays();
-    });
-
     root.querySelector<HTMLElement>('[data-ref="btn-create-overlay"]')?.addEventListener('click', () => {
       const isPro = currentUser?.subscription_tier === 'pro';
       if (!isPro) {
@@ -1429,6 +1460,22 @@ function openAlliancesModal(
         },
         wsClient: callbacks.wsClient,
       });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-action="share-overlay"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const roomId = btn.getAttribute('data-room-id') || '';
+        const room = overlayRooms.find((item) => item.roomId === roomId);
+        if (!room || !callbacks.onShareOverlay) return;
+        modal.close();
+        callbacks.onShareOverlay(room);
+      });
+    });
+
+    root.querySelector<HTMLElement>('[data-ref="btn-detail-share-alliance"]')?.addEventListener('click', () => {
+      if (!callbacks.onShareAlliance) return;
+      modal.close();
+      callbacks.onShareAlliance({ name: d.name, uuid: d.uuid });
     });
 
     root.querySelectorAll<HTMLElement>('[data-action="join-overlay"]').forEach((btn) => {

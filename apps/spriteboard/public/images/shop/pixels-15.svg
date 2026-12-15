@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D1416"/>
+      <stop offset="100%" stop-color="#121F24"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#51E9F4" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="50%" r="46%">
+      <stop offset="0%" stop-color="#00CC78" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#00CC78" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bolt" x1="280" y1="150" x2="360" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#51E9F4"/>
+      <stop offset="100%" stop-color="#00CC78"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect width="640" height="400" fill="url(#grid)"/>
+  <rect width="640" height="400" fill="url(#glow)"/>
+  <g fill="#51E9F4" fill-opacity="0.16" stroke="#00CC78" stroke-opacity="0.35">
+    <rect x="136" y="108" width="38" height="38" rx="8"/>
+    <rect x="182" y="108" width="38" height="38" rx="8"/>
+    <rect x="136" y="154" width="38" height="38" rx="8"/>
+    <rect x="182" y="154" width="38" height="38" rx="8"/>
+    <rect x="228" y="154" width="38" height="38" rx="8"/>
+    <rect x="182" y="200" width="38" height="38" rx="8"/>
+    <rect x="182" y="246" width="38" height="38" rx="8"/>
+    <rect x="420" y="108" width="38" height="38" rx="8"/>
+    <rect x="466" y="108" width="38" height="38" rx="8"/>
+    <rect x="420" y="154" width="38" height="38" rx="8"/>
+    <rect x="374" y="200" width="38" height="38" rx="8"/>
+    <rect x="420" y="200" width="38" height="38" rx="8"/>
+    <rect x="466" y="200" width="38" height="38" rx="8"/>
+    <rect x="420" y="246" width="38" height="38" rx="8"/>
+    <rect x="466" y="246" width="38" height="38" rx="8"/>
+  </g>
+  <circle cx="320" cy="200" r="68" fill="#0B1316" stroke="url(#bolt)" stroke-width="2.5"/>
+  <path d="M332 152l-48 58h32l-9 38 48-58h-32l9-38Z" fill="url(#bolt)"/>
+</svg>

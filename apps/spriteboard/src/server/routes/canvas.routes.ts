@@ -1,6 +1,7 @@
 import {
   applyImageStampHandler,
   getActiveCanvasHandler,
+  getPixelInfoHandler,
   getStampConfigHandler,
 } from '../controllers/canvas.controller.js';
 import { asyncHandler } from '../middlewares/async.middleware.js';
@@ -48,6 +49,7 @@ function handleStampUpload(req: Request, res: Response, next: NextFunction): voi
 }
 
 router.get('/canvas/active', asyncHandler(getActiveCanvasHandler));
+router.get('/canvas/pixel', asyncHandler(getPixelInfoHandler));
 router.get('/canvas/stamp/config', asyncHandler(getStampConfigHandler));
 router.post('/canvas/stamp', requireAuth, handleStampUpload, asyncHandler(applyImageStampHandler));
 

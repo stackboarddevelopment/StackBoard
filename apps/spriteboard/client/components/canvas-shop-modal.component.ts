@@ -1,7 +1,16 @@
 import {
+  type ActiveHqShield,
+  buyContentPack,
+  buyGadgetPack,
+  buyHqShield,
   buyPixelLimitPack,
   type CoinPackage,
+  type CoinPackageId,
   type CoinShopResponse,
+  type ContentPack,
+  type ContentPackId,
+  type GadgetId,
+  type GadgetPack,
   getCoinPackages,
   getCoinShop,
   type PixelLimitPack,
@@ -10,11 +19,11 @@ import {
 import { currentUser, linkedAccounts, setAuthState } from '../services/api.service.js';
 import { escapeHtml } from '../utils/dom.util.js';
 import { i18n } from '../i18n/i18n.service.js';
-import { openModal } from './modal.component.js';
+import { openConfirmModal, openModal } from './modal.component.js';
 import { renderIcons } from '../services/icon.service.js';
 import { toast } from '../services/toast.service.js';
 
-type CanvasShopTab = 'coins' | 'upgrades';
+type CanvasShopTab = 'coins' | 'content';
 
 interface CanvasShopPurchaseResult {
   availablePixels: number;
@@ -23,66 +32,132 @@ interface CanvasShopPurchaseResult {
   maxBatch: number;
 }
 
+interface CanvasContentPurchaseResult {
+  coinsBalance: number;
+  packId: ContentPackId;
+  unlockedItems: string[];
+}
+
+interface CanvasGadgetPurchaseResult {
+  coinsBalance: number;
+  gadgetId: GadgetId;
+  gadgets: Record<string, number>;
+}
+
+interface CanvasShieldActivatedResult {
+  coinsBalance: number;
+  shield: ActiveHqShield;
+}
+
 interface CanvasShopModalOptions {
   currentMaxBatch?: number;
   initialTab?: CanvasShopTab;
   navigate?: (path: string) => void;
+  onContentPurchased?: (result: CanvasContentPurchaseResult) => void;
+  onGadgetPurchased?: (result: CanvasGadgetPurchaseResult) => void;
   onPurchased?: (result: CanvasShopPurchaseResult) => void;
+  onShieldActivated?: (result: CanvasShieldActivatedResult) => void;
 }
 
-function renderCoinPackCard(pkg: CoinPackage): string {
-  const isFeatured = pkg.badgeType === 'popular' || pkg.badgeType === 'best_value';
-  const badgeHtml =
-    pkg.badgeType === 'popular'
-      ? `<span class="component-badge component-badge--sm component-badge--info">${escapeHtml(i18n.t('store.badge_popular'))}</span>`
-      : pkg.badgeType === 'best_value'
-        ? `<span class="component-badge component-badge--sm component-badge--success">${escapeHtml(i18n.t('store.badge_best_value'))}</span>`
-        : '';
+interface ShopCardTag {
+  icon?: string;
+  label: string;
+}
 
-  const bonusHtml =
-    pkg.bonusCoins > 0
-      ? `<span class="component-badge component-badge--sm component-badge--warning">${escapeHtml(i18n.t('store.bonus_badge', { percent: pkg.bonusPercent }))}</span>`
-      : '';
+interface ShopMediaCardConfig {
+  action:
+    | 'buy-coin-pack'
+    | 'buy-content-pack'
+    | 'buy-gadget-pack'
+    | 'buy-hq-shield'
+    | 'buy-pixel-pack';
+  disabled?: boolean;
+  imageUrl: string;
+  packId: string;
+  priceIcon?: string;
+  priceLabel: string;
+  priceState?: 'default' | 'disabled' | 'owned';
+  refName: string;
+  tags: ShopCardTag[];
+  title: string;
+}
 
-  const breakdownText =
-    pkg.bonusCoins > 0
-      ? i18n.t('store.bonus_breakdown', {
-          base: pkg.baseCoins.toLocaleString(),
-          bonus: pkg.bonusCoins.toLocaleString(),
-        })
-      : i18n.t('store.no_bonus');
+const CONTENT_PACK_IMAGES: Record<ContentPackId, string> = {
+  palette_expanded_16: '/images/shop/palette-expanded-16.svg',
+};
+
+const GADGET_IMAGES: Record<GadgetId, string> = {
+  grenade: '/images/shop/gadget-grenade.svg',
+  missile_barrage: '/images/shop/gadget-missile-barrage.svg',
+  nuclear_bomb: '/images/shop/gadget-nuclear-bomb.svg',
+  orbital_laser: '/images/shop/gadget-orbital-laser.svg',
+  tactical_missile: '/images/shop/gadget-tactical-missile.svg',
+};
+
+const HQ_SHIELD_IMAGE = '/images/shop/hq-shield-24h.svg';
+
+const PIXEL_PACK_IMAGES: Record<PixelLimitPackId, string> = {
+  pixels_15: '/images/shop/pixels-15.svg',
+  pixels_35: '/images/shop/pixels-35.svg',
+  pixels_5: '/images/shop/pixels-5.svg',
+  pixels_75: '/images/shop/pixels-75.svg',
+};
+
+const COIN_PACK_IMAGES: Record<CoinPackageId, string> = {
+  alliance: '/images/shop/coins-alliance.svg',
+  builder: '/images/shop/coins-builder.svg',
+  creator: '/images/shop/coins-creator.svg',
+  legend: '/images/shop/coins-legend.svg',
+  starter: '/images/shop/coins-starter.svg',
+};
+
+function renderShopMediaCard(card: ShopMediaCardConfig): string {
+  let priceModifier = 'component-card--shop-item__badge--price';
+  if (card.priceState === 'owned') {
+    priceModifier = 'component-card--shop-item__badge--owned';
+  } else if (card.priceState === 'disabled') {
+    priceModifier = 'component-card--shop-item__badge--disabled';
+  }
+
+  const tagsHtml = card.tags
+    .map(
+      (tag) => `
+        <span class="component-card--shop-item__tag">
+          ${tag.icon ? `<span class="component-icon">${escapeHtml(tag.icon)}</span>` : ''}
+          <span>${escapeHtml(tag.label)}</span>
+        </span>
+      `
+    )
+    .join('');
 
   return `
-    <div class="component-card component-card--plan component-card--store-pack ${isFeatured ? 'component-card--featured' : ''}" data-ref="coin-pack-card-${escapeHtml(pkg.id)}" data-pack-id="${escapeHtml(pkg.id)}">
-      <div>
-        <div class="component-card-section component-card-section--header">
-          <div class="component-list-row__title">
-            <h2 class="component-card-title">${escapeHtml(i18n.t(`store.pack_${pkg.id}_name`))}</h2>
-            ${badgeHtml}
-          </div>
-          <p class="component-card-desc">${escapeHtml(i18n.t(`store.pack_${pkg.id}_desc`))}</p>
-          <span class="component-card-storage-badge">
-            <span class="component-icon">diamond</span>
-            <span>${escapeHtml(i18n.t('store.coins_amount', { count: pkg.totalCoins.toLocaleString() }))}</span>
-            ${bonusHtml}
-          </span>
-        </div>
-
-        <div class="component-card-section component-card-section--price">
-          <div class="component-card-price-label">${escapeHtml(breakdownText)}</div>
-          <div class="component-card-price-container">
-            <span class="component-card-price">$${pkg.priceUsd.toFixed(2)}</span>
-            <span class="component-card-period">${escapeHtml(i18n.t('store.one_time_note'))}</span>
-          </div>
-        </div>
+    <button
+      type="button"
+      class="component-card--shop-item"
+      data-ref="${escapeHtml(card.refName)}"
+      data-action="${escapeHtml(card.action)}"
+      data-pack-id="${escapeHtml(card.packId)}"
+      aria-label="${escapeHtml(card.title)}"
+      ${card.disabled ? 'disabled' : ''}
+    >
+      <img
+        class="component-card--shop-item__img"
+        src="${escapeHtml(card.imageUrl)}"
+        alt="${escapeHtml(card.title)}"
+        loading="lazy"
+      />
+      <div class="component-card--shop-item__scrim" aria-hidden="true"></div>
+      <div class="component-card--shop-item__top">
+        <span class="component-card--shop-item__badge">${escapeHtml(card.title)}</span>
+        <span class="component-card--shop-item__badge ${priceModifier}">
+          ${card.priceIcon ? `<span class="component-icon">${escapeHtml(card.priceIcon)}</span>` : ''}
+          <span>${escapeHtml(card.priceLabel)}</span>
+        </span>
       </div>
-
-      <div class="component-card-section component-card-section--action">
-        <button type="button" class="component-card-button" data-action="buy-coin-pack" data-pack-id="${escapeHtml(pkg.id)}">
-          ${escapeHtml(i18n.t('store.buy_button'))}
-        </button>
+      <div class="component-card--shop-item__bottom">
+        ${tagsHtml}
       </div>
-    </div>
+    </button>
   `;
 }
 
@@ -101,156 +176,286 @@ function openCanvasShopModal(options: CanvasShopModalOptions = {}): void {
     return;
   }
 
-  let activeTab: CanvasShopTab = options.initialTab === 'coins' ? 'coins' : 'upgrades';
+  let activeTab: CanvasShopTab = options.initialTab === 'coins' ? 'coins' : 'content';
   let isLoading = true;
   let loadError = '';
   let buyingPackId: PixelLimitPackId | null = null;
+  let buyingContentId: ContentPackId | null = null;
+  let buyingGadgetId: GadgetId | null = null;
+  let buyingShield = false;
   let shopData: CoinShopResponse | null = null;
   let coinPackages: CoinPackage[] = [];
+  let unlockedItems = new Set<string>();
+  let gadgets: Record<string, number> = {};
+  let myAllianceHasHq = false;
+  let myAllianceShield: ActiveHqShield | null = null;
   let coinsBalance = Number(currentUser?.coins_balance ?? 0);
   let bonusPixelBatch = 0;
   let maxBatch = Number(options.currentMaxBatch ?? 10);
   let maxBonusPixelBatch = 200;
 
-  const renderUpgradesTab = (loggedIn: boolean): string => {
-    const packs: PixelLimitPack[] = shopData?.pixelPacks || [];
-    const packsHtml = packs
+  const isBusy = (): boolean =>
+    buyingPackId !== null || buyingContentId !== null || buyingGadgetId !== null || buyingShield;
+
+  const renderContentTab = (loggedIn: boolean): string => {
+    const contentPacks: ContentPack[] = shopData?.contentPacks || [];
+    const gadgetPacks: GadgetPack[] = shopData?.gadgetPacks || [];
+    const hqShieldPack = shopData?.hqShieldPack || null;
+    const pixelPacks: PixelLimitPack[] = shopData?.pixelPacks || [];
+
+    const contentCardsHtml = contentPacks
+      .map((pack) => {
+        const isOwned = loggedIn && unlockedItems.has(pack.id);
+        const canAfford = !loggedIn || coinsBalance >= pack.coinCost;
+        const isBuying = buyingContentId === pack.id;
+
+        const tags: ShopCardTag[] = [
+          {
+            icon: 'palette',
+            label: i18n.t('shop.badge_colors_short', { count: pack.colors.length }),
+          },
+        ];
+        if (pack.features?.includes('eyedropper')) {
+          tags.push({
+            icon: 'colorize',
+            label: i18n.t('shop.badge_eyedropper_short'),
+          });
+        }
+        if (pack.features?.includes('hex_picker')) {
+          tags.push({
+            icon: 'tune',
+            label: i18n.t('shop.badge_hex_picker_short'),
+          });
+        }
+
+        const priceLabel = isOwned
+          ? i18n.t('shop.already_owned_btn')
+          : isBuying
+            ? i18n.t('shop.buying_btn')
+            : pack.coinCost.toLocaleString();
+
+        return renderShopMediaCard({
+          action: 'buy-content-pack',
+          disabled: isOwned || isBusy(),
+          imageUrl: CONTENT_PACK_IMAGES[pack.id] || '/images/shop/palette-expanded-16.svg',
+          packId: pack.id,
+          priceIcon: isOwned || isBuying ? undefined : 'diamond',
+          priceLabel,
+          priceState: isOwned ? 'owned' : !canAfford && loggedIn ? 'disabled' : 'default',
+          refName: `content-pack-card-${pack.id}`,
+          tags,
+          title: i18n.t(`shop.content_pack_${pack.id}_name`),
+        });
+      })
+      .join('');
+
+    const gadgetCardsHtml = gadgetPacks
+      .map((pack) => {
+        const ownedQty = loggedIn ? Number(gadgets[pack.id] || 0) : 0;
+        const maxReached = ownedQty + pack.quantity > pack.maxStack;
+        const canAfford = !loggedIn || coinsBalance >= pack.coinCost;
+        const isBuying = buyingGadgetId === pack.id;
+
+        const qtyTag =
+          pack.quantity > 1
+            ? i18n.t('shop.badge_gadget_pack', { qty: pack.quantity })
+            : i18n.t('shop.badge_gadget_single');
+
+        const tags: ShopCardTag[] = [
+          {
+            icon: 'rocket_launch',
+            label: qtyTag,
+          },
+          {
+            label: i18n.t('shop.badge_gadget_cd', { seconds: pack.cooldownSeconds }),
+          },
+        ];
+        if (ownedQty > 0) {
+          tags.push({
+            label: i18n.t('shop.badge_gadget_owned', { count: ownedQty }),
+          });
+        }
+
+        const priceLabel = maxReached
+          ? i18n.t('shop.max_reached_badge')
+          : isBuying
+            ? i18n.t('shop.buying_btn')
+            : pack.coinCost.toLocaleString();
+
+        return renderShopMediaCard({
+          action: 'buy-gadget-pack',
+          disabled: maxReached || isBusy(),
+          imageUrl: GADGET_IMAGES[pack.id] || '/images/shop/gadget-grenade.svg',
+          packId: pack.id,
+          priceIcon: maxReached || isBuying ? undefined : 'diamond',
+          priceLabel,
+          priceState: maxReached || (!canAfford && loggedIn) ? 'disabled' : 'default',
+          refName: `gadget-pack-card-${pack.id}`,
+          tags,
+          title: i18n.t(`shop.gadget_${pack.id}_name`),
+        });
+      })
+      .join('');
+
+    const shieldCardHtml = hqShieldPack
+      ? (() => {
+          const isShielded = Boolean(loggedIn && myAllianceShield);
+          const canAfford = !loggedIn || coinsBalance >= hqShieldPack.coinCost;
+          const priceLabel = isShielded
+            ? i18n.t('shop.shield_active_badge')
+            : buyingShield
+              ? i18n.t('shop.buying_btn')
+              : hqShieldPack.coinCost.toLocaleString();
+
+          return renderShopMediaCard({
+            action: 'buy-hq-shield',
+            disabled: isShielded || isBusy(),
+            imageUrl: HQ_SHIELD_IMAGE,
+            packId: hqShieldPack.id,
+            priceIcon: isShielded || buyingShield ? undefined : 'diamond',
+            priceLabel,
+            priceState: isShielded
+              ? 'owned'
+              : (!canAfford || !myAllianceHasHq) && loggedIn
+                ? 'disabled'
+                : 'default',
+            refName: 'hq-shield-pack-card',
+            tags: [
+              {
+                icon: 'shield',
+                label: i18n.t('shop.badge_shield_24h'),
+              },
+            ],
+            title: i18n.t('shop.hq_shield_24h_name'),
+          });
+        })()
+      : '';
+
+    const pixelCardsHtml = pixelPacks
       .map((pack) => {
         const exceedsMax = bonusPixelBatch + pack.extraPixels > maxBonusPixelBatch;
         const canAfford = !loggedIn || coinsBalance >= pack.coinCost;
         const isBuying = buyingPackId === pack.id;
-        const isDisabled = !loggedIn || exceedsMax || !canAfford || buyingPackId !== null;
 
-        let badgeClass = 'component-badge--neutral';
-        if (loggedIn && canAfford && !exceedsMax) {
-          badgeClass = 'component-badge--warning';
-        }
+        const priceLabel = exceedsMax
+          ? i18n.t('shop.max_reached_badge')
+          : isBuying
+            ? i18n.t('shop.buying_btn')
+            : pack.coinCost.toLocaleString();
 
-        const btnLabel = isBuying
-          ? i18n.t('shop.buying_btn')
-          : exceedsMax
-            ? i18n.t('shop.max_reached_badge')
-            : i18n.t('shop.buy_btn');
-
-        return `
-          <div class="component-list-row" data-ref="shop-pack-row-${escapeHtml(pack.id)}">
-            <div class="component-list-row__main">
-              <div class="component-list-row__title">
-                <span class="component-icon">bolt</span>
-                <span>${escapeHtml(i18n.t('shop.pack_title', { count: pack.extraPixels }))}</span>
-                <span class="component-badge component-badge--sm ${badgeClass}">
-                  ${escapeHtml(i18n.t('shop.pack_cost', { cost: pack.coinCost.toLocaleString() }))}
-                </span>
-              </div>
-              <div class="component-list-row__meta">
-                <span>${escapeHtml(i18n.t('shop.pack_desc', { count: pack.extraPixels }))}</span>
-              </div>
-            </div>
-            <div class="component-list-row__actions">
-              <button
-                type="button"
-                class="component-button component-button--h34 component-button--black"
-                data-action="buy-pixel-pack"
-                data-pack-id="${escapeHtml(pack.id)}"
-                ${isDisabled ? 'disabled' : ''}
-              >
-                ${escapeHtml(btnLabel)}
-              </button>
-            </div>
-          </div>
-        `;
+        return renderShopMediaCard({
+          action: 'buy-pixel-pack',
+          disabled: exceedsMax || isBusy(),
+          imageUrl: PIXEL_PACK_IMAGES[pack.id] || '/images/shop/pixels-5.svg',
+          packId: pack.id,
+          priceIcon: exceedsMax || isBuying ? undefined : 'diamond',
+          priceLabel,
+          priceState: exceedsMax || (!canAfford && loggedIn) ? 'disabled' : 'default',
+          refName: `shop-pack-card-${pack.id}`,
+          tags: [
+            {
+              icon: 'bolt',
+              label: i18n.t('shop.badge_pixel_boost', { count: pack.extraPixels }),
+            },
+          ],
+          title: i18n.t('shop.pack_title', { count: pack.extraPixels }),
+        });
       })
       .join('');
 
     return `
-      <div class="component-stats-grid" data-ref="shop-stats-grid">
-        <div class="component-stat-card">
-          <span class="component-stat-card__label">${escapeHtml(i18n.t('shop.balance_label'))}</span>
-          <span class="component-stat-card__value" data-ref="shop-balance-value">${escapeHtml(coinsBalance.toLocaleString())}</span>
-        </div>
-        <div class="component-stat-card">
-          <span class="component-stat-card__label">${escapeHtml(i18n.t('shop.current_limit_label'))}</span>
-          <span class="component-stat-card__value" data-ref="shop-limit-value">${escapeHtml(i18n.t('shop.pixels_unit', { count: maxBatch }))}</span>
-        </div>
-        <div class="component-stat-card">
-          <span class="component-stat-card__label">${escapeHtml(i18n.t('shop.bonus_progress_label'))}</span>
-          <span class="component-stat-card__value" data-ref="shop-bonus-value">${escapeHtml(i18n.t('shop.bonus_ratio', { bonus: bonusPixelBatch, max: maxBonusPixelBatch }))}</span>
-        </div>
+      <div class="component-grid--shop" data-ref="shop-content-grid">
+        ${contentCardsHtml}
+        ${gadgetCardsHtml}
+        ${shieldCardHtml}
+        ${pixelCardsHtml}
       </div>
-
-      ${
-        !loggedIn
-          ? `<div class="component-banner component-banner--neutral" data-ref="shop-guest-notice">${escapeHtml(i18n.t('shop.login_required'))}</div>`
-          : ''
-      }
-
-      <div class="component-list" data-ref="shop-packs-list">${packsHtml}</div>
     `;
   };
 
-  const renderCoinsTab = (loggedIn: boolean): string => {
-    const cardsHtml = coinPackages.map((pkg) => renderCoinPackCard(pkg)).join('');
+  const renderCoinsTab = (): string => {
+    const cardsHtml = coinPackages
+      .map((pkg) => {
+        const tags: ShopCardTag[] = [
+          {
+            icon: 'diamond',
+            label: i18n.t('store.coins_amount', { count: pkg.totalCoins.toLocaleString() }),
+          },
+        ];
+        if (pkg.bonusCoins > 0) {
+          tags.push({
+            label: i18n.t('shop.badge_bonus_coins', { bonus: pkg.bonusCoins.toLocaleString() }),
+          });
+        }
+
+        return renderShopMediaCard({
+          action: 'buy-coin-pack',
+          imageUrl: COIN_PACK_IMAGES[pkg.id] || '/images/shop/coins-starter.svg',
+          packId: pkg.id,
+          priceLabel: `$${pkg.priceUsd.toFixed(2)}`,
+          priceState: 'default',
+          refName: `coin-pack-card-${pkg.id}`,
+          tags,
+          title: i18n.t(`store.pack_${pkg.id}_name`),
+        });
+      })
+      .join('');
 
     return `
-      ${
-        !loggedIn
-          ? `<div class="component-banner component-banner--neutral" data-ref="shop-coins-guest-notice">${escapeHtml(i18n.t('shop.login_required'))}</div>`
-          : ''
-      }
-
-      <div class="component-grid--store" data-ref="store-packs-grid">
+      <div class="component-grid--shop" data-ref="shop-coins-grid">
         ${cardsHtml}
-      </div>
-
-      <div class="component-group component-group--legal" data-ref="store-legal-group">
-        <div class="component-item component-item--stacked">
-          <div class="component-item__content">
-            <div class="component-item__text">
-              <h3 class="component-item__title">${escapeHtml(i18n.t('store.legal_title'))}</h3>
-              <p class="component-item__desc">${escapeHtml(i18n.t('store.legal_note'))}</p>
-            </div>
-          </div>
-        </div>
       </div>
     `;
   };
 
   const render = (): void => {
     const loggedIn = Boolean(currentUser);
-    const topTitle = activeTab === 'upgrades' ? i18n.t('shop.section_pixel_upgrades') : i18n.t('shop.buy_coins_btn');
-    const topActionHtml =
-      activeTab === 'upgrades'
-        ? `<button type="button" class="component-button component-button--h34 component-button--secondary" data-ref="shop-buy-coins-btn" data-action="shop-tab-coins">
-             <span class="component-icon">diamond</span>
-             <span>${escapeHtml(i18n.t('shop.buy_coins_btn'))}</span>
-           </button>`
-        : `<span class="component-badge component-badge--sm component-badge--neutral">${escapeHtml(i18n.t('store.one_time_note'))}</span>`;
+    const topTitle =
+      activeTab === 'content'
+        ? i18n.t('shop.section_content_title')
+        : i18n.t('shop.section_coins');
+
+    const topActionHtml = loggedIn
+      ? `<button
+           type="button"
+           class="component-button component-button--h34 component-button--secondary component-button--balance"
+           data-ref="shop-top-balance"
+           data-action="shop-tab-coins"
+           data-tooltip="${escapeHtml(i18n.t('store.balance_label', { count: coinsBalance.toLocaleString() }))}"
+           data-tooltip-placement="bottom"
+           aria-label="${escapeHtml(i18n.t('store.balance_label', { count: coinsBalance.toLocaleString() }))}"
+         >
+           <span class="component-icon">diamond</span>
+           <span>${escapeHtml(coinsBalance.toLocaleString())}</span>
+         </button>`
+      : '';
 
     const bottomHtml = isLoading
       ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(i18n.t('common.loading'))}</div></div>`
       : loadError
         ? `<div class="component-empty-state"><div class="component-empty-state-desc">${escapeHtml(loadError)}</div></div>`
-        : activeTab === 'upgrades'
-          ? renderUpgradesTab(loggedIn)
-          : renderCoinsTab(loggedIn);
+        : activeTab === 'content'
+          ? renderContentTab(loggedIn)
+          : renderCoinsTab();
 
     root.innerHTML = `
       <aside class="component-explorer__sidebar" data-ref="shop-sidebar">
-        <div class="component-explorer__sidebar-top">
-          <div class="component-explorer__heading">
-            <h2 class="component-explorer__title">${escapeHtml(i18n.t('shop.title'))}</h2>
-            <p class="component-explorer__subtitle">${escapeHtml(i18n.t('shop.subtitle'))}</p>
+        <div class="component-explorer__top" data-ref="shop-sidebar-top">
+          <div class="component-title-badge" data-ref="shop-sidebar-title-badge">
+            <span class="component-title-badge__text" data-ref="shop-sidebar-title">${escapeHtml(i18n.t('shop.title'))}</span>
           </div>
+        </div>
+        <div class="component-explorer__bottom component-explorer__bottom--sidebar" data-ref="shop-sidebar-bottom">
           <nav class="component-explorer__nav" data-ref="shop-sidebar-nav">
             <button
               type="button"
-              class="component-menu__item ${activeTab === 'upgrades' ? 'is-active' : ''}"
-              data-action="shop-tab-upgrades"
+              class="component-menu__item ${activeTab === 'content' ? 'is-active' : ''}"
+              data-action="shop-tab-content"
             >
               <span class="component-menu__item-icon">
-                <span class="component-icon">bolt</span>
+                <span class="component-icon">apps</span>
               </span>
-              <span class="component-menu__item-text">${escapeHtml(i18n.t('shop.section_pixel_upgrades'))}</span>
+              <span class="component-menu__item-text">${escapeHtml(i18n.t('shop.section_content'))}</span>
             </button>
             <button
               type="button"
@@ -260,24 +465,17 @@ function openCanvasShopModal(options: CanvasShopModalOptions = {}): void {
               <span class="component-menu__item-icon">
                 <span class="component-icon">diamond</span>
               </span>
-              <span class="component-menu__item-text">${escapeHtml(i18n.t('shop.buy_coins_btn'))}</span>
+              <span class="component-menu__item-text">${escapeHtml(i18n.t('shop.section_coins'))}</span>
             </button>
           </nav>
         </div>
-        ${
-          loggedIn
-            ? `<div class="component-explorer__sidebar-footer">
-                 <div class="component-store-balance" data-ref="shop-sidebar-balance">
-                   <span class="component-icon">diamond</span>
-                   <span>${escapeHtml(i18n.t('store.balance_label', { count: coinsBalance.toLocaleString() }))}</span>
-                 </div>
-               </div>`
-            : ''
-        }
       </aside>
       <section class="component-explorer__main" data-ref="shop-main">
         <div class="component-explorer__top" data-ref="shop-explorer-top">
-          <h3 class="component-explorer__top-title" data-ref="shop-top-title">${escapeHtml(topTitle)}</h3>
+          <div class="component-title-badge" data-ref="shop-top-title-badge">
+            <span class="component-title-badge__text" data-ref="shop-top-title">${escapeHtml(topTitle)}</span>
+          </div>
+          <div class="component-explorer__top-spacer"></div>
           ${topActionHtml}
         </div>
         <div class="component-explorer__bottom" data-ref="shop-explorer-bottom">
@@ -288,10 +486,10 @@ function openCanvasShopModal(options: CanvasShopModalOptions = {}): void {
 
     renderIcons(root);
 
-    root.querySelectorAll<HTMLElement>('[data-action="shop-tab-upgrades"]').forEach((btn) => {
+    root.querySelectorAll<HTMLElement>('[data-action="shop-tab-content"]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (activeTab !== 'upgrades') {
-          activeTab = 'upgrades';
+        if (activeTab !== 'content') {
+          activeTab = 'content';
           render();
         }
       });
@@ -320,9 +518,9 @@ function openCanvasShopModal(options: CanvasShopModalOptions = {}): void {
     });
 
     root.querySelectorAll<HTMLButtonElement>('[data-action="buy-pixel-pack"]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         const packId = btn.getAttribute('data-pack-id') as PixelLimitPackId | null;
-        if (!packId || buyingPackId !== null) {
+        if (!packId || isBusy()) {
           return;
         }
         if (!currentUser) {
@@ -334,46 +532,264 @@ function openCanvasShopModal(options: CanvasShopModalOptions = {}): void {
         if (!pack) {
           return;
         }
+        if (bonusPixelBatch + pack.extraPixels > maxBonusPixelBatch) {
+          return;
+        }
         if (coinsBalance < pack.coinCost) {
           toast.error(i18n.t('shop.insufficient_coins', { cost: pack.coinCost }));
           return;
         }
 
-        buyingPackId = packId;
-        render();
+        const title = i18n.t('shop.pack_title', { count: pack.extraPixels });
+        const desc = i18n.t('shop.pack_desc', { count: pack.extraPixels });
 
-        try {
-          const res = await buyPixelLimitPack(packId);
-          if (!res.ok) {
-            toast.error(res.error || i18n.t('common.error'));
-            buyingPackId = null;
+        openConfirmModal({
+          confirmText: i18n.t('shop.confirm_buy_btn', {
+            cost: i18n.t('shop.pack_cost', { cost: pack.coinCost.toLocaleString() }),
+          }),
+          description: `${title}: ${desc}`,
+          title: i18n.t('shop.confirm_buy_title'),
+          async onConfirm() {
+            buyingPackId = packId;
             render();
-            return;
-          }
+            try {
+              const res = await buyPixelLimitPack(packId);
+              if (!res.ok) {
+                toast.error(res.error || i18n.t('common.error'));
+                return;
+              }
 
-          coinsBalance = Number(res.coinsBalance ?? res.coins_balance ?? coinsBalance);
-          bonusPixelBatch = Number(res.bonusPixelBatch ?? bonusPixelBatch);
-          maxBatch = Number(res.maxBatch ?? maxBatch);
-          maxBonusPixelBatch = Number(res.maxBonusPixelBatch ?? maxBonusPixelBatch);
+              coinsBalance = Number(res.coinsBalance ?? res.coins_balance ?? coinsBalance);
+              bonusPixelBatch = Number(res.bonusPixelBatch ?? bonusPixelBatch);
+              maxBatch = Number(res.maxBatch ?? maxBatch);
+              maxBonusPixelBatch = Number(res.maxBonusPixelBatch ?? maxBonusPixelBatch);
 
-          if (currentUser) {
-            setAuthState({ ...currentUser, coins_balance: coinsBalance }, linkedAccounts);
-          }
+              if (currentUser) {
+                setAuthState({ ...currentUser, coins_balance: coinsBalance }, linkedAccounts);
+              }
 
-          options.onPurchased?.({
-            availablePixels: Number(res.availablePixels ?? maxBatch),
-            bonusPixelBatch,
-            coinsBalance,
-            maxBatch,
-          });
+              options.onPurchased?.({
+                availablePixels: Number(res.availablePixels ?? maxBatch),
+                bonusPixelBatch,
+                coinsBalance,
+                maxBatch,
+              });
 
-          toast.success(i18n.t('shop.purchase_success', { maxBatch }));
-        } catch (err) {
-          toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
-        } finally {
-          buyingPackId = null;
-          render();
+              toast.success(i18n.t('shop.purchase_success', { maxBatch }));
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+            } finally {
+              buyingPackId = null;
+              render();
+            }
+          },
+        });
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-action="buy-content-pack"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const packId = btn.getAttribute('data-pack-id') as ContentPackId | null;
+        if (!packId || isBusy()) {
+          return;
         }
+        if (!currentUser) {
+          toast.info(i18n.t('shop.login_required'));
+          return;
+        }
+        if (unlockedItems.has(packId)) {
+          return;
+        }
+        const contentPacks = shopData?.contentPacks || [];
+        const pack = contentPacks.find((p) => p.id === packId);
+        if (!pack) {
+          return;
+        }
+        if (coinsBalance < pack.coinCost) {
+          toast.error(i18n.t('shop.insufficient_coins', { cost: pack.coinCost }));
+          return;
+        }
+
+        const title = i18n.t(`shop.content_pack_${pack.id}_name`);
+        const desc = i18n.t(`shop.content_pack_${pack.id}_desc`);
+
+        openConfirmModal({
+          confirmText: i18n.t('shop.confirm_buy_btn', {
+            cost: i18n.t('shop.pack_cost', { cost: pack.coinCost.toLocaleString() }),
+          }),
+          description: `${title}: ${desc}`,
+          title: i18n.t('shop.confirm_buy_title'),
+          async onConfirm() {
+            buyingContentId = packId;
+            render();
+            try {
+              const res = await buyContentPack(packId);
+              if (!res.ok) {
+                toast.error(res.error || i18n.t('common.error'));
+                return;
+              }
+
+              coinsBalance = Number(res.coinsBalance ?? res.coins_balance ?? coinsBalance);
+              const nextUnlocked = Array.isArray(res.unlockedItems)
+                ? res.unlockedItems
+                : [...unlockedItems, packId];
+              unlockedItems = new Set<string>(nextUnlocked);
+
+              if (currentUser) {
+                setAuthState({ ...currentUser, coins_balance: coinsBalance }, linkedAccounts);
+              }
+
+              options.onContentPurchased?.({
+                coinsBalance,
+                packId,
+                unlockedItems: nextUnlocked,
+              });
+
+              toast.success(i18n.t('shop.content_purchased_success'));
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+            } finally {
+              buyingContentId = null;
+              render();
+            }
+          },
+        });
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-action="buy-gadget-pack"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const gadgetId = btn.getAttribute('data-pack-id') as GadgetId | null;
+        if (!gadgetId || isBusy()) {
+          return;
+        }
+        if (!currentUser) {
+          toast.info(i18n.t('shop.login_required'));
+          return;
+        }
+        const pack = (shopData?.gadgetPacks || []).find((g) => g.id === gadgetId);
+        if (!pack) {
+          return;
+        }
+        const ownedQty = Number(gadgets[pack.id] || 0);
+        if (ownedQty + pack.quantity > pack.maxStack) {
+          return;
+        }
+        if (coinsBalance < pack.coinCost) {
+          toast.error(i18n.t('shop.insufficient_coins', { cost: pack.coinCost }));
+          return;
+        }
+
+        const title = i18n.t(`shop.gadget_${pack.id}_name`);
+        const desc = i18n.t(`shop.gadget_${pack.id}_desc`);
+
+        openConfirmModal({
+          confirmText: i18n.t('shop.confirm_buy_btn', {
+            cost: i18n.t('shop.pack_cost', { cost: pack.coinCost.toLocaleString() }),
+          }),
+          description: `${title}: ${desc}`,
+          title: i18n.t('shop.confirm_buy_title'),
+          async onConfirm() {
+            buyingGadgetId = gadgetId;
+            render();
+            try {
+              const res = await buyGadgetPack(gadgetId);
+              if (!res.ok) {
+                toast.error(res.error || i18n.t('common.error'));
+                return;
+              }
+
+              coinsBalance = Number(res.coinsBalance ?? res.coins_balance ?? coinsBalance);
+              gadgets = res.gadgets || { ...gadgets, [gadgetId]: ownedQty + pack.quantity };
+
+              if (currentUser) {
+                setAuthState({ ...currentUser, coins_balance: coinsBalance }, linkedAccounts);
+              }
+
+              options.onGadgetPurchased?.({
+                coinsBalance,
+                gadgetId,
+                gadgets,
+              });
+
+              toast.success(i18n.t('shop.gadget_purchased_success'));
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+            } finally {
+              buyingGadgetId = null;
+              render();
+            }
+          },
+        });
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-action="buy-hq-shield"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isBusy()) {
+          return;
+        }
+        if (!currentUser) {
+          toast.info(i18n.t('shop.login_required'));
+          return;
+        }
+        if (myAllianceShield) {
+          toast.warning(i18n.t('shop.shield_already_active'));
+          return;
+        }
+        if (!myAllianceHasHq) {
+          toast.warning(i18n.t('shop.shield_no_alliance'));
+          return;
+        }
+        const pack = shopData?.hqShieldPack;
+        if (!pack) {
+          return;
+        }
+        if (coinsBalance < pack.coinCost) {
+          toast.error(i18n.t('shop.insufficient_coins', { cost: pack.coinCost }));
+          return;
+        }
+
+        const title = i18n.t('shop.hq_shield_24h_name');
+        const desc = i18n.t('shop.hq_shield_24h_desc');
+
+        openConfirmModal({
+          confirmText: i18n.t('shop.confirm_buy_btn', {
+            cost: i18n.t('shop.pack_cost', { cost: pack.coinCost.toLocaleString() }),
+          }),
+          description: `${title}: ${desc}`,
+          title: i18n.t('shop.confirm_buy_title'),
+          async onConfirm() {
+            buyingShield = true;
+            render();
+            try {
+              const res = await buyHqShield();
+              if (!res.ok || !res.shield) {
+                toast.error(res.error || i18n.t('common.error'));
+                return;
+              }
+
+              coinsBalance = Number(res.coinsBalance ?? res.coins_balance ?? coinsBalance);
+              myAllianceShield = res.shield;
+
+              if (currentUser) {
+                setAuthState({ ...currentUser, coins_balance: coinsBalance }, linkedAccounts);
+              }
+
+              options.onShieldActivated?.({
+                coinsBalance,
+                shield: res.shield,
+              });
+
+              toast.success(i18n.t('shop.shield_activated_success'));
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : i18n.t('common.error'));
+            } finally {
+              buyingShield = false;
+              render();
+            }
+          },
+        });
       });
     });
   };
@@ -400,6 +816,14 @@ function openCanvasShopModal(options: CanvasShopModalOptions = {}): void {
         if (typeof data.maxBatch === 'number') {
           maxBatch = data.maxBatch;
         }
+        if (Array.isArray(data.unlockedItems)) {
+          unlockedItems = new Set<string>(data.unlockedItems);
+        }
+        if (data.gadgets) {
+          gadgets = { ...data.gadgets };
+        }
+        myAllianceHasHq = Boolean(data.myAllianceHasHq);
+        myAllianceShield = data.myAllianceShield || null;
       }
       if (packagesRes && packagesRes.ok && Array.isArray(packagesRes.packages)) {
         coinPackages = packagesRes.packages;
@@ -416,6 +840,9 @@ function openCanvasShopModal(options: CanvasShopModalOptions = {}): void {
 export { openCanvasShopModal };
 
 export type {
+  CanvasContentPurchaseResult,
+  CanvasGadgetPurchaseResult,
+  CanvasShieldActivatedResult,
   CanvasShopModalOptions,
   CanvasShopPurchaseResult,
   CanvasShopTab,

@@ -649,6 +649,7 @@ CREATE TABLE IF NOT EXISTS canvas_palette_colors (
   name VARCHAR(60) NULL,
   sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  pack_id VARCHAR(64) NULL DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_cpc_canvas_index (canvas_id, color_index),
@@ -663,6 +664,7 @@ CREATE TABLE IF NOT EXISTS canvas_pixels (
   x INT NOT NULL,
   y INT NOT NULL,
   color_index TINYINT UNSIGNED NOT NULL,
+  custom_hex CHAR(7) NULL DEFAULT NULL,
   updated_by INT NULL,
   updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (canvas_id, x, y),
@@ -677,6 +679,7 @@ CREATE TABLE IF NOT EXISTS canvas_pixel_history (
   x INT NOT NULL,
   y INT NOT NULL,
   color_index TINYINT UNSIGNED NOT NULL,
+  custom_hex CHAR(7) NULL DEFAULT NULL,
   user_id INT NULL,
   placed_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   INDEX idx_cph_canvas_time (canvas_id, placed_at),
@@ -805,6 +808,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   username VARCHAR(60) NOT NULL,
   alliance_role ENUM('leader', 'admin', 'moderator', 'member') NULL,
   content VARCHAR(300) NOT NULL,
+  attachment_json JSON NULL,
   is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
   deleted_by INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -814,28 +818,95 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   CONSTRAINT fk_chat_alliance FOREIGN KEY (alliance_id) REFERENCES alliances(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS user_unlocked_items (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  item_id VARCHAR(64) NOT NULL,
+  item_type VARCHAR(32) NOT NULL DEFAULT 'color_pack',
+  coin_cost INT UNSIGNED NOT NULL DEFAULT 0,
+  unlocked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_user_unlocked_item (user_id, item_id),
+  INDEX idx_uui_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_gadgets (
+  user_id INT NOT NULL,
+  gadget_id VARCHAR(40) NOT NULL,
+  quantity INT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, gadget_id),
+  INDEX idx_ug_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS alliance_hq_shields (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  canvas_id INT NOT NULL,
+  alliance_id INT NOT NULL,
+  activated_by_user_id INT NOT NULL,
+  coin_cost INT UNSIGNED NOT NULL DEFAULT 800,
+  starts_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_ahs_canvas_expires (canvas_id, expires_at),
+  INDEX idx_ahs_alliance_expires (alliance_id, expires_at),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE,
+  FOREIGN KEY (alliance_id) REFERENCES alliances(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS gadget_events (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  canvas_id INT NOT NULL,
+  user_id INT NOT NULL,
+  gadget_id VARCHAR(40) NOT NULL,
+  x INT NOT NULL,
+  y INT NOT NULL,
+  orientation VARCHAR(16) NULL DEFAULT NULL,
+  destroyed_pixels INT UNSIGNED NOT NULL DEFAULT 0,
+  blocked_pixels INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX idx_ge_user_gadget_time (user_id, gadget_id, created_at DESC),
+  INDEX idx_ge_canvas_time (canvas_id, created_at DESC),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT IGNORE INTO canvases (uuid, slug, name, pixel_batch_limit, pixel_recharge_seconds, status, is_read_only, activated_at) VALUES
   ('11111111-1111-4111-8111-111111111101', 'main', 'Spriteboard Canvas', 10, 10, 'active', FALSE, CURRENT_TIMESTAMP);
 
-INSERT IGNORE INTO canvas_palette_colors (canvas_id, color_index, hex_color, name, sort_order, is_enabled)
-SELECT c.id, p.color_index, p.hex_color, p.name, p.sort_order, TRUE
+INSERT IGNORE INTO canvas_palette_colors (canvas_id, color_index, hex_color, name, sort_order, is_enabled, pack_id)
+SELECT c.id, p.color_index, p.hex_color, p.name, p.sort_order, TRUE, p.pack_id
 FROM canvases c
 JOIN (
-  SELECT 0 AS color_index, '#FFFFFF' AS hex_color, 'White' AS name, 0 AS sort_order UNION ALL
-  SELECT 1, '#E4E4E4', 'Light Gray', 1 UNION ALL
-  SELECT 2, '#888888', 'Gray', 2 UNION ALL
-  SELECT 3, '#222222', 'Black', 3 UNION ALL
-  SELECT 4, '#FFA7D1', 'Pink', 4 UNION ALL
-  SELECT 5, '#E50000', 'Red', 5 UNION ALL
-  SELECT 6, '#E59500', 'Orange', 6 UNION ALL
-  SELECT 7, '#A06A42', 'Brown', 7 UNION ALL
-  SELECT 8, '#E5D900', 'Yellow', 8 UNION ALL
-  SELECT 9, '#94E044', 'Lime', 9 UNION ALL
-  SELECT 10, '#02BE01', 'Green', 10 UNION ALL
-  SELECT 11, '#00D3DD', 'Cyan', 11 UNION ALL
-  SELECT 12, '#0083C7', 'Blue', 12 UNION ALL
-  SELECT 13, '#0000EA', 'Dark Blue', 13 UNION ALL
-  SELECT 14, '#CF6EE4', 'Lavender', 14 UNION ALL
-  SELECT 15, '#820080', 'Purple', 15
+  SELECT 0 AS color_index, '#FFFFFF' AS hex_color, 'White' AS name, 0 AS sort_order, NULL AS pack_id UNION ALL
+  SELECT 1, '#D4D7D9', 'Light Gray', 1, NULL UNION ALL
+  SELECT 2, '#898D90', 'Gray', 2, NULL UNION ALL
+  SELECT 3, '#000000', 'Black', 3, NULL UNION ALL
+  SELECT 4, '#FF99AA', 'Light Pink', 4, NULL UNION ALL
+  SELECT 5, '#FF4500', 'Red', 5, NULL UNION ALL
+  SELECT 6, '#FFA800', 'Orange', 6, NULL UNION ALL
+  SELECT 7, '#9C6926', 'Brown', 7, NULL UNION ALL
+  SELECT 8, '#FFD635', 'Yellow', 8, NULL UNION ALL
+  SELECT 9, '#7EED56', 'Light Green', 9, NULL UNION ALL
+  SELECT 10, '#00A368', 'Dark Green', 10, NULL UNION ALL
+  SELECT 11, '#51E9F4', 'Light Blue', 11, NULL UNION ALL
+  SELECT 12, '#3690EA', 'Blue', 12, NULL UNION ALL
+  SELECT 13, '#2450A4', 'Dark Blue', 13, NULL UNION ALL
+  SELECT 14, '#B44AC0', 'Purple', 14, NULL UNION ALL
+  SELECT 15, '#811E9F', 'Dark Purple', 15, NULL UNION ALL
+  SELECT 16, '#6D001A', 'Burgundy', 16, 'palette_expanded_16' UNION ALL
+  SELECT 17, '#BE0039', 'Dark Red', 17, 'palette_expanded_16' UNION ALL
+  SELECT 18, '#FFF8B8', 'Pale Yellow', 18, 'palette_expanded_16' UNION ALL
+  SELECT 19, '#00CC78', 'Green', 19, 'palette_expanded_16' UNION ALL
+  SELECT 20, '#00756F', 'Dark Teal', 20, 'palette_expanded_16' UNION ALL
+  SELECT 21, '#009EAA', 'Teal', 21, 'palette_expanded_16' UNION ALL
+  SELECT 22, '#00CCC0', 'Light Teal', 22, 'palette_expanded_16' UNION ALL
+  SELECT 23, '#493AC1', 'Indigo', 23, 'palette_expanded_16' UNION ALL
+  SELECT 24, '#6A5CFF', 'Periwinkle', 24, 'palette_expanded_16' UNION ALL
+  SELECT 25, '#94B3FF', 'Lavender', 25, 'palette_expanded_16' UNION ALL
+  SELECT 26, '#E4ABFF', 'Pale Purple', 26, 'palette_expanded_16' UNION ALL
+  SELECT 27, '#DE107F', 'Magenta', 27, 'palette_expanded_16' UNION ALL
+  SELECT 28, '#FF3881', 'Pink', 28, 'palette_expanded_16' UNION ALL
+  SELECT 29, '#6D482F', 'Dark Brown', 29, 'palette_expanded_16' UNION ALL
+  SELECT 30, '#FFB470', 'Beige', 30, 'palette_expanded_16' UNION ALL
+  SELECT 31, '#515252', 'Dark Gray', 31, 'palette_expanded_16'
 ) p
 WHERE c.slug = 'main';

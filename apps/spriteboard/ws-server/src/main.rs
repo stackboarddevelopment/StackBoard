@@ -2,17 +2,22 @@ mod auth;
 mod board;
 mod chat;
 mod config;
+mod gadgets;
 mod overlays;
 mod s3;
 
 use crate::auth::{authenticate_ws_user, validate_origin, verify_internal_signature, AuthUser};
 use crate::board::{
-    apply_stamp_to_board, encode_chunk, encode_viewport_chunks,
-    get_user_quota, load_active_board, place_pixels, AppRuntimeState, InternalStampRequest,
-    PlacePixelsRequest, CHUNK_SIZE,
+    apply_stamp_to_board, encode_chunk, encode_viewport_chunks, get_user_quota,
+    get_user_unlocked_items, load_active_board, place_pixels, AppRuntimeState, ChunkPayload,
+    InternalStampRequest, PlacePixelsRequest, CHUNK_SIZE,
 };
 use crate::chat::ChatManager;
 use crate::config::AppConfig;
+use crate::gadgets::{
+    get_user_gadgets_and_cooldowns, launch_gadget, load_active_shields, UseGadgetRequest,
+};
+use chrono::Utc;
 use crate::overlays::{CreateOverlayRoomRequest, OverlayManager, UpdateOverlayRoomRequest};
 use crate::s3::TimelapseArchive;
 use axum::body::Bytes;
@@ -48,7 +53,10 @@ enum ClientWsMessage {
     },
     #[serde(rename_all = "camelCase")]
     ChatSend {
+        #[serde(default)]
+        attachment: Option<crate::chat::ChatAttachmentRequest>,
         channel: String,
+        #[serde(default)]
         content: String,
     },
     #[serde(rename_all = "camelCase")]
@@ -78,6 +86,7 @@ enum ClientWsMessage {
         min_cx: i32,
         min_cy: i32,
     },
+    UseGadget(UseGadgetRequest),
 }
 
 #[derive(Deserialize)]
@@ -147,6 +156,24 @@ fn check_rate_limit(window: &mut VecDeque<Instant>, limit: usize, span: Duration
     true
 }
 
+fn serialize_chunk_message(chunk: ChunkPayload) -> String {
+    let mut map = serde_json::Map::new();
+    map.insert("type".to_string(), json!("chunk_data"));
+    map.insert("canvasId".to_string(), json!(chunk.canvas_id));
+    map.insert("revision".to_string(), json!(chunk.revision));
+    map.insert("cx".to_string(), json!(chunk.cx));
+    map.insert("cy".to_string(), json!(chunk.cy));
+    map.insert("x0".to_string(), json!(chunk.x0));
+    map.insert("y0".to_string(), json!(chunk.y0));
+    map.insert("width".to_string(), json!(chunk.width));
+    map.insert("height".to_string(), json!(chunk.height));
+    map.insert("data".to_string(), json!(chunk.data));
+    if let Some(custom_data) = chunk.custom_data {
+        map.insert("customData".to_string(), json!(custom_data));
+    }
+    serde_json::Value::Object(map).to_string()
+}
+
 async fn handle_ws_client(
     socket: WebSocket,
     state: Arc<AppRuntimeState>,
@@ -198,6 +225,30 @@ async fn handle_ws_client(
             _ => None,
         };
 
+        let unlocked_items: Vec<String> = match &auth_user {
+            Some(user) => get_user_unlocked_items(&state.app_pool, user.id)
+                .await
+                .unwrap_or_default(),
+            None => Vec::new(),
+        };
+
+        let (gadgets, gadget_cooldowns) = match &auth_user {
+            Some(user) => get_user_gadgets_and_cooldowns(&state.app_pool, user.id)
+                .await
+                .unwrap_or_default(),
+            None => (std::collections::HashMap::new(), std::collections::HashMap::new()),
+        };
+
+        let now_ms = Utc::now().timestamp_millis();
+        let active_shields: Vec<crate::gadgets::ActiveShield> = {
+            let guard = state.shields.read().await;
+            guard
+                .iter()
+                .filter(|s| s.expires_at_ms > now_ms)
+                .cloned()
+                .collect()
+        };
+
         let welcome = json!({
             "type": "welcome",
             "canvas": meta_opt,
@@ -206,6 +257,10 @@ async fn handle_ws_client(
             "authenticated": auth_user.is_some(),
             "user": auth_user,
             "quota": quota,
+            "unlockedItems": unlocked_items,
+            "gadgets": gadgets,
+            "gadgetCooldowns": gadget_cooldowns,
+            "activeShields": active_shields,
         })
         .to_string();
 
@@ -235,6 +290,7 @@ async fn handle_ws_client(
     let mut chat_burst_window: VecDeque<Instant> = VecDeque::new();
     let mut chat_history_window: VecDeque<Instant> = VecDeque::new();
     let mut chat_delete_window: VecDeque<Instant> = VecDeque::new();
+    let mut gadget_window: VecDeque<Instant> = VecDeque::new();
 
     while let Some(Ok(msg)) = ws_receiver.next().await {
         match msg {
@@ -335,7 +391,11 @@ async fn handle_ws_client(
                             }
                         }
                     }
-                    ClientWsMessage::ChatSend { channel, content } => {
+                    ClientWsMessage::ChatSend {
+                        attachment,
+                        channel,
+                        content,
+                    } => {
                         let Some(user) = auth_user.as_ref() else {
                             let _ = out_tx
                                 .send(
@@ -383,7 +443,15 @@ async fn handle_ws_client(
                         };
                         if let Err(err) = state
                             .chat
-                            .send_message(&state.app_pool, canvas_id, user, &channel, &content)
+                            .send_message(
+                                &state.app_pool,
+                                &state.overlays,
+                                canvas_id,
+                                user,
+                                &channel,
+                                &content,
+                                attachment,
+                            )
                             .await
                         {
                             let _ = out_tx
@@ -728,19 +796,7 @@ async fn handle_ws_client(
                         if let Some(board) = guard.as_ref() {
                             for coord in chunks.into_iter().take(32) {
                                 if let Some(chunk) = encode_chunk(board, coord.cx, coord.cy) {
-                                    let msg = json!({
-                                        "type": "chunk_data",
-                                        "canvasId": chunk.canvas_id,
-                                        "revision": chunk.revision,
-                                        "cx": chunk.cx,
-                                        "cy": chunk.cy,
-                                        "x0": chunk.x0,
-                                        "y0": chunk.y0,
-                                        "width": chunk.width,
-                                        "height": chunk.height,
-                                        "data": chunk.data,
-                                    })
-                                    .to_string();
+                                    let msg = serialize_chunk_message(chunk);
                                     if out_tx.send(msg).await.is_err() {
                                         break;
                                     }
@@ -772,19 +828,7 @@ async fn handle_ws_client(
                             let (chunks, truncated) =
                                 encode_viewport_chunks(board, min_cx, max_cx, min_cy, max_cy, 256);
                             for chunk in chunks {
-                                let msg = json!({
-                                    "type": "chunk_data",
-                                    "canvasId": chunk.canvas_id,
-                                    "revision": chunk.revision,
-                                    "cx": chunk.cx,
-                                    "cy": chunk.cy,
-                                    "x0": chunk.x0,
-                                    "y0": chunk.y0,
-                                    "width": chunk.width,
-                                    "height": chunk.height,
-                                    "data": chunk.data,
-                                })
-                                .to_string();
+                                let msg = serialize_chunk_message(chunk);
                                 if out_tx.send(msg).await.is_err() {
                                     break;
                                 }
@@ -867,6 +911,60 @@ async fn handle_ws_client(
                             }
                         }
                     }
+                    ClientWsMessage::UseGadget(req) => {
+                        let Some(user) = auth_user.as_ref() else {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "gadget_error",
+                                        "code": "UNAUTHORIZED",
+                                        "message": "Authentication is required to use gadgets."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        };
+                        if !check_rate_limit(&mut gadget_window, 8, Duration::from_secs(5)) {
+                            let _ = out_tx
+                                .send(
+                                    json!({
+                                        "type": "gadget_error",
+                                        "code": "RATE_LIMITED",
+                                        "message": "Too many gadget requests."
+                                    })
+                                    .to_string(),
+                                )
+                                .await;
+                            continue;
+                        }
+                        match launch_gadget(&state, user, req).await {
+                            Ok(ack) => {
+                                let msg = json!({
+                                    "type": "gadget_ack",
+                                    "ok": true,
+                                    "gadgetId": ack.gadget_id,
+                                    "launchId": ack.launch_id,
+                                    "remainingQuantity": ack.remaining_quantity,
+                                    "cooldownSeconds": ack.cooldown_seconds,
+                                    "fuseMs": ack.fuse_ms,
+                                    "subTargets": ack.sub_targets,
+                                })
+                                .to_string();
+                                let _ = out_tx.send(msg).await;
+                            }
+                            Err(err) => {
+                                let msg = json!({
+                                    "type": "gadget_error",
+                                    "code": err.code,
+                                    "message": err.message,
+                                    "retryAfterSeconds": err.retry_after_seconds,
+                                })
+                                .to_string();
+                                let _ = out_tx.send(msg).await;
+                            }
+                        }
+                    }
                 }
             }
             Message::Close(_) => break,
@@ -940,6 +1038,27 @@ async fn internal_sync_handler(
         );
     }
 
+    if req.event == "shield_activated" {
+        let next_shields = load_active_shields(&state.app_pool, req.canvas_id)
+            .await
+            .unwrap_or_default();
+        {
+            let mut guard = state.shields.write().await;
+            *guard = next_shields.clone();
+        }
+        let broadcast_payload = json!({
+            "type": "shields_updated",
+            "canvasId": req.canvas_id,
+            "activeShields": next_shields,
+        })
+        .to_string();
+        let _ = state.broadcast_tx.send(broadcast_payload);
+        return (
+            StatusCode::OK,
+            Json(json!({ "ok": true, "revision": prev_info.map(|p| p.1).unwrap_or(0) })),
+        );
+    }
+
     let next_board_res = load_active_board(&state.app_pool).await;
     let Ok(mut next_board) = next_board_res else {
         return (
@@ -954,9 +1073,20 @@ async fn internal_sync_handler(
     }
 
     let meta_opt = next_board.as_ref().map(|b| b.meta.clone());
+    let next_shields = if let Some(ref m) = meta_opt {
+        load_active_shields(&state.app_pool, m.id)
+            .await
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     {
         let mut guard = state.board.write().await;
         *guard = next_board;
+    }
+    {
+        let mut s_guard = state.shields.write().await;
+        *s_guard = next_shields;
     }
 
     if req.event == "canvas_switched" {
@@ -1091,6 +1221,13 @@ async fn main() {
     let initial_board = load_active_board(&app_pool)
         .await
         .expect("Failed to load initial active canvas");
+    let initial_shields = if let Some(ref b) = initial_board {
+        load_active_shields(&app_pool, b.meta.id)
+            .await
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
 
     let (broadcast_tx, _) = broadcast::channel::<String>(2048);
     let archive = TimelapseArchive::new(config.clone());
@@ -1107,6 +1244,7 @@ async fn main() {
         config: config.clone(),
         overlays,
         redis_client,
+        shields: RwLock::new(initial_shields),
     });
 
     let flush_secs = config.jsonl_flush_seconds;
@@ -1125,6 +1263,32 @@ async fn main() {
         loop {
             interval.tick().await;
             expire_state.overlays.sweep_expired_rooms(&expire_state.archive).await;
+            let now_ms = Utc::now().timestamp_millis();
+            let expired_snapshot = {
+                let mut guard = expire_state.shields.write().await;
+                let before = guard.len();
+                guard.retain(|s| s.expires_at_ms > now_ms);
+                if guard.len() < before {
+                    Some(guard.clone())
+                } else {
+                    None
+                }
+            };
+            if let Some(active_shields) = expired_snapshot {
+                let canvas_id = {
+                    let b_guard = expire_state.board.read().await;
+                    b_guard.as_ref().map(|b| b.meta.id).unwrap_or(0)
+                };
+                if canvas_id > 0 {
+                    let msg = json!({
+                        "type": "shields_updated",
+                        "canvasId": canvas_id,
+                        "activeShields": active_shields,
+                    })
+                    .to_string();
+                    let _ = expire_state.broadcast_tx.send(msg);
+                }
+            }
         }
     });
 

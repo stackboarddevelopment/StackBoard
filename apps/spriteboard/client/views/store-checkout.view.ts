@@ -89,7 +89,6 @@ async function createStoreCheckoutView(navigate: (path: string) => void): Promis
                     <div class="component-card__body">
                       <div class="component-elements-box">
                         <div class="component-elements-loading" data-ref="store-elements-loading">
-                          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#sync"></use></svg>
                           <span>${escapeHtml(i18n.t('checkout.loading_gateway'))}</span>
                         </div>
                         <div data-ref="store-payment-mount-point"></div>

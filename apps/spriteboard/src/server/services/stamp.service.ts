@@ -235,11 +235,20 @@ async function applyImageStamp(params: ApplyImageStampParams): Promise<ApplyImag
       throw new StampError(403, 'CANVAS_NOT_STARTED', 'Canvas placement has not started yet.');
     }
 
-    const [paletteRows] = await conn.query<RowDataPacket[]>(
-      'SELECT color_index FROM canvas_palette_colors WHERE canvas_id = ? AND is_enabled = TRUE',
-      [canvasId]
+    const [[paletteRows], [unlockedRows]] = await Promise.all([
+      conn.query<RowDataPacket[]>(
+        'SELECT color_index, pack_id FROM canvas_palette_colors WHERE canvas_id = ? AND is_enabled = TRUE',
+        [canvasId]
+      ),
+      conn.query<RowDataPacket[]>(
+        'SELECT item_id FROM user_unlocked_items WHERE user_id = ?',
+        [userId]
+      ),
+    ]);
+    const colorPackMap = new Map<number, string | null>(
+      paletteRows.map((r) => [Number(r.color_index), r.pack_id ? String(r.pack_id) : null])
     );
-    const enabledColors = new Set<number>(paletteRows.map((r) => Number(r.color_index)));
+    const unlockedSet = new Set<string>(unlockedRows.map((r) => String(r.item_id)));
 
     const pixelsToWrite: Array<{ colorIndex: number; px: number; py: number }> = [];
     for (let dy = 0; dy < height; dy++) {
@@ -248,11 +257,19 @@ async function applyImageStamp(params: ApplyImageStampParams): Promise<ApplyImag
         if (colorIndex === STAMP_TRANSPARENT_BYTE) {
           continue;
         }
-        if (!enabledColors.has(colorIndex)) {
+        if (!colorPackMap.has(colorIndex)) {
           throw new StampError(
             400,
             'INVALID_COLOR',
             'Stamp contains a color that is not enabled in the active canvas palette.'
+          );
+        }
+        const requiredPack = colorPackMap.get(colorIndex);
+        if (requiredPack && !unlockedSet.has(requiredPack)) {
+          throw new StampError(
+            403,
+            'LOCKED_COLOR',
+            'Stamp contains a color from a locked content pack. Unlock it in the shop first.'
           );
         }
         pixelsToWrite.push({
@@ -392,6 +409,7 @@ async function applyImageStamp(params: ApplyImageStampParams): Promise<ApplyImag
          VALUES ?
          ON DUPLICATE KEY UPDATE
            color_index = VALUES(color_index),
+           custom_hex = NULL,
            updated_by = VALUES(updated_by),
            updated_at = CURRENT_TIMESTAMP(3)`,
         [pixelValues]

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D1420"/>
+      <stop offset="100%" stop-color="#132136"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#3690EA" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#3690EA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="50%" stop-color="#51E9F4"/>
+      <stop offset="100%" stop-color="#3690EA"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect width="640" height="400" fill="url(#glow)"/>
+  <circle cx="320" cy="200" r="154" stroke="#51E9F4" stroke-opacity="0.1" stroke-width="1.5"/>
+  <circle cx="320" cy="200" r="108" stroke="#51E9F4" stroke-opacity="0.2" stroke-width="1.5"/>
+  <g transform="translate(-44, 12)">
+    <path d="M276 138h88l34 44-78 88-78-88 34-44Z" fill="url(#gem)" fill-opacity="0.86" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2"/>
+    <path d="M242 182h156M276 138l18 44 26 88M364 138l-18 44-26 88" stroke="#0D1420" stroke-opacity="0.28" stroke-width="2"/>
+  </g>
+  <g transform="translate(50, -12)">
+    <path d="M276 138h88l34 44-78 88-78-88 34-44Z" fill="url(#gem)" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2"/>
+    <path d="M242 182h156M276 138l18 44 26 88M364 138l-18 44-26 88M294 182l26-44 26 44" stroke="#0D1420" stroke-opacity="0.3" stroke-width="2"/>
+  </g>
+</svg>

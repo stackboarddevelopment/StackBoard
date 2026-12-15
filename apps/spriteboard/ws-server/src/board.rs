@@ -12,11 +12,25 @@ use tokio::sync::{broadcast, RwLock};
 
 pub const CHUNK_SIZE: i32 = 64;
 pub const CHUNK_CELLS: usize = (CHUNK_SIZE as usize) * (CHUNK_SIZE as usize);
+pub const CUSTOM_COLOR_INDEX: u8 = 254;
+pub const CUSTOM_COLOR_PACK_ID: &str = "palette_expanded_16";
 pub const MAX_BONUS_PIXEL_BATCH: u32 = 200;
 pub const MAX_COORD: i32 = 1_000_000;
 pub const STAMP_MAX_DIMENSION: u32 = 256;
 pub const STAMP_MIN_DIMENSION: u32 = 4;
 pub const UNPAINTED_SENTINEL: u8 = 255;
+
+fn parse_hex_rgb(raw: &str) -> Option<(String, [u8; 3])> {
+    let trimmed = raw.trim();
+    let bytes = trimmed.as_bytes();
+    if bytes.len() != 7 || bytes[0] != b'#' || !bytes[1..].iter().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let r = u8::from_str_radix(&trimmed[1..3], 16).ok()?;
+    let g = u8::from_str_radix(&trimmed[3..5], 16).ok()?;
+    let b = u8::from_str_radix(&trimmed[5..7], 16).ok()?;
+    Some((format!("#{:02X}{:02X}{:02X}", r, g, b), [r, g, b]))
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +60,7 @@ pub struct PaletteColor {
     pub hex_color: String,
     pub is_enabled: bool,
     pub name: Option<String>,
+    pub pack_id: Option<String>,
     pub sort_order: u16,
 }
 
@@ -67,6 +82,7 @@ pub struct CanvasMeta {
 #[derive(Clone, Debug)]
 pub struct BoardState {
     pub chunks: HashMap<(i32, i32), Vec<u8>>,
+    pub custom_chunks: HashMap<(i32, i32), HashMap<u16, [u8; 3]>>,
     pub meta: CanvasMeta,
     pub palette_map: HashMap<u8, PaletteColor>,
     pub revision: u64,
@@ -76,6 +92,8 @@ pub struct BoardState {
 #[serde(rename_all = "camelCase")]
 pub struct ChunkPayload {
     pub canvas_id: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub custom_data: Option<String>,
     pub cx: i32,
     pub cy: i32,
     pub data: String,
@@ -101,6 +119,8 @@ pub struct QuotaInfo {
 #[serde(rename_all = "camelCase")]
 pub struct PixelInput {
     pub color_index: u8,
+    #[serde(default)]
+    pub custom_hex: Option<String>,
     pub x: i32,
     pub y: i32,
 }
@@ -144,6 +164,7 @@ pub struct AppRuntimeState {
     pub config: crate::config::AppConfig,
     pub overlays: Arc<crate::overlays::OverlayManager>,
     pub redis_client: redis::Client,
+    pub shields: RwLock<Vec<crate::gadgets::ActiveShield>>,
 }
 
 pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState>, String> {
@@ -166,7 +187,7 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
     let id: i32 = row.try_get("id").map_err(|e| e.to_string())?;
 
     let palette_rows = sqlx::query(
-        "SELECT color_index, hex_color, name, sort_order, is_enabled
+        "SELECT color_index, hex_color, name, sort_order, is_enabled, pack_id
          FROM canvas_palette_colors
          WHERE canvas_id = ?
          ORDER BY sort_order ASC, color_index ASC",
@@ -184,6 +205,7 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
             hex_color: prow.try_get("hex_color").map_err(|e| e.to_string())?,
             is_enabled: prow.try_get::<bool, _>("is_enabled").map_err(|e| e.to_string())?,
             name: prow.try_get("name").map_err(|e| e.to_string())?,
+            pack_id: prow.try_get("pack_id").unwrap_or(None),
             sort_order: prow.try_get("sort_order").map_err(|e| e.to_string())?,
         };
         palette_map.insert(color.color_index, color.clone());
@@ -191,23 +213,39 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
     }
 
     let mut chunks: HashMap<(i32, i32), Vec<u8>> = HashMap::new();
+    let mut custom_chunks: HashMap<(i32, i32), HashMap<u16, [u8; 3]>> = HashMap::new();
 
-    let pixel_rows = sqlx::query("SELECT x, y, color_index FROM canvas_pixels WHERE canvas_id = ?")
-        .bind(id)
-        .fetch_all(app_pool)
-        .await
-        .map_err(|e| format!("Failed to load canvas pixels: {}", e))?;
+    let pixel_rows =
+        sqlx::query("SELECT x, y, color_index, custom_hex FROM canvas_pixels WHERE canvas_id = ?")
+            .bind(id)
+            .fetch_all(app_pool)
+            .await
+            .map_err(|e| format!("Failed to load canvas pixels: {}", e))?;
 
     for px_row in pixel_rows {
         let x: i32 = px_row.try_get("x").map_err(|e| e.to_string())?;
         let y: i32 = px_row.try_get("y").map_err(|e| e.to_string())?;
         let color_index: u8 = px_row.try_get("color_index").map_err(|e| e.to_string())?;
+        let custom_hex: Option<String> = px_row.try_get("custom_hex").unwrap_or(None);
         if x.abs() <= MAX_COORD && y.abs() <= MAX_COORD {
             let (cx, cy, idx) = pixel_to_chunk(x, y);
-            let chunk = chunks
-                .entry((cx, cy))
-                .or_insert_with(|| vec![UNPAINTED_SENTINEL; CHUNK_CELLS]);
-            chunk[idx] = color_index;
+            if color_index == CUSTOM_COLOR_INDEX {
+                if let Some((_, rgb)) = custom_hex.as_deref().and_then(parse_hex_rgb) {
+                    let chunk = chunks
+                        .entry((cx, cy))
+                        .or_insert_with(|| vec![UNPAINTED_SENTINEL; CHUNK_CELLS]);
+                    chunk[idx] = CUSTOM_COLOR_INDEX;
+                    custom_chunks
+                        .entry((cx, cy))
+                        .or_default()
+                        .insert(idx as u16, rgb);
+                }
+            } else {
+                let chunk = chunks
+                    .entry((cx, cy))
+                    .or_insert_with(|| vec![UNPAINTED_SENTINEL; CHUNK_CELLS]);
+                chunk[idx] = color_index;
+            }
         }
     }
 
@@ -226,6 +264,7 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
 
     Ok(Some(BoardState {
         chunks,
+        custom_chunks,
         meta,
         palette_map,
         revision: 1,
@@ -234,8 +273,26 @@ pub async fn load_active_board(app_pool: &MySqlPool) -> Result<Option<BoardState
 
 pub fn encode_chunk(board: &BoardState, cx: i32, cy: i32) -> Option<ChunkPayload> {
     let chunk = board.chunks.get(&(cx, cy))?;
+    let custom_data = board.custom_chunks.get(&(cx, cy)).and_then(|map| {
+        if map.is_empty() {
+            return None;
+        }
+        let mut entries: Vec<(u16, [u8; 3])> = map.iter().map(|(&idx, &rgb)| (idx, rgb)).collect();
+        entries.sort_unstable_by_key(|&(idx, _)| idx);
+        let mut buf = Vec::with_capacity(entries.len() * 5);
+        for (idx, rgb) in entries {
+            let idx_bytes = idx.to_le_bytes();
+            buf.push(idx_bytes[0]);
+            buf.push(idx_bytes[1]);
+            buf.push(rgb[0]);
+            buf.push(rgb[1]);
+            buf.push(rgb[2]);
+        }
+        Some(STANDARD.encode(buf))
+    });
     Some(ChunkPayload {
         canvas_id: board.meta.id,
+        custom_data,
         cx,
         cy,
         data: STANDARD.encode(chunk),
@@ -445,7 +502,7 @@ pub async fn place_pixels(
     }
     deduped.reverse();
 
-    let (meta, resolved_colors) = {
+    let (meta, resolved_colors, required_packs) = {
         let guard = state.board.read().await;
         let Some(board) = guard.as_ref() else {
             return Err(PlacementError {
@@ -484,7 +541,8 @@ pub async fn place_pixels(
             });
         }
 
-        let mut resolved = Vec::with_capacity(deduped.len());
+        let mut resolved: Vec<(u8, String, Option<[u8; 3]>)> = Vec::with_capacity(deduped.len());
+        let mut req_packs = HashSet::new();
         for p in &deduped {
             if p.x.abs() > MAX_COORD || p.y.abs() > MAX_COORD {
                 return Err(PlacementError {
@@ -492,22 +550,42 @@ pub async fn place_pixels(
                     message: "Pixel coordinates exceed the allowed coordinate range.".to_string(),
                 });
             }
-            let Some(color) = board.palette_map.get(&p.color_index) else {
-                return Err(PlacementError {
-                    code: "INVALID_COLOR",
-                    message: "Selected color does not exist in this canvas palette.".to_string(),
-                });
-            };
-            if !color.is_enabled {
-                return Err(PlacementError {
-                    code: "DISABLED_COLOR",
-                    message: "Selected color is currently disabled.".to_string(),
-                });
+            if p.custom_hex.is_some() || p.color_index == CUSTOM_COLOR_INDEX {
+                let Some(raw_hex) = p.custom_hex.as_deref() else {
+                    return Err(PlacementError {
+                        code: "INVALID_COLOR",
+                        message: "Invalid custom hex color format.".to_string(),
+                    });
+                };
+                let Some((norm_hex, rgb)) = parse_hex_rgb(raw_hex) else {
+                    return Err(PlacementError {
+                        code: "INVALID_COLOR",
+                        message: "Invalid custom hex color format.".to_string(),
+                    });
+                };
+                req_packs.insert(CUSTOM_COLOR_PACK_ID.to_string());
+                resolved.push((CUSTOM_COLOR_INDEX, norm_hex, Some(rgb)));
+            } else {
+                let Some(color) = board.palette_map.get(&p.color_index) else {
+                    return Err(PlacementError {
+                        code: "INVALID_COLOR",
+                        message: "Selected color does not exist in this canvas palette.".to_string(),
+                    });
+                };
+                if !color.is_enabled {
+                    return Err(PlacementError {
+                        code: "DISABLED_COLOR",
+                        message: "Selected color is currently disabled.".to_string(),
+                    });
+                }
+                if let Some(pid) = &color.pack_id {
+                    req_packs.insert(pid.clone());
+                }
+                resolved.push((p.color_index, color.hex_color.clone(), None));
             }
-            resolved.push(color.hex_color.clone());
         }
 
-        (board.meta.clone(), resolved)
+        (board.meta.clone(), resolved, req_packs)
     };
 
     let mut tx = state
@@ -518,6 +596,29 @@ pub async fn place_pixels(
             code: "DB_ERROR",
             message: format!("Database transaction error: {}", e),
         })?;
+
+    if !required_packs.is_empty() {
+        let unlocked_rows = sqlx::query("SELECT item_id FROM user_unlocked_items WHERE user_id = ?")
+            .bind(auth_user.id)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(|e| PlacementError {
+                code: "DB_ERROR",
+                message: format!("Failed to check unlocked color packs: {}", e),
+            })?;
+        let unlocked_set: HashSet<String> = unlocked_rows
+            .into_iter()
+            .filter_map(|r| r.try_get::<String, _>("item_id").ok())
+            .collect();
+        for req_pack in &required_packs {
+            if !unlocked_set.contains(req_pack) {
+                return Err(PlacementError {
+                    code: "LOCKED_COLOR",
+                    message: "You need to unlock this color pack in the shop first.".to_string(),
+                });
+            }
+        }
+    }
 
     let canvas_check = sqlx::query(
         "SELECT status, is_read_only, pixel_batch_limit, pixel_recharge_seconds,
@@ -669,19 +770,28 @@ pub async fn place_pixels(
         0
     };
 
-    for pixel in &deduped {
+    for (i, pixel) in deduped.iter().enumerate() {
+        let (eff_idx, ref hex_str, custom_rgb) = resolved_colors[i];
+        let custom_hex_db: Option<&str> = if custom_rgb.is_some() {
+            Some(hex_str.as_str())
+        } else {
+            None
+        };
+
         sqlx::query(
-            "INSERT INTO canvas_pixels (canvas_id, x, y, color_index, updated_by)
-             VALUES (?, ?, ?, ?, ?)
+            "INSERT INTO canvas_pixels (canvas_id, x, y, color_index, custom_hex, updated_by)
+             VALUES (?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
                color_index = VALUES(color_index),
+               custom_hex = VALUES(custom_hex),
                updated_by = VALUES(updated_by),
                updated_at = CURRENT_TIMESTAMP(3)",
         )
         .bind(meta.id)
         .bind(pixel.x)
         .bind(pixel.y)
-        .bind(pixel.color_index)
+        .bind(eff_idx)
+        .bind(custom_hex_db)
         .bind(auth_user.id)
         .execute(&mut *tx)
         .await
@@ -691,13 +801,14 @@ pub async fn place_pixels(
         })?;
 
         sqlx::query(
-            "INSERT INTO canvas_pixel_history (canvas_id, x, y, color_index, user_id)
-             VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO canvas_pixel_history (canvas_id, x, y, color_index, custom_hex, user_id)
+             VALUES (?, ?, ?, ?, ?, ?)",
         )
         .bind(meta.id)
         .bind(pixel.x)
         .bind(pixel.y)
-        .bind(pixel.color_index)
+        .bind(eff_idx)
+        .bind(custom_hex_db)
         .bind(auth_user.id)
         .execute(&mut *tx)
         .await
@@ -794,21 +905,34 @@ pub async fn place_pixels(
                 board.revision = board.revision.saturating_add(1);
                 new_revision = board.revision;
                 for (i, p) in deduped.iter().enumerate() {
+                    let (eff_idx, ref hex_str, custom_rgb) = resolved_colors[i];
                     let (cx, cy, idx) = pixel_to_chunk(p.x, p.y);
                     let chunk = board
                         .chunks
                         .entry((cx, cy))
                         .or_insert_with(|| vec![UNPAINTED_SENTINEL; CHUNK_CELLS]);
-                    chunk[idx] = p.color_index;
-                    let hex_color = resolved_colors[i].clone();
+                    chunk[idx] = eff_idx;
+                    if let Some(rgb) = custom_rgb {
+                        board
+                            .custom_chunks
+                            .entry((cx, cy))
+                            .or_default()
+                            .insert(idx as u16, rgb);
+                    } else if let Some(chunk_custom) = board.custom_chunks.get_mut(&(cx, cy)) {
+                        chunk_custom.remove(&(idx as u16));
+                        if chunk_custom.is_empty() {
+                            board.custom_chunks.remove(&(cx, cy));
+                        }
+                    }
+                    let hex_color = hex_str.clone();
                     placed_outputs.push(PlacedPixelOutput {
-                        color_index: p.color_index,
+                        color_index: eff_idx,
                         hex_color: hex_color.clone(),
                         x: p.x,
                         y: p.y,
                     });
                     archive_events.push(PixelArchiveEvent {
-                        color_index: p.color_index,
+                        color_index: eff_idx,
                         hex_color,
                         placed_at: placed_at.clone(),
                         user_id: auth_user.id,
@@ -914,6 +1038,12 @@ pub async fn apply_stamp_to_board(
                     .entry((cx, cy))
                     .or_insert_with(|| vec![UNPAINTED_SENTINEL; CHUNK_CELLS]);
                 chunk[cell_idx] = color_index;
+                if let Some(chunk_custom) = board.custom_chunks.get_mut(&(cx, cy)) {
+                    chunk_custom.remove(&(cell_idx as u16));
+                    if chunk_custom.is_empty() {
+                        board.custom_chunks.remove(&(cx, cy));
+                    }
+                }
                 archive_events.push(PixelArchiveEvent {
                     color_index,
                     hex_color: color.hex_color.clone(),
@@ -950,4 +1080,25 @@ pub async fn apply_stamp_to_board(
     let _ = state.broadcast_tx.send(broadcast_payload);
 
     Ok(new_revision)
+}
+
+pub async fn get_user_unlocked_items(
+    app_pool: &MySqlPool,
+    user_id: i32,
+) -> Result<Vec<String>, String> {
+    let rows = sqlx::query(
+        "SELECT item_id
+         FROM user_unlocked_items
+         WHERE user_id = ?
+         ORDER BY item_id ASC",
+    )
+    .bind(user_id)
+    .fetch_all(app_pool)
+    .await
+    .map_err(|e| format!("Failed to load unlocked items: {}", e))?;
+
+    Ok(rows
+        .into_iter()
+        .filter_map(|r| r.try_get::<String, _>("item_id").ok())
+        .collect())
 }

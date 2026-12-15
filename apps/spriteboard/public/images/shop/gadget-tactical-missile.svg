@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#190E14"/>
+      <stop offset="100%" stop-color="#28121E"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#FF3881" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#BE0039" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#BE0039" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="250" y1="120" x2="390" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF3881"/>
+      <stop offset="100%" stop-color="#BE0039"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect width="640" height="400" fill="url(#grid)"/>
+  <rect width="640" height="400" fill="url(#glow)"/>
+  <path d="M320 68L452 200 320 332 188 200 320 68Z" stroke="#FF3881" stroke-opacity="0.24" stroke-width="1.5"/>
+  <path d="M320 104L416 200 320 296 224 200 320 104Z" stroke="#FF3881" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <path d="M320 82v68M320 250v68M202 200h68M370 200h68" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="320" cy="200" r="64" fill="#170E14" stroke="url(#accent)" stroke-width="3"/>
+  <path d="M320 154l22 36v42l-22-14-22 14v-42l22-36Z" fill="url(#accent)" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.5"/>
+  <path d="M298 220l-14 14h20M342 220l14 14h-20" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

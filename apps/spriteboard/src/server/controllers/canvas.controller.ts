@@ -1,18 +1,22 @@
 import { FileSanitizationError } from '../utils/sanitizer.util.js';
-import { getActiveCanvas } from '../services/canvas.service.js';
+import { getActiveCanvas, getPixelInfo } from '../services/canvas.service.js';
 import { getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
 import { StampError, applyImageStamp, getStampConfigForUser } from '../services/stamp.service.js';
 import { updateActiveAccountInSession } from '../services/auth.service.js';
 
-async function getActiveCanvasHandler(_req: Request, res: Response): Promise<void> {
+async function getActiveCanvasHandler(req: Request, res: Response): Promise<void> {
   try {
-    const data = await getActiveCanvas();
+    const user = await getValidatedCurrentUser(req);
+    const data = await getActiveCanvas(user?.id);
     res.status(200).json({
+      activeShields: data.activeShields,
       canvas: data.canvas,
       chunkSize: data.chunkSize,
+      gadgets: data.gadgets,
       ok: true,
+      unlockedItems: data.unlockedItems,
       wsUrl: data.wsUrl,
     });
   } catch (error) {
@@ -105,8 +109,35 @@ async function applyImageStampHandler(req: Request, res: Response): Promise<void
   }
 }
 
+async function getPixelInfoHandler(req: Request, res: Response): Promise<void> {
+  const x = Number(req.query.x);
+  const y = Number(req.query.y);
+
+  if (
+    !Number.isInteger(x) ||
+    !Number.isInteger(y) ||
+    Math.abs(x) > 1_000_000 ||
+    Math.abs(y) > 1_000_000
+  ) {
+    res.status(400).json({ code: 'INVALID_COORDS', error: 'Invalid pixel coordinates.', ok: false });
+    return;
+  }
+
+  try {
+    const result = await getPixelInfo(x, y);
+    res.status(200).json({
+      ...result,
+      ok: true,
+    });
+  } catch (error) {
+    logger.app.error('[Canvas] Failed to load pixel info:', error);
+    res.status(500).json({ code: 'INTERNAL_ERROR', error: 'Failed to load pixel information.', ok: false });
+  }
+}
+
 export {
   applyImageStampHandler,
   getActiveCanvasHandler,
+  getPixelInfoHandler,
   getStampConfigHandler,
 };

@@ -6,6 +6,9 @@ import {
   getCoinShopConfig,
   getUserCoinsBalance,
   getUserPixelLimitInfo,
+  purchaseContentPack,
+  purchaseGadgetPack,
+  purchaseHqShield,
   purchasePixelLimitPack,
 } from '../services/coins.service.js';
 import { getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
@@ -45,7 +48,12 @@ async function getCoinShopHandler(req: Request, res: Response): Promise<void> {
     if (!user) {
       res.status(200).json({
         ...shopConfig,
+        gadgets: {},
+        myAllianceHasHq: false,
+        myAllianceName: null,
+        myAllianceShield: null,
         ok: true,
+        unlockedItems: [],
       });
       return;
     }
@@ -153,11 +161,83 @@ async function confirmCoinPaymentHandler(req: Request, res: Response): Promise<v
   }
 }
 
+async function purchaseContentPackHandler(req: Request, res: Response): Promise<void> {
+  try {
+    const user = await getValidatedCurrentUser(req, res);
+    if (!user) {
+      res.status(401).json({ code: 'UNAUTHORIZED', error: 'Authentication required.', ok: false });
+      return;
+    }
+
+    const result = await purchaseContentPack(user.id, req.body?.packId);
+    updateActiveAccountInSession(res, req, {
+      coins_balance: result.coinsBalance,
+    });
+
+    res.status(200).json({
+      ...result,
+      coins_balance: result.coinsBalance,
+      ok: true,
+    });
+  } catch (error) {
+    handleCoinsError(res, error, 'Failed to purchase content pack');
+  }
+}
+
+async function purchaseGadgetPackHandler(req: Request, res: Response): Promise<void> {
+  try {
+    const user = await getValidatedCurrentUser(req, res);
+    if (!user) {
+      res.status(401).json({ code: 'UNAUTHORIZED', error: 'Authentication required.', ok: false });
+      return;
+    }
+
+    const result = await purchaseGadgetPack(user.id, req.body?.gadgetId);
+    updateActiveAccountInSession(res, req, {
+      coins_balance: result.coinsBalance,
+    });
+
+    res.status(200).json({
+      ...result,
+      coins_balance: result.coinsBalance,
+      ok: true,
+    });
+  } catch (error) {
+    handleCoinsError(res, error, 'Failed to purchase gadget pack');
+  }
+}
+
+async function purchaseHqShieldHandler(req: Request, res: Response): Promise<void> {
+  try {
+    const user = await getValidatedCurrentUser(req, res);
+    if (!user) {
+      res.status(401).json({ code: 'UNAUTHORIZED', error: 'Authentication required.', ok: false });
+      return;
+    }
+
+    const result = await purchaseHqShield(user.id);
+    updateActiveAccountInSession(res, req, {
+      coins_balance: result.coinsBalance,
+    });
+
+    res.status(200).json({
+      ...result,
+      coins_balance: result.coinsBalance,
+      ok: true,
+    });
+  } catch (error) {
+    handleCoinsError(res, error, 'Failed to activate HQ shield');
+  }
+}
+
 export {
   confirmCoinPaymentHandler,
   createCoinIntentHandler,
   getCoinPackagesHandler,
   getCoinShopHandler,
   getCoinsBalanceHandler,
+  purchaseContentPackHandler,
+  purchaseGadgetPackHandler,
+  purchaseHqShieldHandler,
   purchasePixelLimitHandler,
 };

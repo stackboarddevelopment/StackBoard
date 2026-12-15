@@ -121,7 +121,6 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
                     <div class="component-card__body" data-ref="method-card-body">
                       <div class="component-elements-box" data-ref="checkout-elements-box">
                         <div class="component-elements-loading" data-ref="checkout-elements-loading">
-                          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#sync"></use></svg>
                           <span>${i18n.t('checkout.loading_gateway')}</span>
                         </div>
                         <div data-ref="checkout-payment-mount-point"></div>

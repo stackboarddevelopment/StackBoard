@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#091619"/>
+      <stop offset="100%" stop-color="#0E2228"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#00CCC0" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00CCC0" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#00CCC0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="250" y1="115" x2="390" y2="285" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="45%" stop-color="#51E9F4"/>
+      <stop offset="100%" stop-color="#009EAA"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect width="640" height="400" fill="url(#grid)"/>
+  <rect width="640" height="400" fill="url(#glow)"/>
+  <rect x="190" y="70" width="260" height="260" rx="18" stroke="#51E9F4" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="8 8"/>
+  <circle cx="320" cy="200" r="102" stroke="#00CCC0" stroke-opacity="0.24" stroke-width="1.5"/>
+  <path d="M320 112L394 142V202C394 249 362 287 320 302C278 287 246 249 246 202V142L320 112Z" fill="#091619" stroke="url(#shield)" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M320 132L374 154V200C374 236 350 266 320 278C290 266 266 236 266 200V154L320 132Z" fill="url(#shield)" fill-opacity="0.16"/>
+  <path d="M298 202l15 15 32-34" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

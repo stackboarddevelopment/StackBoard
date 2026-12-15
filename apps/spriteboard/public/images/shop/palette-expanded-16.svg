@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111116"/>
+      <stop offset="100%" stop-color="#1A1B24"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="rainbow" x1="120" y1="0" x2="520" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF3881"/>
+      <stop offset="20%" stop-color="#FFA800"/>
+      <stop offset="40%" stop-color="#FFD635"/>
+      <stop offset="60%" stop-color="#00CC78"/>
+      <stop offset="80%" stop-color="#3690EA"/>
+      <stop offset="100%" stop-color="#6A5CFF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#6A5CFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#6A5CFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect width="640" height="400" fill="url(#grid)"/>
+  <rect width="640" height="400" fill="url(#glow)"/>
+  <rect x="96" y="74" width="448" height="252" rx="22" fill="#0B0C10" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.1"/>
+  <g transform="translate(124, 102)">
+    <rect x="0" y="0" width="42" height="42" rx="10" fill="#6D001A"/>
+    <rect x="50" y="0" width="42" height="42" rx="10" fill="#BE0039"/>
+    <rect x="100" y="0" width="42" height="42" rx="10" fill="#FFF8B8"/>
+    <rect x="150" y="0" width="42" height="42" rx="10" fill="#00CC78"/>
+    <rect x="200" y="0" width="42" height="42" rx="10" fill="#00756F"/>
+    <rect x="250" y="0" width="42" height="42" rx="10" fill="#009EAA"/>
+    <rect x="300" y="0" width="42" height="42" rx="10" fill="#00CCC0"/>
+    <rect x="350" y="0" width="42" height="42" rx="10" fill="#493AC1"/>
+    <rect x="0" y="52" width="42" height="42" rx="10" fill="#6A5CFF"/>
+    <rect x="50" y="52" width="42" height="42" rx="10" fill="#94B3FF"/>
+    <rect x="100" y="52" width="42" height="42" rx="10" fill="#E4ABFF"/>
+    <rect x="150" y="52" width="42" height="42" rx="10" fill="#DE107F"/>
+    <rect x="200" y="52" width="42" height="42" rx="10" fill="#FF3881"/>
+    <rect x="250" y="52" width="42" height="42" rx="10" fill="#6D482F"/>
+    <rect x="300" y="52" width="42" height="42" rx="10" fill="#FFB470"/>
+    <rect x="350" y="52" width="42" height="42" rx="10" fill="#515252"/>
+  </g>
+  <rect x="124" y="216" width="328" height="22" rx="11" fill="url(#rainbow)" stroke="#FFFFFF" stroke-opacity="0.22"/>
+  <circle cx="298" cy="227" r="14" fill="#FFFFFF"/>
+  <circle cx="298" cy="227" r="7" fill="#00CC78"/>
+  <g transform="translate(468, 202)">
+    <rect x="0" y="0" width="48" height="48" rx="14" fill="#181A22" stroke="#FFFFFF" stroke-opacity="0.22"/>
+    <path d="M14 34v-4.5c0-.8.3-1.5.9-2.1l10.2-10.2-2-2 1.9-1.9 2.4 2.4 3.8-3.8c.7-.7 1.9-.7 2.6 0l2.8 2.8c.7.7.7 1.9 0 2.6l-3.8 3.8 2.4 2.4-1.9 1.9-2-2L21.1 33.6c-.6.6-1.3.9-2.1.9H14Z" fill="#FFFFFF"/>
+  </g>
+</svg>
