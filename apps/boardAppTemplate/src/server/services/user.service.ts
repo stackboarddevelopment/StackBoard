@@ -5,7 +5,7 @@ import { getAppByCode, getConfiguredAppCode } from './role.service.js';
 import { getRedisClient } from '../config/redis.config.js';
 import { decryptTotpSecret, encryptTotpSecret, hashBackupCode } from './two-factor.service.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
-import { verifyPassword } from './auth.service.js';
+import { SESSION_TTL_SECONDS, verifyPassword } from './auth.service.js';
 
 interface UserAppProfileRow extends RowDataPacket {
   ai_tokens_balance: number;
@@ -305,7 +305,7 @@ async function updateUserPassword(
   );
   try {
     const redis = getRedisClient();
-    await redis.set(`user:session_revoked:${userId}`, Date.now(), 'EX', 7 * 24 * 3600);
+    await redis.set(`user:session_revoked:${userId}`, Date.now(), 'EX', SESSION_TTL_SECONDS);
   } catch {}
   await invalidateUserCache(userId);
 }

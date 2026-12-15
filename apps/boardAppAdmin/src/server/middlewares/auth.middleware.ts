@@ -1,5 +1,10 @@
 import type { AdminAccessSummary, SessionAccount } from '../types/auth.types.js';
-import { clearSessionCookie, getMultiAccountSession } from '../services/auth.service.js';
+import {
+  clearSessionCookie,
+  getMultiAccountSession,
+  isAccountExpired,
+  renewSessionIfNeeded,
+} from '../services/auth.service.js';
 import { findUserById } from '../services/user.service.js';
 import { getAdminAccessSummary, hasPermissionInScope } from '../services/admin-rbac.service.js';
 import { getRedisClient } from '../config/redis.config.js';
@@ -18,7 +23,11 @@ function getCurrentUser(req: Request): SessionAccount | null {
     return null;
   }
   const active = session.accounts.find((a) => a.id === session.activeId);
-  return active || session.accounts[0] || null;
+  const candidate = active || session.accounts[0] || null;
+  if (!candidate || isAccountExpired(candidate, session.exp)) {
+    return null;
+  }
+  return candidate;
 }
 
 function getLinkedAccounts(req: Request): SessionAccount[] {
@@ -26,7 +35,7 @@ function getLinkedAccounts(req: Request): SessionAccount[] {
   if (!session || !Array.isArray(session.accounts)) {
     return [];
   }
-  return session.accounts;
+  return session.accounts.filter((a) => !isAccountExpired(a, session.exp));
 }
 
 interface CachedAdminUserRecord {
@@ -162,6 +171,10 @@ async function getValidatedAdminSession(
     }
     (req as any)._validatedAdminSession = null;
     return null;
+  }
+
+  if (res) {
+    renewSessionIfNeeded(req, res);
   }
 
   const primaryRoles = Array.from(

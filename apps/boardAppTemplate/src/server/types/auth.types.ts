@@ -21,6 +21,7 @@ interface SessionAccount {
   ai_tokens_balance?: number;
   avatar_url?: string | null;
   email: string;
+  exp?: number;
   google_connected?: boolean;
   google_email?: string | null;
   has_password?: boolean;

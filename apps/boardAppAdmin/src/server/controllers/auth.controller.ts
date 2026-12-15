@@ -3,6 +3,7 @@ import {
   clearSessionCookie,
   getMultiAccountSession,
   hashPassword,
+  isAccountExpired,
   removeAccountFromSession,
   removeAdminSessionRecord,
   revokeOtherAdminSessions,
@@ -369,6 +370,11 @@ async function switchAccount(req: Request, res: Response): Promise<void> {
     const targetAccount = session?.accounts.find((a) => a.id === targetUserId);
     if (!session || !targetAccount) {
       res.status(403).json({ error: 'Account is not linked to the active admin session.', ok: false });
+      return;
+    }
+
+    if (isAccountExpired(targetAccount, session.exp)) {
+      res.status(401).json({ error: 'Session for the target account has expired or been revoked.', ok: false });
       return;
     }
 

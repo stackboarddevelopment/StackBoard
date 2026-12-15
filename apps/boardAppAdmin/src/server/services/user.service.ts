@@ -2,6 +2,7 @@ import { centralPool } from '../config/database.config.js';
 import { getRedisClient } from '../config/redis.config.js';
 import { decryptTotpSecret, encryptTotpSecret, hashBackupCode } from './two-factor.service.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
+import { SESSION_TTL_SECONDS } from './auth.service.js';
 
 interface CentralUserRow extends RowDataPacket {
   avatar_url: string | null;
@@ -109,7 +110,7 @@ async function updateUserPassword(
   );
   try {
     const redis = getRedisClient();
-    await redis.set(`user:session_revoked:${userId}`, Date.now(), 'EX', 7 * 24 * 3600);
+    await redis.set(`user:session_revoked:${userId}`, Date.now(), 'EX', SESSION_TTL_SECONDS);
   } catch {}
   await invalidateUserCache(userId);
 }

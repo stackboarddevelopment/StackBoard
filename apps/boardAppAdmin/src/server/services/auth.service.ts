@@ -20,8 +20,39 @@ function getSessionCookieName(): string {
 
 const COOKIE_NAME = getSessionCookieName();
 const MAX_CONCURRENT_ACCOUNTS = 3;
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const SESSION_TTL_SECONDS = 7 * 24 * 3600;
+const SESSION_RENEW_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const SESSION_TTL_SECONDS = 90 * 24 * 3600;
+
+function getAccountExpiration(account: SessionAccount, sessionExp?: number): number {
+  if (typeof account.exp === 'number' && Number.isFinite(account.exp)) {
+    return account.exp;
+  }
+  if (typeof sessionExp === 'number' && Number.isFinite(sessionExp)) {
+    return sessionExp;
+  }
+  return 0;
+}
+
+function isAccountExpired(account: SessionAccount, sessionExp?: number, now = Date.now()): boolean {
+  const exp = getAccountExpiration(account, sessionExp);
+  return exp <= 0 || now > exp;
+}
+
+function computeSessionExpiration(accounts: SessionAccount[], fallbackExp: number): number {
+  return accounts.reduce((maxExp, acc) => Math.max(maxExp, getAccountExpiration(acc, fallbackExp)), 0) || fallbackExp;
+}
+
+function backfillLegacyAccountExpirations(accounts: SessionAccount[], previousSessionExp?: number): void {
+  if (typeof previousSessionExp !== 'number' || !Number.isFinite(previousSessionExp)) {
+    return;
+  }
+  for (const acc of accounts) {
+    if (typeof acc.exp !== 'number' || !Number.isFinite(acc.exp)) {
+      acc.exp = previousSessionExp;
+    }
+  }
+}
 
 function getRequiredSessionSecret(): string {
   const secret = config.sessionSecret || '';
@@ -193,10 +224,14 @@ function getMultiAccountSession(req: Request): MultiAccountSessionPayload | null
 
 function setMultiAccountCookie(res: Response, session: MultiAccountSessionPayload): void {
   if (res.headersSent) return;
+  const now = Date.now();
+  const targetExp = typeof session.exp === 'number' && Number.isFinite(session.exp)
+    ? session.exp
+    : now + SESSION_TTL_MS;
   const token = createMultiAccountToken(session);
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
-    maxAge: SESSION_TTL_MS,
+    maxAge: Math.max(0, targetExp - now),
     path: '/',
     sameSite: 'lax',
     secure: isProdHttpsCookie(),
@@ -225,6 +260,7 @@ async function addAccountToSession(
   const accountEntry: SessionAccount = {
     avatar_url: user.avatar_url ?? null,
     email: user.email,
+    exp: now + SESSION_TTL_MS,
     google_connected: Boolean(user.google_connected),
     google_email: user.google_email || null,
     has_password: Boolean(user.has_password),
@@ -256,7 +292,9 @@ async function addAccountToSession(
     return newSession;
   }
 
-  const accounts = [...existingSession.accounts];
+  const clonedAccounts = existingSession.accounts.map((a) => ({ ...a }));
+  backfillLegacyAccountExpirations(clonedAccounts, existingSession.exp);
+  const accounts = clonedAccounts.filter((a) => a.id === user.id || !isAccountExpired(a, existingSession.exp, now));
   const existingIndex = accounts.findIndex((a) => a.id === user.id);
 
   if (existingIndex >= 0) {
@@ -279,7 +317,7 @@ async function addAccountToSession(
     ...existingSession,
     accounts,
     activeId: user.id,
-    exp: now + SESSION_TTL_MS,
+    exp: computeSessionExpiration(accounts, now + SESSION_TTL_MS),
     sid: accountSid,
   };
 
@@ -304,11 +342,19 @@ async function switchAccountInSession(
     return { accounts: session.accounts, activeUser: null, success: false };
   }
 
-  target.last_accessed = Date.now();
+  const now = Date.now();
+  if (isAccountExpired(target, session.exp, now)) {
+    return { accounts: session.accounts, activeUser: null, success: false };
+  }
+
+  backfillLegacyAccountExpirations(session.accounts, session.exp);
+  target.last_accessed = now;
+  target.exp = now + SESSION_TTL_MS;
   session.activeId = targetUserId;
   const activeSid = target.sid || session.sid || crypto.randomUUID();
   target.sid = activeSid;
   session.sid = activeSid;
+  session.exp = computeSessionExpiration(session.accounts, now + SESSION_TTL_MS);
   (req as any)._cachedMultiAccountSession = session;
   setMultiAccountCookie(res, session);
   void registerOrTouchAdminSession(targetUserId, activeSid, {
@@ -340,11 +386,13 @@ function updateActiveAccountInSession(
     session.accounts[idx].sid = nextSid;
     session.sid = nextSid;
     if (options?.refreshIssuedAt) {
+      backfillLegacyAccountExpirations(session.accounts, session.exp);
       const refreshedSid = crypto.randomUUID();
       session.accounts[idx].iat = now + 1;
+      session.accounts[idx].exp = now + SESSION_TTL_MS;
       session.accounts[idx].sid = refreshedSid;
       session.sid = refreshedSid;
-      session.exp = now + SESSION_TTL_MS;
+      session.exp = computeSessionExpiration(session.accounts, now + SESSION_TTL_MS);
     }
     (req as any)._cachedMultiAccountSession = session;
     setMultiAccountCookie(res, session);
@@ -364,8 +412,10 @@ async function removeAccountFromSession(
     return { accounts: [], activeUser: null, remainingCount: 0 };
   }
 
+  const now = Date.now();
   const idToRemove = userId ?? session.activeId;
-  session.accounts = session.accounts.filter((a) => a.id !== idToRemove);
+  backfillLegacyAccountExpirations(session.accounts, session.exp);
+  session.accounts = session.accounts.filter((a) => a.id !== idToRemove && !isAccountExpired(a, session.exp, now));
 
   if (session.accounts.length === 0) {
     clearSessionCookie(res);
@@ -378,24 +428,63 @@ async function removeAccountFromSession(
     session.activeId = session.accounts[0].id;
   }
 
+  session.exp = computeSessionExpiration(session.accounts, session.exp || now);
   (req as any)._cachedMultiAccountSession = session;
   setMultiAccountCookie(res, session);
   const activeUser = session.accounts.find((a) => a.id === session.activeId) || session.accounts[0];
   return { accounts: session.accounts, activeUser, remainingCount: session.accounts.length };
 }
 
+function renewSessionIfNeeded(req: Request, res: Response): boolean {
+  if (res.headersSent) return false;
+  const session = getMultiAccountSession(req);
+  if (!session) return false;
+
+  const idx = session.accounts.findIndex((a) => a.id === session.activeId);
+  if (idx < 0) return false;
+
+  const now = Date.now();
+  const activeExp = getAccountExpiration(session.accounts[idx], session.exp);
+  if (activeExp <= now) return false;
+
+  const remainingMs = activeExp - now;
+  if (remainingMs > SESSION_TTL_MS - SESSION_RENEW_THRESHOLD_MS) {
+    return false;
+  }
+
+  backfillLegacyAccountExpirations(session.accounts, session.exp);
+  session.accounts[idx].exp = now + SESSION_TTL_MS;
+  session.accounts[idx].last_accessed = now;
+  session.exp = computeSessionExpiration(session.accounts, now + SESSION_TTL_MS);
+  (req as any)._cachedMultiAccountSession = session;
+  setMultiAccountCookie(res, session);
+
+  const activeSid = session.accounts[idx].sid || session.sid || '';
+  if (activeSid) {
+    void registerOrTouchAdminSession(session.accounts[idx].id, activeSid, {
+      ip: getClientIp(req),
+      userAgent: String(req.headers['user-agent'] || ''),
+    });
+  }
+  return true;
+}
+
 export {
   COOKIE_NAME,
   MAX_CONCURRENT_ACCOUNTS,
+  SESSION_RENEW_THRESHOLD_MS,
+  SESSION_TTL_MS,
   SESSION_TTL_SECONDS,
   addAccountToSession,
   clearSessionCookie,
   createMultiAccountToken,
   getMultiAccountSession,
   hashPassword,
+  isAccountExpired,
   registerOrTouchAdminSession,
   removeAccountFromSession,
   removeAdminSessionRecord,
+  renewSessionIfNeeded,
   revokeOtherAdminSessions,
   setMultiAccountCookie,
   switchAccountInSession,

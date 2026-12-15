@@ -1,8 +1,10 @@
 import {
   addAccountToSession,
   clearSessionCookie,
+  getMultiAccountSession,
   hashPassword,
   removeAccountFromSession,
+  SESSION_TTL_SECONDS,
   switchAccountInSession,
   updateActiveAccountInSession,
   verifyPassword,
@@ -740,10 +742,24 @@ async function switchAccount(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    const session = getMultiAccountSession(req);
     const linkedAccounts = getLinkedAccounts(req);
-    if (!linkedAccounts.some((acc) => acc.id === targetUserId)) {
+    const targetAccount = linkedAccounts.find((acc) => acc.id === targetUserId);
+    if (!session || !targetAccount) {
       res.status(403).json({ error: 'Account is not linked to the current session.' });
       return;
+    }
+
+    try {
+      const redis = getRedisClient();
+      const revokedAt = await redis.get(`user:session_revoked:${targetUserId}`);
+      const targetIat = targetAccount.iat ?? session.iat ?? 0;
+      if (revokedAt && targetIat < Number(revokedAt)) {
+        res.status(401).json({ error: 'Session for the target account has expired or been revoked.' });
+        return;
+      }
+    } catch (err) {
+      logger.auth.warn(`[SwitchAccount] Redis revocation check failed for user ${targetUserId}`, err);
     }
 
     const targetRow = await findUserById(targetUserId);
@@ -823,7 +839,7 @@ async function logoutAll(req: Request, res: Response): Promise<void> {
         const nowTs = Date.now();
         const pipeline = redis.pipeline();
         for (const id of idsToRevoke) {
-          pipeline.set(`user:session_revoked:${id}`, nowTs, 'EX', 7 * 24 * 3600);
+          pipeline.set(`user:session_revoked:${id}`, nowTs, 'EX', SESSION_TTL_SECONDS);
         }
         await pipeline.exec();
       } catch {}
