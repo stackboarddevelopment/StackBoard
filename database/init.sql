@@ -614,6 +614,9 @@ CREATE TABLE IF NOT EXISTS canvases (
   template_image VARCHAR(255) NULL,
   is_active BOOLEAN NOT NULL DEFAULT FALSE,
   active_slot TINYINT GENERATED ALWAYS AS (IF(is_active, 1, NULL)) STORED,
+  is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  completed_at TIMESTAMP NULL DEFAULT NULL,
+  latest_snapshot_uuid CHAR(36) NULL DEFAULT NULL,
   created_by INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -665,4 +668,25 @@ CREATE TABLE IF NOT EXISTS pixel_orders (
   INDEX idx_pixel_orders_canvas_coord (canvas_id, x, y, status),
   INDEX idx_pixel_orders_status (status),
   FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_snapshots (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  uuid CHAR(36) NOT NULL UNIQUE,
+  source_canvas_id INT NULL,
+  source_canvas_uuid CHAR(36) NULL,
+  name VARCHAR(120) NOT NULL,
+  width INT UNSIGNED NOT NULL,
+  height INT UNSIGNED NOT NULL,
+  total_pixels INT UNSIGNED NOT NULL,
+  painted_pixels INT UNSIGNED NOT NULL DEFAULT 0,
+  template_image VARCHAR(255) NULL,
+  trigger_type ENUM('auto_completed', 'manual') NOT NULL DEFAULT 'manual',
+  image_key VARCHAR(255) NOT NULL,
+  data_key VARCHAR(255) NOT NULL,
+  data_size_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_canvas_snapshots_created (created_at DESC),
+  INDEX idx_canvas_snapshots_source (source_canvas_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -2,6 +2,7 @@ import { config } from '../config/env.config.js';
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadBucketCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
@@ -14,8 +15,15 @@ import { sanitizeUploadedFile } from '../utils/sanitizer.util.js';
 interface UploadS3Params {
   body: Buffer | Uint8Array | string;
   cacheControl?: string;
+  contentEncoding?: string;
   contentType: string;
   key: string;
+}
+
+interface S3ObjectResult {
+  body: Buffer;
+  contentEncoding?: string;
+  contentType?: string;
 }
 
 interface UploadS3Result {
@@ -157,6 +165,7 @@ async function uploadToS3(params: UploadS3Params): Promise<UploadS3Result> {
       Bucket: bucket,
       CacheControl: params.cacheControl || 'public, max-age=31536000, immutable',
       ContentDisposition: params.contentType === 'image/svg+xml' ? 'attachment' : undefined,
+      ContentEncoding: params.contentEncoding,
       ContentType: params.contentType,
       Key: key,
     })
@@ -201,6 +210,32 @@ async function sanitizeAndUploadToS3(params: SanitizeAndUploadParams): Promise<S
   };
 }
 
+async function getS3ObjectBuffer(keyOrUrl: string): Promise<S3ObjectResult | null> {
+  const key = cleanS3Key(keyOrUrl);
+  if (!key) return null;
+
+  try {
+    const response = await s3Client.send(
+      new GetObjectCommand({
+        Bucket: config.awsS3.bucket,
+        Key: key,
+      })
+    );
+    if (!response.Body) {
+      return null;
+    }
+    const bytes = await response.Body.transformToByteArray();
+    return {
+      body: Buffer.from(bytes),
+      contentEncoding: response.ContentEncoding,
+      contentType: response.ContentType,
+    };
+  } catch (error) {
+    logger.app.warn(`Failed to read file from AWS S3 (${key}):`, error);
+    return null;
+  }
+}
+
 async function deleteFromS3(keyOrUrl: string): Promise<boolean> {
   const key = cleanS3Key(keyOrUrl);
   if (!key) return false;
@@ -222,11 +257,16 @@ async function deleteFromS3(keyOrUrl: string): Promise<boolean> {
 
 export {
   deleteFromS3,
+  getS3ObjectBuffer,
   initS3Bucket,
-  sanitizeAndUploadToS3
+  sanitizeAndUploadToS3,
+  uploadToS3
 };
 
 export type {
+  S3ObjectResult,
   SanitizeAndUploadParams,
-  SanitizeAndUploadResult
+  SanitizeAndUploadResult,
+  UploadS3Params,
+  UploadS3Result
 };

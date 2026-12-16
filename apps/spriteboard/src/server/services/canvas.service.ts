@@ -1,6 +1,7 @@
 import { acquireDistributedLock, getCanvasTemplatePixelColor, getSharedStripeClient, releaseDistributedLock } from '@boardstack/shared/server';
 import { appPool } from '../config/database.config.js';
 import { config } from '../config/env.config.js';
+import { createAutoSnapshotForCompletedCanvas } from './snapshot.service.js';
 import { getRedisClient } from '../config/redis.config.js';
 import { logger } from '../utils/logger.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
@@ -23,10 +24,13 @@ class PixelServiceError extends Error {
 }
 
 interface ActiveCanvasRow extends RowDataPacket {
+  completed_at: string | null;
   created_at: string;
   height: number;
   id: number;
   is_active: number;
+  is_completed: number;
+  latest_snapshot_uuid: string | null;
   name: string;
   pixel_price_cents: number;
   template_image: string | null;
@@ -36,16 +40,30 @@ interface ActiveCanvasRow extends RowDataPacket {
 }
 
 interface ActiveCanvasPayload {
+  completed_at: string | null;
   created_at: string;
   height: number;
   id: number;
   is_active: boolean;
+  is_completed: boolean;
+  latest_snapshot_uuid: string | null;
   name: string;
   pixel_price_cents: number;
   template_image: string | null;
   updated_at: string;
   uuid: string;
   width: number;
+}
+
+interface CanvasLockRow extends RowDataPacket {
+  height: number;
+  id: number;
+  is_completed: number;
+  width: number;
+}
+
+interface CountRow extends RowDataPacket {
+  total: number;
 }
 
 interface PaintedPixelRow extends RowDataPacket {
@@ -96,10 +114,13 @@ interface PixelOrderRow extends RowDataPacket {
 
 function serializeActiveCanvas(row: ActiveCanvasRow): ActiveCanvasPayload {
   return {
+    completed_at: row.completed_at ?? null,
     created_at: row.created_at,
     height: Number(row.height),
     id: Number(row.id),
     is_active: Boolean(row.is_active),
+    is_completed: Boolean(row.is_completed),
+    latest_snapshot_uuid: row.latest_snapshot_uuid ? String(row.latest_snapshot_uuid) : null,
     name: String(row.name),
     pixel_price_cents: Number(row.pixel_price_cents ?? DEFAULT_PIXEL_PRICE_CENTS),
     template_image: row.template_image ? String(row.template_image) : null,
@@ -150,7 +171,7 @@ async function publishPixelPaintedEvent(pixel: PaintedPixelPayload): Promise<voi
 
 async function getActiveCanvas(): Promise<ActiveCanvasPayload | null> {
   const [rows] = await appPool.execute<ActiveCanvasRow[]>(
-    'SELECT id, uuid, name, width, height, pixel_price_cents, template_image, is_active, created_at, updated_at FROM canvases WHERE is_active = TRUE LIMIT 1'
+    'SELECT id, uuid, name, width, height, pixel_price_cents, template_image, is_active, is_completed, completed_at, latest_snapshot_uuid, created_at, updated_at FROM canvases WHERE is_active = TRUE LIMIT 1'
   );
   return rows[0] ? serializeActiveCanvas(rows[0]) : null;
 }
@@ -233,6 +254,9 @@ async function createPixelPaymentIntent(params: {
   const activeCanvas = await getActiveCanvas();
   if (!activeCanvas) {
     throw new PixelServiceError(404, 'NO_ACTIVE_CANVAS', 'There is no active canvas right now.');
+  }
+  if (activeCanvas.is_completed) {
+    throw new PixelServiceError(409, 'CANVAS_COMPLETED', 'This canvas is completed and is now in read-only mode.');
   }
 
   if (params.canvasId !== undefined && params.canvasId !== null && Number(params.canvasId) !== activeCanvas.id) {
@@ -337,6 +361,7 @@ async function fulfillPixelPaymentIntent(intent: Stripe.PaymentIntent): Promise<
     lockToken = await acquireDistributedLock(redis as any, lockKey, 15);
   } catch {}
 
+  let didReachCompletion = false;
   let shouldPublish = false;
   let resultPixel: PaintedPixelPayload | null = null;
 
@@ -376,6 +401,24 @@ async function fulfillPixelPaymentIntent(intent: Stripe.PaymentIntent): Promise<
 
       if (order.status === 'refunded') {
         throw new PixelServiceError(409, 'PIXEL_ALREADY_TAKEN_REFUNDED', 'This pixel was already claimed and your payment was refunded.');
+      }
+
+      const [canvasRows] = await conn.execute<CanvasLockRow[]>(
+        'SELECT id, width, height, is_completed FROM canvases WHERE id = ? LIMIT 1 FOR UPDATE',
+        [order.canvas_id]
+      );
+      const lockedCanvas = canvasRows[0];
+
+      if (lockedCanvas && Boolean(lockedCanvas.is_completed)) {
+        try {
+          const stripe = getStripeClient();
+          await stripe.refunds.create({ payment_intent: intent.id });
+        } catch (refundErr) {
+          logger.app.error(`[Pixel] Failed to issue automatic refund for completed canvas ${intent.id}:`, refundErr);
+        }
+        await conn.execute('UPDATE pixel_orders SET status = ? WHERE id = ?', ['refunded', order.id]);
+        await conn.commit();
+        throw new PixelServiceError(409, 'CANVAS_COMPLETED', 'This canvas is already completed and in read-only mode. Your payment has been refunded.');
       }
 
       const [takenRows] = await conn.execute<RowDataPacket[]>(
@@ -436,6 +479,22 @@ async function fulfillPixelPaymentIntent(intent: Stripe.PaymentIntent): Promise<
         [insertRes.insertId]
       );
 
+      if (lockedCanvas) {
+        const [countRows] = await conn.execute<CountRow[]>(
+          'SELECT COUNT(*) AS total FROM canvas_pixels WHERE canvas_id = ?',
+          [order.canvas_id]
+        );
+        const totalPainted = Number(countRows[0]?.total || 0);
+        const totalCapacity = Number(lockedCanvas.width) * Number(lockedCanvas.height);
+        if (totalCapacity > 0 && totalPainted >= totalCapacity) {
+          await conn.execute(
+            'UPDATE canvases SET is_completed = TRUE, completed_at = COALESCE(completed_at, CURRENT_TIMESTAMP) WHERE id = ?',
+            [order.canvas_id]
+          );
+          didReachCompletion = true;
+        }
+      }
+
       await conn.commit();
 
       if (createdRows[0]) {
@@ -460,6 +519,12 @@ async function fulfillPixelPaymentIntent(intent: Stripe.PaymentIntent): Promise<
 
   if (shouldPublish) {
     await publishPixelPaintedEvent(resultPixel);
+  }
+
+  if (didReachCompletion) {
+    void createAutoSnapshotForCompletedCanvas(resultPixel.canvas_id).catch((err) => {
+      logger.app.error('[Snapshot] Failed to create auto-completed snapshot:', err);
+    });
   }
 
   return resultPixel;

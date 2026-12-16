@@ -15,10 +15,13 @@ import { renderIcons } from '../services/icon.service.js';
 import { toast } from '../services/toast.service.js';
 
 interface ActiveCanvasPayload {
+  completed_at: string | null;
   created_at: string;
   height: number;
   id: number;
   is_active: boolean;
+  is_completed: boolean;
+  latest_snapshot_uuid: string | null;
   name: string;
   pixel_price_cents: number;
   template_image: string | null;
@@ -80,6 +83,7 @@ interface WsCanvasEvent {
 const GRID_MIN_SCALE = 6;
 const MAX_MESSAGE_LENGTH = 500;
 const MAX_ZOOM_SCALE = 64;
+const RANDOM_FOCUS_MIN_SCALE = 18;
 
 function pixelKey(x: number, y: number): string {
   return `${x},${y}`;
@@ -107,9 +111,17 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
       <canvas class="component-stage__canvas" data-ref="stage-canvas"></canvas>
 
       <div class="component-stage__hud-top" data-ref="stage-hud-top">
-        <div class="component-badge component-badge--sm component-badge--dark-glass is-hidden" data-ref="canvas-info-pill">
-          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#grid_view"></use></svg>
-          <span data-ref="canvas-name"></span>
+        <div class="component-stage__hud-left" data-ref="stage-hud-left">
+          <div class="component-badge component-badge--sm component-badge--dark-glass is-hidden" data-ref="canvas-info-pill">
+            <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#grid_view"></use></svg>
+            <span data-ref="canvas-name"></span>
+          </div>
+          <div class="component-badge component-badge--sm component-badge--dark-glass is-hidden" data-ref="canvas-completed-pill">
+            <span data-ref="canvas-completed-label">${escapeHtml(i18n.t('canvas.completed_readonly_badge'))}</span>
+          </div>
+          <button type="button" class="component-button component-button--h28 component-button--dark-glass is-hidden" data-ref="btn-open-latest-snapshot">
+            <span data-ref="btn-open-latest-snapshot-label">${escapeHtml(i18n.t('canvas.view_snapshot'))}</span>
+          </button>
         </div>
 
         <div class="component-stage__hud-right is-hidden" data-ref="stage-hud-right">
@@ -117,6 +129,9 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
             <span data-ref="hover-coords"></span>
           </div>
           <div class="component-stage__controls" data-ref="stage-controls">
+            <button type="button" class="component-button component-button--h28 component-button--icon-only component-button--dark-glass" data-ref="btn-random-secret" data-tooltip="${escapeHtml(i18n.t('canvas.random_secret'))}" aria-label="${escapeHtml(i18n.t('canvas.random_secret'))}">
+              <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#auto_awesome"></use></svg>
+            </button>
             <button type="button" class="component-button component-button--h28 component-button--icon-only component-button--dark-glass" data-ref="btn-zoom-out" data-tooltip="${escapeHtml(i18n.t('canvas.zoom_out'))}" aria-label="${escapeHtml(i18n.t('canvas.zoom_out'))}">
               <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#remove"></use></svg>
             </button>
@@ -155,8 +170,13 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   const canvasEl = container.querySelector<HTMLCanvasElement>('[data-ref="stage-canvas"]');
   const infoPill = container.querySelector<HTMLElement>('[data-ref="canvas-info-pill"]');
   const canvasNameEl = container.querySelector<HTMLElement>('[data-ref="canvas-name"]');
+  const completedPill = container.querySelector<HTMLElement>('[data-ref="canvas-completed-pill"]');
+  const completedLabelEl = container.querySelector<HTMLElement>('[data-ref="canvas-completed-label"]');
+  const btnOpenLatestSnapshot = container.querySelector<HTMLButtonElement>('[data-ref="btn-open-latest-snapshot"]');
+  const btnOpenLatestSnapshotLabel = container.querySelector<HTMLElement>('[data-ref="btn-open-latest-snapshot-label"]');
   const hudRightEl = container.querySelector<HTMLElement>('[data-ref="stage-hud-right"]');
   const hoverCoordsEl = container.querySelector<HTMLElement>('[data-ref="hover-coords"]');
+  const btnRandomSecret = container.querySelector<HTMLButtonElement>('[data-ref="btn-random-secret"]');
   const btnZoomIn = container.querySelector<HTMLButtonElement>('[data-ref="btn-zoom-in"]');
   const btnZoomOut = container.querySelector<HTMLButtonElement>('[data-ref="btn-zoom-out"]');
   const btnResetView = container.querySelector<HTMLButtonElement>('[data-ref="btn-reset-view"]');
@@ -193,6 +213,7 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   let offsetY = 0;
   let hoveredPixel: { x: number; y: number } | null = null;
   let selectedPixel: { x: number; y: number } | null = null;
+  let lastRandomPixelId: number | null = null;
 
   let isDragging = false;
   let activePointerId: number | null = null;
@@ -283,6 +304,33 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     countryDropdownCtrl?.destroy();
     countryDropdownCtrl = null;
     drawerFooterRoot = footerEl;
+
+    if (activeCanvas?.is_completed) {
+      drawerFormRoot = null;
+      const snapshotUuid = activeCanvas.latest_snapshot_uuid;
+      bodyEl.innerHTML = `
+        <div class="component-drawer-form" data-ref="drawer-completed-readonly">
+          <div class="component-drawer-form__block">
+            <span class="component-checkbox-row__title">${escapeHtml(i18n.t('canvas.completed_drawer_title'))}</span>
+            <span class="component-checkbox-row__desc">${escapeHtml(i18n.t('canvas.completed_drawer_desc'))}</span>
+          </div>
+        </div>
+      `;
+      if (footerEl) {
+        footerEl.classList.remove('is-hidden');
+        footerEl.innerHTML = `
+          <button type="button" class="component-button component-button--h40 component-button--black component-button--w-full" data-ref="btn-drawer-open-snapshot">
+            ${escapeHtml(snapshotUuid ? i18n.t('canvas.view_snapshot') : i18n.t('canvas.open_gallery'))}
+          </button>
+        `;
+        footerEl.querySelector<HTMLButtonElement>('[data-ref="btn-drawer-open-snapshot"]')?.addEventListener('click', () => {
+          if (_navigate) {
+            _navigate(snapshotUuid ? `/s/${snapshotUuid}` : '/snapshots');
+          }
+        });
+      }
+      return;
+    }
 
     bodyEl.innerHTML = `
       <div class="component-drawer-form" data-ref="drawer-secret-form">
@@ -715,14 +763,28 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   };
 
   const updateHud = (): void => {
+    if (completedLabelEl) {
+      completedLabelEl.textContent = i18n.t('canvas.completed_readonly_badge');
+    }
+    if (btnOpenLatestSnapshotLabel) {
+      btnOpenLatestSnapshotLabel.textContent = i18n.t('canvas.view_snapshot');
+    }
+
     if (activeCanvas) {
       infoPill?.classList.remove('is-hidden');
       hudRightEl?.classList.remove('is-hidden');
       if (canvasNameEl) {
         canvasNameEl.textContent = activeCanvas.name;
       }
+      completedPill?.classList.toggle('is-hidden', !activeCanvas.is_completed);
+      btnOpenLatestSnapshot?.classList.toggle(
+        'is-hidden',
+        !activeCanvas.is_completed || !activeCanvas.latest_snapshot_uuid
+      );
     } else {
       infoPill?.classList.add('is-hidden');
+      completedPill?.classList.add('is-hidden');
+      btnOpenLatestSnapshot?.classList.add('is-hidden');
       hudRightEl?.classList.add('is-hidden');
     }
 
@@ -834,6 +896,35 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     scheduleDraw();
   };
 
+  const focusAndOpenRandomSecret = (): void => {
+    if (!activeCanvas) return;
+    const pixels = Array.from(paintedPixels.values());
+    if (pixels.length === 0) {
+      toast.info(i18n.t('canvas.random_secret_empty'));
+      return;
+    }
+
+    const candidates = pixels.length > 1 && lastRandomPixelId !== null
+      ? pixels.filter((px) => px.id !== lastRandomPixelId)
+      : pixels;
+    const pool = candidates.length > 0 ? candidates : pixels;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    lastRandomPixelId = chosen.id;
+
+    syncCanvasResolution();
+    const targetScale = Math.max(scale, Math.min(MAX_ZOOM_SCALE, RANDOM_FOCUS_MIN_SCALE));
+    scale = Math.max(minZoomScale, Math.min(MAX_ZOOM_SCALE, targetScale));
+    offsetX = viewportWidth / 2 - (chosen.x + 0.5) * scale;
+    offsetY = viewportHeight / 2 - (chosen.y + 0.5) * scale;
+    clampOffsets();
+
+    hoveredPixel = { x: chosen.x, y: chosen.y };
+    tooltipEl?.classList.add('is-hidden');
+    updateHud();
+    scheduleDraw();
+    openPixelDetailModal(chosen);
+  };
+
   const drawCanvas = (): void => {
     if (!canvasEl) return;
     const ctx = canvasEl.getContext('2d');
@@ -919,7 +1010,11 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     showToast = false
   ): void => {
     const prevKey = activeCanvas ? `${activeCanvas.id}:${activeCanvas.width}x${activeCanvas.height}` : '';
+    const prevCompleted = Boolean(activeCanvas?.is_completed);
+    const prevSnapshotUuid = activeCanvas?.latest_snapshot_uuid || null;
     const nextKey = nextCanvas ? `${nextCanvas.id}:${nextCanvas.width}x${nextCanvas.height}` : '';
+    const nextCompleted = Boolean(nextCanvas?.is_completed);
+    const nextSnapshotUuid = nextCanvas?.latest_snapshot_uuid || null;
     activeCanvas = nextCanvas;
 
     paintedPixels.clear();
@@ -929,20 +1024,32 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
 
     if (!nextCanvas || prevKey !== nextKey) {
       selectedPixel = null;
+      lastRandomPixelId = null;
       hasInitialFit = false;
       syncCanvasResolution();
       fitCanvasToViewport();
     } else {
-      if (selectedPixel && paintedPixels.has(pixelKey(selectedPixel.x, selectedPixel.y))) {
+      if (nextCompleted || (selectedPixel && paintedPixels.has(pixelKey(selectedPixel.x, selectedPixel.y)))) {
         selectedPixel = null;
       }
       updateHud();
       scheduleDraw();
     }
 
-    syncDrawerFormUi();
+    if (prevCompleted !== nextCompleted || prevSnapshotUuid !== nextSnapshotUuid) {
+      layoutNav.setGeneralDrawerRenderer((bodyEl, footerEl) => {
+        renderDrawerForm(bodyEl, footerEl);
+      });
+    } else {
+      syncDrawerFormUi();
+    }
+
     if (showToast) {
-      toast.info(i18n.t('canvas.live_updated'));
+      if (!prevCompleted && nextCompleted) {
+        toast.info(i18n.t('canvas.completed_live_notice'));
+      } else {
+        toast.info(i18n.t('canvas.live_updated'));
+      }
     }
   };
 
@@ -1136,6 +1243,10 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
       return;
     }
 
+    if (activeCanvas.is_completed) {
+      return;
+    }
+
     selectedPixel = { x: hoveredPixel.x, y: hoveredPixel.y };
     syncDrawerFormUi();
     layoutNav.openGeneralDrawer();
@@ -1174,6 +1285,16 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   canvasEl?.addEventListener('pointerup', stopDragging);
   canvasEl?.addEventListener('pointercancel', stopDragging);
   canvasEl?.addEventListener('pointerleave', handlePointerLeave);
+
+  btnOpenLatestSnapshot?.addEventListener('click', () => {
+    if (activeCanvas?.latest_snapshot_uuid && _navigate) {
+      _navigate(`/s/${activeCanvas.latest_snapshot_uuid}`);
+    }
+  });
+
+  btnRandomSecret?.addEventListener('click', () => {
+    focusAndOpenRandomSecret();
+  });
 
   btnZoomIn?.addEventListener('click', () => {
     zoomAtPoint(scale * 1.4, viewportWidth / 2, viewportHeight / 2);

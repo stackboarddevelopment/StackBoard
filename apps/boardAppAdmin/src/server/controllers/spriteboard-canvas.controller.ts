@@ -1,11 +1,15 @@
 import {
   CanvasServiceError,
+  createManualSpriteboardSnapshot,
   createSpriteboardCanvas,
   deleteSpriteboardCanvas,
+  deleteSpriteboardSnapshot,
   getSpriteboardTemplateImagePath,
   getSpriteboardTemplatesCatalog,
   listSpriteboardCanvases,
+  listSpriteboardSnapshots,
   setSpriteboardCanvasActive,
+  setSpriteboardCanvasCompleted,
   updateSpriteboardCanvas,
 } from '../services/spriteboard-canvas.service.js';
 import { getClientIp } from '../utils/ip.util.js';
@@ -249,12 +253,149 @@ async function deleteSpriteboardCanvasHandler(req: Request, res: Response): Prom
   }
 }
 
+async function listSpriteboardSnapshotsHandler(_req: Request, res: Response): Promise<void> {
+  try {
+    const result = await listSpriteboardSnapshots();
+    sendSuccess(res, { snapshots: result.snapshots });
+  } catch (error) {
+    handleCanvasError(res, error, 'Failed to load SpriteBoard snapshots.');
+  }
+}
+
+async function createSpriteboardCanvasSnapshotHandler(req: Request, res: Response): Promise<void> {
+  const session = getAdminSession(req);
+  const clientIp = getClientIp(req);
+  const canvasId = parseCanvasId(req.params.id);
+  if (!canvasId) {
+    sendError(res, 'Invalid canvas identifier.', 400, { code: 'INVALID_CANVAS_ID' });
+    return;
+  }
+
+  const markCompleted = Boolean(req.body?.markCompleted ?? true);
+
+  try {
+    const result = await createManualSpriteboardSnapshot({
+      actorUserId: session.user.id,
+      canvasId,
+      markCompleted,
+    });
+
+    await recordAdminAuditLog({
+      action: 'spriteboard.canvas.snapshot',
+      actorUserId: session.user.id,
+      appId: result.appId,
+      details: {
+        canvasId: result.canvas.id,
+        canvasName: result.canvas.name,
+        markCompleted,
+        paintedPixels: result.snapshot.painted_pixels,
+        snapshotUuid: result.snapshot.uuid,
+      },
+      ipAddress: clientIp,
+      resourceId: result.snapshot.uuid,
+      resourceType: 'spriteboard_snapshot',
+    });
+
+    sendSuccess(
+      res,
+      {
+        activeCanvas: result.activeCanvas,
+        canvas: result.canvas,
+        snapshot: result.snapshot,
+      },
+      201
+    );
+  } catch (error) {
+    handleCanvasError(res, error, 'Failed to create canvas snapshot.');
+  }
+}
+
+async function setSpriteboardCanvasCompletedHandler(req: Request, res: Response): Promise<void> {
+  const session = getAdminSession(req);
+  const clientIp = getClientIp(req);
+  const canvasId = parseCanvasId(req.params.id);
+  if (!canvasId) {
+    sendError(res, 'Invalid canvas identifier.', 400, { code: 'INVALID_CANVAS_ID' });
+    return;
+  }
+
+  const completed = req.body?.completed;
+  if (typeof completed !== 'boolean') {
+    sendError(res, 'Completed flag must be a boolean.', 400, { code: 'INVALID_COMPLETED_FLAG' });
+    return;
+  }
+
+  try {
+    const result = await setSpriteboardCanvasCompleted({
+      completed,
+      id: canvasId,
+    });
+
+    await recordAdminAuditLog({
+      action: 'spriteboard.canvas.completed',
+      actorUserId: session.user.id,
+      appId: result.appId,
+      details: {
+        isCompleted: result.canvas.is_completed,
+        name: result.canvas.name,
+        uuid: result.canvas.uuid,
+      },
+      ipAddress: clientIp,
+      resourceId: String(result.canvas.id),
+      resourceType: 'spriteboard_canvas',
+    });
+
+    sendSuccess(res, {
+      activeCanvas: result.activeCanvas,
+      canvas: result.canvas,
+    });
+  } catch (error) {
+    handleCanvasError(res, error, 'Failed to update SpriteBoard canvas completion state.');
+  }
+}
+
+async function deleteSpriteboardSnapshotHandler(req: Request, res: Response): Promise<void> {
+  const session = getAdminSession(req);
+  const clientIp = getClientIp(req);
+  const uuid = String(req.params.uuid || '').trim();
+  if (!uuid) {
+    sendError(res, 'Snapshot UUID is required.', 400, { code: 'INVALID_SNAPSHOT_UUID' });
+    return;
+  }
+
+  try {
+    const result = await deleteSpriteboardSnapshot(uuid);
+
+    await recordAdminAuditLog({
+      action: 'spriteboard.snapshot.delete',
+      actorUserId: session.user.id,
+      appId: result.appId,
+      details: {
+        name: result.deletedSnapshot.name,
+        sourceCanvasId: result.deletedSnapshot.source_canvas_id,
+        uuid: result.deletedSnapshot.uuid,
+      },
+      ipAddress: clientIp,
+      resourceId: result.deletedSnapshot.uuid,
+      resourceType: 'spriteboard_snapshot',
+    });
+
+    sendSuccess(res, { deletedUuid: result.deletedSnapshot.uuid });
+  } catch (error) {
+    handleCanvasError(res, error, 'Failed to delete canvas snapshot.');
+  }
+}
+
 export {
   createSpriteboardCanvasHandler,
+  createSpriteboardCanvasSnapshotHandler,
   deleteSpriteboardCanvasHandler,
+  deleteSpriteboardSnapshotHandler,
   getSpriteboardTemplateImageHandler,
   listSpriteboardCanvasesHandler,
+  listSpriteboardSnapshotsHandler,
   listSpriteboardTemplatesHandler,
   setSpriteboardCanvasActiveHandler,
+  setSpriteboardCanvasCompletedHandler,
   updateSpriteboardCanvasHandler
 };

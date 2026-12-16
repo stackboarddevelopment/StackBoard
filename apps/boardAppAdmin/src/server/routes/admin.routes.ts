@@ -1,11 +1,15 @@
 import { asyncHandler } from '../middlewares/async.middleware.js';
 import {
   createSpriteboardCanvasHandler,
+  createSpriteboardCanvasSnapshotHandler,
   deleteSpriteboardCanvasHandler,
+  deleteSpriteboardSnapshotHandler,
   getSpriteboardTemplateImageHandler,
   listSpriteboardCanvasesHandler,
+  listSpriteboardSnapshotsHandler,
   listSpriteboardTemplatesHandler,
   setSpriteboardCanvasActiveHandler,
+  setSpriteboardCanvasCompletedHandler,
   updateSpriteboardCanvasHandler,
 } from '../controllers/spriteboard-canvas.controller.js';
 import { getAdminContextHandler } from '../controllers/admin.controller.js';
@@ -50,6 +54,26 @@ router.delete(
   '/admin/spriteboard/canvases/:id',
   requireScopedPermission('spriteboard:canvases:manage', 'spriteboard'),
   asyncHandler(deleteSpriteboardCanvasHandler)
+);
+router.post(
+  '/admin/spriteboard/canvases/:id/snapshot',
+  requireScopedPermission('spriteboard:canvases:manage', 'spriteboard'),
+  asyncHandler(createSpriteboardCanvasSnapshotHandler)
+);
+router.post(
+  '/admin/spriteboard/canvases/:id/completed',
+  requireScopedPermission('spriteboard:canvases:manage', 'spriteboard'),
+  asyncHandler(setSpriteboardCanvasCompletedHandler)
+);
+router.get(
+  '/admin/spriteboard/snapshots',
+  requireScopedPermission('spriteboard:canvases:view', 'spriteboard'),
+  asyncHandler(listSpriteboardSnapshotsHandler)
+);
+router.delete(
+  '/admin/spriteboard/snapshots/:uuid',
+  requireScopedPermission('spriteboard:canvases:manage', 'spriteboard'),
+  asyncHandler(deleteSpriteboardSnapshotHandler)
 );
 
 export default router;

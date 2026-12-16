@@ -6,6 +6,16 @@ import {
   getUserAvatarUrl,
 } from '../avatar.js';
 import {
+  type BuiltCanvasSnapshotArtifacts,
+  type CanvasSnapshotCanvasMeta,
+  type CanvasSnapshotHeaderLine,
+  type CanvasSnapshotPixelInput,
+  type CanvasSnapshotPixelTuple,
+  type CanvasSnapshotTriggerType,
+  SNAPSHOT_PREVIEW_MAX_DIMENSION,
+  buildCanvasSnapshotArtifacts,
+} from './canvas-snapshots.js';
+import {
   CANVAS_SIZE_PRESETS,
   CANVAS_TEMPLATE_CATALOG,
   type CanvasSizePreset,
@@ -57,8 +67,10 @@ export {
   CANVAS_SIZE_PRESETS,
   CANVAS_TEMPLATE_CATALOG,
   LoggerService,
+  SNAPSHOT_PREVIEW_MAX_DIMENSION,
   acquireDistributedLock,
   asyncHandler,
+  buildCanvasSnapshotArtifacts,
   closeLogger,
   createCsrfMiddleware,
   createMemoryImageUpload,
@@ -94,7 +106,13 @@ export {
 export type {
   AsyncRequestHandler,
   AvatarUserLike,
+  BuiltCanvasSnapshotArtifacts,
   CanvasSizePreset,
+  CanvasSnapshotCanvasMeta,
+  CanvasSnapshotHeaderLine,
+  CanvasSnapshotPixelInput,
+  CanvasSnapshotPixelTuple,
+  CanvasSnapshotTriggerType,
   CanvasTemplateItem,
   ClientIpOptions,
   LogChannel,

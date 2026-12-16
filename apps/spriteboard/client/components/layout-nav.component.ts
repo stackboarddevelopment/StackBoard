@@ -12,6 +12,8 @@ import {
   createSettingsPurchasesView,
   createSettingsSecurityView,
 } from '../views/settings.view.js';
+import { createSnapshotViewerView } from '../views/snapshot-viewer.view.js';
+import { createSnapshotsGalleryView } from '../views/snapshots.view.js';
 import { currentUser, fetchCurrentUser, getCachedPreferences, onAuthChange } from '../services/api.service.js';
 import { finishNavigationProgress, startNavigationProgress } from '../services/navigation-progress.service.js';
 import { i18n, t } from '../i18n/i18n.service.js';
@@ -24,9 +26,12 @@ import { themeService } from '../services/theme.service.js';
 interface RouteConfig {
   isNotFound?: boolean;
   path: string;
-  railId: 'help' | 'home' | 'login' | 'none' | 'settings';
+  railId: 'help' | 'home' | 'login' | 'none' | 'settings' | 'snapshots';
+  snapshotUuid?: string;
   titleKey: string;
 }
+
+const SNAPSHOT_ROUTE_REGEX = /^\/s\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 const ROUTES: Record<string, RouteConfig> = {
   '/': { path: '/', railId: 'home', titleKey: 'seo.home_title' },
@@ -48,6 +53,7 @@ const ROUTES: Record<string, RouteConfig> = {
   '/settings/guest': { path: '/settings/guest', railId: 'settings', titleKey: 'seo.settings_title' },
   '/settings/purchases': { path: '/settings/purchases', railId: 'login', titleKey: 'seo.purchases_title' },
   '/settings/security': { path: '/settings/security', railId: 'login', titleKey: 'seo.security_title' },
+  '/snapshots': { path: '/snapshots', railId: 'snapshots', titleKey: 'seo.snapshots_title' },
 };
 
 class LayoutNavController {
@@ -154,6 +160,16 @@ class LayoutNavController {
     if (Object.prototype.hasOwnProperty.call(ROUTES, clean)) {
       return ROUTES[clean];
     }
+    const snapshotMatch = SNAPSHOT_ROUTE_REGEX.exec(clean);
+    if (snapshotMatch) {
+      const uuid = snapshotMatch[1].toLowerCase();
+      return {
+        path: `/s/${uuid}`,
+        railId: 'snapshots',
+        snapshotUuid: uuid,
+        titleKey: 'seo.snapshot_detail_title',
+      };
+    }
     return {
       isNotFound: true,
       path: clean,
@@ -231,6 +247,7 @@ class LayoutNavController {
     }
 
     const railHome = document.querySelector<HTMLElement>('[data-ref="rail-item-home"]');
+    const railSnapshots = document.querySelector<HTMLElement>('[data-ref="rail-item-snapshots"]');
     const railHelp = document.querySelector<HTMLElement>('[data-ref="rail-item-help"]');
     const railSettings = document.querySelector<HTMLElement>('[data-ref="rail-item-settings"]');
     const railLogin = document.querySelector<HTMLElement>('[data-ref="rail-item-login"]');
@@ -240,6 +257,13 @@ class LayoutNavController {
       this.currentDrawerMode = 'general';
       this.setDrawerOpen(false);
       void this.navigate('/');
+    });
+
+    railSnapshots?.addEventListener('click', (e: MouseEvent) => {
+      e.preventDefault();
+      this.currentDrawerMode = 'general';
+      this.setDrawerOpen(false);
+      void this.navigate('/snapshots');
     });
 
     railHelp?.addEventListener('click', (e: MouseEvent) => {
@@ -417,6 +441,10 @@ class LayoutNavController {
             nextView = await createNotFoundView((p) => this.navigate(p), targetRoute.path);
           } else if (targetRoute.path === '/') {
             nextView = await createHomeView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/snapshots') {
+            nextView = await createSnapshotsGalleryView((p) => this.navigate(p));
+          } else if (targetRoute.snapshotUuid) {
+            nextView = await createSnapshotViewerView(targetRoute.snapshotUuid, (p) => this.navigate(p));
           } else if (targetRoute.path.startsWith('/settings')) {
             if (targetRoute.path === '/settings/account') {
               nextView = await createSettingsAccountView((p) => this.navigate(p));
@@ -465,7 +493,7 @@ class LayoutNavController {
     }
   }
 
-  private updateRailActiveState(activeId: 'help' | 'home' | 'login' | 'none' | 'settings'): void {
+  private updateRailActiveState(activeId: 'help' | 'home' | 'login' | 'none' | 'settings' | 'snapshots'): void {
     const railItems = document.querySelectorAll<HTMLElement>('.component-rail__item');
     railItems.forEach((item) => {
       const id = item.getAttribute('data-rail-id');
@@ -716,6 +744,13 @@ class LayoutNavController {
         name: t('drawer.home'),
         ref: 'btn-nav-home',
       });
+      html += this.renderDrawerNavButton({
+        href: '/snapshots',
+        icon: 'photo_library',
+        isActive: this.currentPath === '/snapshots' || this.currentPath.startsWith('/s/'),
+        name: t('drawer.snapshots'),
+        ref: 'btn-nav-snapshots',
+      });
       html += `</div>`;
       this.drawerBodyEl.innerHTML = html;
     }
@@ -826,7 +861,9 @@ class LayoutNavController {
       case '/settings/accessibility': return t('seo.accessibility_description');
       case '/settings/billing': return t('seo.billing_description');
       case '/settings/purchases': return t('seo.purchases_description');
-      default: return t('seo.home_description');
+      case '/snapshots': return t('seo.snapshots_description');
+      default:
+        return targetRoute.snapshotUuid ? t('seo.snapshot_detail_description') : t('seo.home_description');
     }
   }
 }

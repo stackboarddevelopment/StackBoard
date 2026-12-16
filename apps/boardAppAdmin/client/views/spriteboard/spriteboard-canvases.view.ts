@@ -1,6 +1,6 @@
 import { adminContextService } from '../../services/admin-context.service.js';
 import { deleteApi, getApi, postApi } from '../../services/api.service.js';
-import { escapeHtml, setupDropdown, setupSliderPill } from '../../utils/dom.util.js';
+import { escapeHtml, registerViewCleanup, setupDropdown, setupSliderPill } from '../../utils/dom.util.js';
 import { i18n } from '../../i18n/i18n.service.js';
 import { openDeleteConfirmModal } from '../../components/modal-dialogs.js';
 import { openModal } from '../../components/modal.component.js';
@@ -24,17 +24,46 @@ interface CanvasTemplateItem {
 }
 
 interface SpriteboardCanvasItem {
+  completed_at: string | null;
   created_at: string;
   created_by: number | null;
   height: number;
   id: number;
   is_active: boolean;
+  is_completed: boolean;
+  latest_snapshot_uuid: string | null;
   name: string;
+  painted_pixels: number;
   pixel_price_cents: number;
   template_image: string | null;
   updated_at: string;
   uuid: string;
   width: number;
+}
+
+interface SpriteboardSnapshotItem {
+  created_at: string;
+  created_by: number | null;
+  data_key: string;
+  data_size_bytes: number;
+  height: number;
+  id: number;
+  image_key: string;
+  name: string;
+  painted_pixels: number;
+  source_canvas_id: number | null;
+  source_canvas_uuid: string | null;
+  template_image: string | null;
+  total_pixels: number;
+  trigger_type: 'auto_completed' | 'manual';
+  uuid: string;
+  width: number;
+}
+
+interface SnapshotsApiResponse {
+  error?: string;
+  ok?: boolean;
+  snapshots?: SpriteboardSnapshotItem[];
 }
 
 interface CanvasLimits {
@@ -63,6 +92,8 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
   container.setAttribute('data-ref', 'spriteboard-canvases-layout');
 
   let canvases: SpriteboardCanvasItem[] = [];
+  let snapshots: SpriteboardSnapshotItem[] = [];
+  let activeTab: 'canvases' | 'snapshots' = 'canvases';
   let activeCanvas: SpriteboardCanvasItem | null = null;
   let sizePresets: CanvasSizePreset[] = [];
   let templates: CanvasTemplateItem[] = [];
@@ -77,11 +108,17 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
   };
   let isLoading = true;
   let isLoadingCanvases = false;
+  let isLoadingSnapshots = false;
   let isFormModalOpen = false;
   let isPickerModalOpen = false;
   let isDeleteModalOpen = false;
+  let isSnapshotModalOpen = false;
+  let isDeleteSnapshotModalOpen = false;
   const busyCanvasIds = new Set<number>();
+  const busySnapshotUuids = new Set<string>();
   let loadError = '';
+  let snapshotsLoadError = '';
+  let cleanupTabSlider: (() => void) | null = null;
 
   const PIXEL_PRICE_PRESETS = [50, 100, 200, 500];
 
@@ -491,111 +528,358 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
     observer.observe(document.body, { childList: true });
   };
 
-  const render = (): void => {
-    const manageable = canManage();
-    const limitReached = canvases.length >= limits.maxCanvases;
-    const capacityText = i18n.t('admin.spriteboard_canvases.capacity_badge', {
-      count: canvases.length,
-      max: limits.maxCanvases,
+  const openCreateSnapshotModal = (canvas: SpriteboardCanvasItem): void => {
+    if (isSnapshotModalOpen) return;
+    isSnapshotModalOpen = true;
+
+    const checkedAttr = ' checked';
+    const bodyHtml = `
+      <div class="component-modal-form" data-ref="snapshot-create-form">
+        <label class="component-checkbox-row" for="field-snapshot-mark-completed" data-ref="row-snapshot-mark-completed">
+          <input id="field-snapshot-mark-completed" class="component-checkbox" data-ref="input-snapshot-mark-completed" type="checkbox"${checkedAttr} />
+          <div class="component-checkbox-row__content">
+            <span class="component-checkbox-row__title">${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshot_mark_completed_title'))}</span>
+            <span class="component-checkbox-row__desc">${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshot_mark_completed_desc'))}</span>
+          </div>
+        </label>
+      </div>
+    `;
+
+    openModal({
+      bodyHtml,
+      confirmClass: 'component-button--black',
+      confirmText: i18n.t('admin.spriteboard_canvases.snapshot_confirm_btn'),
+      description: i18n.t('admin.spriteboard_canvases.snapshot_modal_desc', { name: canvas.name }),
+      onClose: () => {
+        isSnapshotModalOpen = false;
+      },
+      onConfirm: async (inst) => {
+        inst.clearError();
+        const completedCheckbox = inst.body.querySelector<HTMLInputElement>('[data-ref="input-snapshot-mark-completed"]');
+        const markCompleted = Boolean(completedCheckbox?.checked);
+
+        inst.setConfirmLoading(true);
+        try {
+          const res = await postApi(`/api/admin/spriteboard/canvases/${canvas.id}/snapshot`, { markCompleted });
+          if (!res.ok) {
+            inst.showError(res.error || i18n.t('common.error'));
+            return false;
+          }
+          toast.success(i18n.t('admin.spriteboard_canvases.snapshot_created_success'));
+          await Promise.all([loadCanvases(), loadSnapshots()]);
+          return true;
+        } finally {
+          inst.setConfirmLoading(false);
+        }
+      },
+      size: 'sm',
+      title: i18n.t('admin.spriteboard_canvases.snapshot_modal_title'),
+    });
+  };
+
+  const handleReopenCanvas = async (canvas: SpriteboardCanvasItem): Promise<void> => {
+    if (busyCanvasIds.has(canvas.id)) return;
+    busyCanvasIds.add(canvas.id);
+    render();
+    try {
+      const res = await postApi(`/api/admin/spriteboard/canvases/${canvas.id}/completed`, { completed: false });
+      if (!res.ok) {
+        toast.error(res.error || i18n.t('common.error'));
+        return;
+      }
+      toast.success(i18n.t('admin.spriteboard_canvases.reopen_success'));
+      await loadCanvases();
+    } finally {
+      busyCanvasIds.delete(canvas.id);
+      render();
+    }
+  };
+
+  const handleDeleteSnapshot = (snapshot: SpriteboardSnapshotItem): void => {
+    if (isDeleteSnapshotModalOpen || busySnapshotUuids.has(snapshot.uuid)) return;
+    isDeleteSnapshotModalOpen = true;
+
+    const modal = openDeleteConfirmModal({
+      description: i18n.t('admin.spriteboard_canvases.snapshot_delete_desc', {
+        name: snapshot.name,
+        uuid: snapshot.uuid,
+      }),
+      onConfirm: async (inst) => {
+        busySnapshotUuids.add(snapshot.uuid);
+        inst.setConfirmLoading(true);
+        try {
+          const res = await deleteApi(`/api/admin/spriteboard/snapshots/${encodeURIComponent(snapshot.uuid)}`);
+          if (!res.ok) {
+            inst.showError(res.error || i18n.t('common.error'));
+            return false;
+          }
+          toast.success(i18n.t('admin.spriteboard_canvases.snapshot_deleted_success'));
+          await Promise.all([loadSnapshots(), loadCanvases()]);
+          return true;
+        } finally {
+          busySnapshotUuids.delete(snapshot.uuid);
+          inst.setConfirmLoading(false);
+        }
+      },
+      title: i18n.t('admin.spriteboard_canvases.snapshot_delete_title'),
     });
 
-    let bodyContentHtml = '';
+    const observer = new MutationObserver(() => {
+      if (!document.body.contains(modal.backdrop)) {
+        isDeleteSnapshotModalOpen = false;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { childList: true });
+  };
+
+  const renderCanvasesBody = (manageable: boolean): string => {
     if (isLoading) {
-      bodyContentHtml = `
+      return `
         <div class="component-empty-state component-empty-state--table" data-ref="canvases-loading-state">
           <div class="component-empty-state-title">${escapeHtml(i18n.t('common.loading'))}</div>
         </div>
       `;
-    } else if (loadError) {
-      bodyContentHtml = `
+    }
+    if (loadError) {
+      return `
         <div class="component-empty-state component-empty-state--table" data-ref="canvases-error-state">
           <div class="component-empty-state-title">${escapeHtml(loadError)}</div>
           <button type="button" class="component-button component-button--h34" data-ref="btn-retry-canvases">${escapeHtml(i18n.t('common.refresh'))}</button>
         </div>
       `;
-    } else if (canvases.length === 0) {
-      bodyContentHtml = `
+    }
+    if (canvases.length === 0) {
+      return `
         <div class="component-empty-state component-empty-state--table" data-ref="canvases-empty-state">
           <div class="component-empty-state-title">${escapeHtml(i18n.t('admin.spriteboard_canvases.empty_title'))}</div>
           <div class="component-empty-state-desc">${escapeHtml(i18n.t('admin.spriteboard_canvases.empty_desc'))}</div>
         </div>
       `;
-    } else {
-      const rowsHtml = canvases
-        .map((canvas) => {
-          const isBusy = busyCanvasIds.has(canvas.id);
-          const templateItem = findTemplateById(canvas.template_image);
-          const templateLabel = templateItem ? templateItem.label : i18n.t('admin.spriteboard_canvases.template_none');
+    }
 
-          const statusBadge = canvas.is_active
-            ? `<span class="component-badge component-badge--sm component-badge--dark-glass">${escapeHtml(i18n.t('admin.spriteboard_canvases.active_badge'))}</span>`
-            : `<span class="component-badge component-badge--sm">${escapeHtml(i18n.t('admin.spriteboard_canvases.inactive_badge'))}</span>`;
+    const rowsHtml = canvases
+      .map((canvas) => {
+        const isBusy = busyCanvasIds.has(canvas.id);
+        const templateItem = findTemplateById(canvas.template_image);
+        const templateLabel = templateItem ? templateItem.label : i18n.t('admin.spriteboard_canvases.template_none');
+        const totalCapacity = canvas.width * canvas.height;
+        const paintedText = i18n.t('admin.spriteboard_canvases.painted_badge', {
+          painted: canvas.painted_pixels,
+          total: totalCapacity,
+        });
 
-          const toggleBtn = manageable
-            ? canvas.is_active
-              ? `<button type="button" class="component-button component-button--h34${isBusy ? ' is-disabled' : ''}" data-action="deactivate" data-canvas-id="${canvas.id}"${isBusy ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.deactivate'))}</button>`
-              : `<button type="button" class="component-button component-button--h34 component-button--black${isBusy ? ' is-disabled' : ''}" data-action="activate" data-canvas-id="${canvas.id}"${isBusy ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.activate'))}</button>`
-            : '';
+        let statusText = i18n.t('admin.spriteboard_canvases.inactive_badge');
+        let statusClass = 'component-badge component-badge--sm';
+        if (canvas.is_active && canvas.is_completed) {
+          statusText = i18n.t('admin.spriteboard_canvases.active_completed_badge');
+          statusClass = 'component-badge component-badge--sm component-badge--dark-glass';
+        } else if (canvas.is_active) {
+          statusText = i18n.t('admin.spriteboard_canvases.active_badge');
+          statusClass = 'component-badge component-badge--sm component-badge--dark-glass';
+        } else if (canvas.is_completed) {
+          statusText = i18n.t('admin.spriteboard_canvases.completed_badge');
+        }
+        const statusBadge = `<span class="${statusClass}">${escapeHtml(statusText)}</span>`;
 
-          const editBtn = manageable
-            ? `<button type="button" class="component-button component-button--h34" data-action="edit" data-canvas-id="${canvas.id}">${escapeHtml(i18n.t('admin.spriteboard_canvases.edit_btn'))}</button>`
-            : '';
+        const toggleBtn = manageable
+          ? canvas.is_active
+            ? `<button type="button" class="component-button component-button--h34${isBusy ? ' is-disabled' : ''}" data-action="deactivate" data-canvas-id="${canvas.id}"${isBusy ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.deactivate'))}</button>`
+            : `<button type="button" class="component-button component-button--h34 component-button--black${isBusy ? ' is-disabled' : ''}" data-action="activate" data-canvas-id="${canvas.id}"${isBusy ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.activate'))}</button>`
+          : '';
 
-          const deleteBtn = manageable
-            ? `<button type="button" class="component-button component-button--h34 component-button--danger" data-action="delete" data-canvas-id="${canvas.id}">${escapeHtml(i18n.t('admin.spriteboard_canvases.delete_btn'))}</button>`
-            : '';
+        const snapshotBtn = manageable
+          ? `<button type="button" class="component-button component-button--h34${isBusy ? ' is-disabled' : ''}" data-action="snapshot" data-canvas-id="${canvas.id}"${isBusy ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshot_btn'))}</button>`
+          : '';
 
-          return `
-            <tr data-ref="canvas-row-${canvas.id}">
-              <td>
-                <span class="component-badge component-badge--sm">${escapeHtml(canvas.name)}</span>
-              </td>
-              <td>
-                <span class="component-badge component-badge--sm component-badge--truncate">${escapeHtml(canvas.uuid)}</span>
-              </td>
-              <td>
-                <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('admin.spriteboard_canvases.dimensions_badge', { height: canvas.height, width: canvas.width }))}</span>
-              </td>
-              <td>
-                <span class="component-badge component-badge--sm">${escapeHtml(templateLabel)}</span>
-              </td>
-              <td>
-                <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('admin.spriteboard_canvases.price_badge', { price: formatUsdFromCents(canvas.pixel_price_cents) }))}</span>
-              </td>
-              <td>${statusBadge}</td>
-              <td class="component-table__cell--right">
-                <div class="component-table-row-actions">
-                  ${toggleBtn}
-                  ${editBtn}
-                  ${deleteBtn}
-                </div>
-              </td>
+        const reopenBtn = manageable && canvas.is_completed && canvas.painted_pixels < totalCapacity
+          ? `<button type="button" class="component-button component-button--h34${isBusy ? ' is-disabled' : ''}" data-action="reopen" data-canvas-id="${canvas.id}"${isBusy ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.reopen_btn'))}</button>`
+          : '';
+
+        const editBtn = manageable
+          ? `<button type="button" class="component-button component-button--h34" data-action="edit" data-canvas-id="${canvas.id}">${escapeHtml(i18n.t('admin.spriteboard_canvases.edit_btn'))}</button>`
+          : '';
+
+        const deleteBtn = manageable
+          ? `<button type="button" class="component-button component-button--h34 component-button--danger" data-action="delete" data-canvas-id="${canvas.id}">${escapeHtml(i18n.t('admin.spriteboard_canvases.delete_btn'))}</button>`
+          : '';
+
+        return `
+          <tr data-ref="canvas-row-${canvas.id}">
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(canvas.name)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm component-badge--truncate">${escapeHtml(canvas.uuid)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('admin.spriteboard_canvases.dimensions_badge', { height: canvas.height, width: canvas.width }))}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(paintedText)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(templateLabel)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('admin.spriteboard_canvases.price_badge', { price: formatUsdFromCents(canvas.pixel_price_cents) }))}</span>
+            </td>
+            <td>${statusBadge}</td>
+            <td class="component-table__cell--right">
+              <div class="component-table-row-actions">
+                ${toggleBtn}
+                ${reopenBtn}
+                ${snapshotBtn}
+                ${editBtn}
+                ${deleteBtn}
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="component-table-wrapper component-table-wrapper--flush">
+        <table class="component-table component-table--flush" data-ref="table-canvases">
+          <thead>
+            <tr>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_name'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_uuid'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_size'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_painted'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_template'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_price'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_status'))}</th>
+              <th class="component-table__cell--right">${escapeHtml(i18n.t('admin.spriteboard_canvases.col_actions'))}</th>
             </tr>
-          `;
-        })
-        .join('');
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+    `;
+  };
 
-      bodyContentHtml = `
-        <div class="component-table-wrapper component-table-wrapper--flush">
-          <table class="component-table component-table--flush" data-ref="table-canvases">
-            <thead>
-              <tr>
-                <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_name'))}</th>
-                <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_uuid'))}</th>
-                <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_size'))}</th>
-                <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_template'))}</th>
-                <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_price'))}</th>
-                <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.col_status'))}</th>
-                <th class="component-table__cell--right">${escapeHtml(i18n.t('admin.spriteboard_canvases.col_actions'))}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
+  const renderSnapshotsBody = (manageable: boolean): string => {
+    if (isLoadingSnapshots && snapshots.length === 0) {
+      return `
+        <div class="component-empty-state component-empty-state--table" data-ref="snapshots-loading-state">
+          <div class="component-empty-state-title">${escapeHtml(i18n.t('common.loading'))}</div>
         </div>
       `;
     }
+    if (snapshotsLoadError) {
+      return `
+        <div class="component-empty-state component-empty-state--table" data-ref="snapshots-error-state">
+          <div class="component-empty-state-title">${escapeHtml(snapshotsLoadError)}</div>
+          <button type="button" class="component-button component-button--h34" data-ref="btn-retry-snapshots">${escapeHtml(i18n.t('common.refresh'))}</button>
+        </div>
+      `;
+    }
+    if (snapshots.length === 0) {
+      return `
+        <div class="component-empty-state component-empty-state--table" data-ref="snapshots-empty-state">
+          <div class="component-empty-state-title">${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshots_empty_title'))}</div>
+          <div class="component-empty-state-desc">${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshots_empty_desc'))}</div>
+        </div>
+      `;
+    }
+
+    const rowsHtml = snapshots
+      .map((snapshot) => {
+        const isBusy = busySnapshotUuids.has(snapshot.uuid);
+        const sizeText = i18n.t('admin.spriteboard_canvases.dimensions_badge', {
+          height: snapshot.height,
+          width: snapshot.width,
+        });
+        const secretsText = i18n.t('admin.spriteboard_canvases.painted_badge', {
+          painted: snapshot.painted_pixels,
+          total: snapshot.total_pixels,
+        });
+        const triggerText = snapshot.trigger_type === 'auto_completed'
+          ? i18n.t('admin.spriteboard_canvases.snapshots_trigger_auto')
+          : i18n.t('admin.spriteboard_canvases.snapshots_trigger_manual');
+        const createdDate = new Date(snapshot.created_at);
+        const dateText = Number.isNaN(createdDate.getTime())
+          ? snapshot.created_at
+          : createdDate.toLocaleString(i18n.getLanguage());
+        const deleteBtn = manageable
+          ? `<button type="button" class="component-button component-button--h34 component-button--danger${isBusy ? ' is-disabled' : ''}" data-action="delete-snapshot" data-snapshot-uuid="${escapeHtml(snapshot.uuid)}"${isBusy ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.delete_btn'))}</button>`
+          : '';
+
+        return `
+          <tr data-ref="snapshot-row-${escapeHtml(snapshot.uuid)}">
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(snapshot.name)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm component-badge--truncate">${escapeHtml(snapshot.uuid)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(sizeText)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(secretsText)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(triggerText)}</span>
+            </td>
+            <td>
+              <span class="component-badge component-badge--sm">${escapeHtml(dateText)}</span>
+            </td>
+            <td class="component-table__cell--right">
+              <div class="component-table-row-actions">
+                ${deleteBtn}
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="component-table-wrapper component-table-wrapper--flush">
+        <table class="component-table component-table--flush" data-ref="table-snapshots">
+          <thead>
+            <tr>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshots_col_name'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshots_col_uuid'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshots_col_size'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshots_col_secrets'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshots_col_trigger'))}</th>
+              <th>${escapeHtml(i18n.t('admin.spriteboard_canvases.snapshots_col_created'))}</th>
+              <th class="component-table__cell--right">${escapeHtml(i18n.t('admin.spriteboard_canvases.col_actions'))}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+    `;
+  };
+
+  const render = (): void => {
+    cleanupTabSlider?.();
+    cleanupTabSlider = null;
+
+    const manageable = canManage();
+    const limitReached = canvases.length >= limits.maxCanvases;
+    const countBadgeText = activeTab === 'canvases'
+      ? i18n.t('admin.spriteboard_canvases.capacity_badge', {
+        count: canvases.length,
+        max: limits.maxCanvases,
+      })
+      : i18n.t('admin.spriteboard_canvases.snapshots_count_badge', {
+        count: snapshots.length,
+      });
+
+    const activeTabIndex = activeTab === 'canvases' ? 0 : 1;
+    const bodyContentHtml = activeTab === 'canvases'
+      ? renderCanvasesBody(manageable)
+      : renderSnapshotsBody(manageable);
 
     container.innerHTML = `
       <div class="component-block__header" data-ref="canvases-header">
@@ -604,13 +888,22 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
             <svg class="component-icon component-icon--sm" aria-hidden="true"><use href="/icons.svg#grid_view"></use></svg>
             <h1 class="component-title-badge__text" data-ref="canvases-title">${escapeHtml(i18n.t('admin.spriteboard_canvases.title'))}</h1>
           </div>
-          <span class="component-badge component-badge--sm" data-ref="canvases-capacity-badge">${escapeHtml(capacityText)}</span>
+          <div class="component-toggle-pill component-toggle-pill--slider" data-ref="spriteboard-tabs-slider" data-tabs="2" data-active-index="${activeTabIndex}" style="--slider-tab-count: 2; --slider-active-index: ${activeTabIndex};">
+            <div class="component-toggle-indicator" data-ref="spriteboard-tabs-indicator"></div>
+            <button type="button" class="component-tab${activeTab === 'canvases' ? ' is-active' : ''}" data-ref="tab-canvases" data-tab="canvases">
+              ${escapeHtml(i18n.t('admin.spriteboard_canvases.tab_canvases'))}
+            </button>
+            <button type="button" class="component-tab${activeTab === 'snapshots' ? ' is-active' : ''}" data-ref="tab-snapshots" data-tab="snapshots">
+              ${escapeHtml(i18n.t('admin.spriteboard_canvases.tab_snapshots'))}
+            </button>
+          </div>
+          <span class="component-badge component-badge--sm" data-ref="canvases-capacity-badge">${escapeHtml(countBadgeText)}</span>
         </div>
         <div class="component-block__actions">
           <button type="button" class="component-button component-button--h36 component-button--icon-only" data-ref="btn-refresh-canvases" data-tooltip="${escapeHtml(i18n.t('admin.spriteboard_canvases.refresh_tooltip'))}" aria-label="${escapeHtml(i18n.t('admin.spriteboard_canvases.refresh_tooltip'))}">
             <svg class="component-icon component-icon--sm" aria-hidden="true"><use href="/icons.svg#refresh"></use></svg>
           </button>
-          ${manageable ? `<button type="button" class="component-button component-button--h36 component-button--black${limitReached ? ' is-disabled' : ''}" data-ref="btn-create-canvas"${limitReached ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.create_btn'))}</button>` : ''}
+          ${manageable && activeTab === 'canvases' ? `<button type="button" class="component-button component-button--h36 component-button--black${limitReached ? ' is-disabled' : ''}" data-ref="btn-create-canvas"${limitReached ? ' disabled' : ''}>${escapeHtml(i18n.t('admin.spriteboard_canvases.create_btn'))}</button>` : ''}
         </div>
       </div>
       <div class="component-block__scrollable" data-ref="canvases-body">
@@ -619,6 +912,16 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
     `;
 
     renderIcons(container);
+    const tabSliderEl = container.querySelector<HTMLElement>('[data-ref="spriteboard-tabs-slider"]');
+    cleanupTabSlider = setupSliderPill(tabSliderEl, (_index, tab) => {
+      const nextTab = tab.getAttribute('data-tab') === 'snapshots' ? 'snapshots' : 'canvases';
+      if (nextTab === activeTab) return;
+      activeTab = nextTab;
+      render();
+      if (activeTab === 'snapshots') {
+        void loadSnapshots();
+      }
+    });
   };
 
   container.addEventListener('click', (e: MouseEvent) => {
@@ -626,7 +929,16 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
     if (!targetEl) return;
 
     if (targetEl.closest('[data-ref="btn-refresh-canvases"], [data-ref="btn-retry-canvases"]')) {
-      void loadCanvases();
+      if (activeTab === 'snapshots') {
+        void loadSnapshots();
+      } else {
+        void loadCanvases();
+      }
+      return;
+    }
+
+    if (targetEl.closest('[data-ref="btn-retry-snapshots"]')) {
+      void loadSnapshots();
       return;
     }
 
@@ -639,6 +951,15 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
     if (!actionBtn) return;
 
     const action = actionBtn.getAttribute('data-action');
+    if (action === 'delete-snapshot') {
+      const snapUuid = actionBtn.getAttribute('data-snapshot-uuid') || '';
+      const targetSnap = snapshots.find((s) => s.uuid === snapUuid);
+      if (targetSnap) {
+        handleDeleteSnapshot(targetSnap);
+      }
+      return;
+    }
+
     const canvasId = Number(actionBtn.getAttribute('data-canvas-id'));
     const target = canvases.find((c) => c.id === canvasId);
     if (!target) return;
@@ -647,12 +968,41 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
       void handleToggleActive(target, true);
     } else if (action === 'deactivate') {
       void handleToggleActive(target, false);
+    } else if (action === 'snapshot') {
+      openCreateSnapshotModal(target);
+    } else if (action === 'reopen') {
+      void handleReopenCanvas(target);
     } else if (action === 'edit') {
       openEditCanvasModal(target);
     } else if (action === 'delete') {
       handleDeleteCanvas(target);
     }
   });
+
+  const loadSnapshots = async (): Promise<void> => {
+    if (isLoadingSnapshots) return;
+    isLoadingSnapshots = true;
+    snapshotsLoadError = '';
+    if (activeTab === 'snapshots' && snapshots.length === 0) {
+      render();
+    }
+
+    try {
+      const res = await getApi<SnapshotsApiResponse>('/api/admin/spriteboard/snapshots');
+      if (!res.ok) {
+        snapshotsLoadError = res.error || i18n.t('admin.spriteboard_canvases.snapshots_error_load');
+        snapshots = [];
+      } else {
+        snapshots = Array.isArray(res.snapshots) ? res.snapshots : [];
+      }
+    } catch {
+      snapshotsLoadError = i18n.t('common.connection_error');
+      snapshots = [];
+    } finally {
+      isLoadingSnapshots = false;
+      render();
+    }
+  };
 
   const loadCanvases = async (): Promise<void> => {
     if (isLoadingCanvases) return;
@@ -693,7 +1043,12 @@ async function createSpriteboardCanvasesView(_navigate: (path: string) => void):
     }
   };
 
-  await loadCanvases();
+  registerViewCleanup(container, () => {
+    cleanupTabSlider?.();
+    cleanupTabSlider = null;
+  });
+
+  await Promise.all([loadCanvases(), loadSnapshots()]);
   return container;
 }
 

@@ -305,7 +305,18 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     description: 'Configure your account security, two-factor authentication, and passwords.',
     title: 'Security - SpriteBoard',
   },
+  '/snapshots': {
+    description: 'Explore completed and archived pixel canvases with every secret inside.',
+    title: 'Snapshots - SpriteBoard',
+  },
 };
+
+const SNAPSHOT_DETAIL_SEO: RouteSeo = {
+  description: 'Explore an archived SpriteBoard pixel canvas snapshot in read-only mode.',
+  title: 'Snapshot - SpriteBoard',
+};
+
+const SNAPSHOT_ROUTE_REGEX = /^\/s\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const NOT_FOUND_SEO: RouteSeo = {
   description: 'The requested page could not be found on SpriteBoard.',
@@ -408,8 +419,11 @@ app.get('*', async (req: Request, res: Response) => {
 
   try {
     let html = indexData.content;
-    const isKnownRoute = Object.prototype.hasOwnProperty.call(ROUTE_SEO, normRoute);
-    const seo = isKnownRoute ? ROUTE_SEO[normRoute] : NOT_FOUND_SEO;
+    const isSnapshotDetailRoute = SNAPSHOT_ROUTE_REGEX.test(normRoute);
+    const isKnownRoute = isSnapshotDetailRoute || Object.prototype.hasOwnProperty.call(ROUTE_SEO, normRoute);
+    const seo = isSnapshotDetailRoute
+      ? SNAPSHOT_DETAIL_SEO
+      : (Object.prototype.hasOwnProperty.call(ROUTE_SEO, normRoute) ? ROUTE_SEO[normRoute] : NOT_FOUND_SEO);
     const appBaseUrl = config.appUrl.replace(/\/+$/, '');
     const localizedUrl = `${appBaseUrl}/${lang}${normRoute === '/' ? '' : normRoute}`;
 

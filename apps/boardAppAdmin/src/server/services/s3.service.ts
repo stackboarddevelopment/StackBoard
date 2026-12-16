@@ -14,6 +14,7 @@ import { sanitizeUploadedFile } from '../utils/sanitizer.util.js';
 interface UploadS3Params {
   body: Buffer | Uint8Array | string;
   cacheControl?: string;
+  contentEncoding?: string;
   contentType: string;
   key: string;
 }
@@ -124,6 +125,7 @@ async function initS3Bucket(): Promise<boolean> {
             Principal: '*',
             Resource: [
               `arn:aws:s3:::${bucketName}/avatars/*`,
+              `arn:aws:s3:::${bucketName}/snapshots/*`,
             ],
             Sid: 'PublicReadGetObject',
           },
@@ -159,6 +161,7 @@ async function uploadToS3(params: UploadS3Params): Promise<UploadS3Result> {
       Bucket: bucket,
       CacheControl: params.cacheControl || 'public, max-age=31536000, immutable',
       ContentDisposition: params.contentType === 'image/svg+xml' ? 'attachment' : undefined,
+      ContentEncoding: params.contentEncoding,
       ContentType: params.contentType,
       Key: key,
     })
@@ -225,10 +228,13 @@ async function deleteFromS3(keyOrUrl: string): Promise<boolean> {
 export {
   deleteFromS3,
   initS3Bucket,
-  sanitizeAndUploadToS3
+  sanitizeAndUploadToS3,
+  uploadToS3
 };
 
 export type {
   SanitizeAndUploadParams,
-  SanitizeAndUploadResult
+  SanitizeAndUploadResult,
+  UploadS3Params,
+  UploadS3Result
 };

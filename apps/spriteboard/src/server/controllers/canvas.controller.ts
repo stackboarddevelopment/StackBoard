@@ -6,6 +6,12 @@ import {
   listCanvasPixels,
   PixelServiceError,
 } from '../services/canvas.service.js';
+import {
+  getCanvasSnapshotByUuid,
+  getSnapshotDataBuffer,
+  getSnapshotImageBuffer,
+  listCanvasSnapshots,
+} from '../services/snapshot.service.js';
 import { getValidatedCurrentUser } from '../middlewares/auth.middleware.js';
 import { logger } from '../utils/logger.js';
 import type { Request, Response } from 'express';
@@ -78,8 +84,67 @@ async function confirmPixelPaymentHandler(req: Request, res: Response): Promise<
   }
 }
 
+async function listSnapshotsHandler(_req: Request, res: Response): Promise<void> {
+  try {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const snapshots = await listCanvasSnapshots();
+    sendSuccess(res, { snapshots });
+  } catch (error) {
+    handlePixelError(res, error, 'Failed to load canvas snapshots.');
+  }
+}
+
+async function getSnapshotHandler(req: Request, res: Response): Promise<void> {
+  try {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const snapshot = await getCanvasSnapshotByUuid(String(req.params.uuid || ''));
+    if (!snapshot) {
+      sendError(res, 'Snapshot not found.', 404, { code: 'SNAPSHOT_NOT_FOUND' });
+      return;
+    }
+    sendSuccess(res, { snapshot });
+  } catch (error) {
+    handlePixelError(res, error, 'Failed to load snapshot.');
+  }
+}
+
+async function getSnapshotImageHandler(req: Request, res: Response): Promise<void> {
+  try {
+    const buffer = await getSnapshotImageBuffer(String(req.params.uuid || ''));
+    if (!buffer) {
+      sendError(res, 'Snapshot image not found.', 404, { code: 'SNAPSHOT_IMAGE_NOT_FOUND' });
+      return;
+    }
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(buffer);
+  } catch (error) {
+    handlePixelError(res, error, 'Failed to load snapshot image.');
+  }
+}
+
+async function getSnapshotDataHandler(req: Request, res: Response): Promise<void> {
+  try {
+    const buffer = await getSnapshotDataBuffer(String(req.params.uuid || ''));
+    if (!buffer) {
+      sendError(res, 'Snapshot data not found.', 404, { code: 'SNAPSHOT_DATA_NOT_FOUND' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(buffer);
+  } catch (error) {
+    handlePixelError(res, error, 'Failed to load snapshot data.');
+  }
+}
+
 export {
   confirmPixelPaymentHandler,
   createPixelPaymentIntentHandler,
-  getActiveCanvasHandler
+  getActiveCanvasHandler,
+  getSnapshotDataHandler,
+  getSnapshotHandler,
+  getSnapshotImageHandler,
+  listSnapshotsHandler
 };
