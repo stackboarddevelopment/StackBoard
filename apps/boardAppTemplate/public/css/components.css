@@ -1074,12 +1074,6 @@ html.no-user-session [data-ref="rail-item-login"] {
   color: #60a5fa;
 }
 
-.component-badge--neutral {
-  background-color: var(--bg-hover, #f4f4f5);
-  border-color: var(--border-color, #e5e7eb);
-  color: var(--text-secondary, #6b7280);
-}
-
 .component-badge-group {
   display: flex;
   flex-direction: column;

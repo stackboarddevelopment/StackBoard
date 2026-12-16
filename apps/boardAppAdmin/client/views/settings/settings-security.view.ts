@@ -73,7 +73,7 @@ async function createSettingsSecurityView(_navigate: (path: string) => void): Pr
           <div class="component-item__text" data-ref="item-2fa-text">
             <div class="component-inline-row">
               <h2 class="component-item__title" data-ref="item-2fa-title">${escapeHtml(i18n.t('settings.security.two_factor'))}</h2>
-              <span class="component-badge component-badge--sm ${is2faEnabled ? 'component-badge--success' : 'component-badge--neutral'}" data-ref="badge-2fa-status">
+              <span class="component-badge component-badge--sm${is2faEnabled ? ' component-badge--success' : ''}" data-ref="badge-2fa-status">
                 ${escapeHtml(is2faEnabled ? i18n.t('settings.security.status_2fa_enabled') : i18n.t('settings.security.status_2fa_disabled'))}
               </span>
             </div>
@@ -102,7 +102,7 @@ async function createSettingsSecurityView(_navigate: (path: string) => void): Pr
       badge2FA.textContent = enabled
         ? i18n.t('settings.security.status_2fa_enabled')
         : i18n.t('settings.security.status_2fa_disabled');
-      badge2FA.className = `component-badge component-badge--sm ${enabled ? 'component-badge--success' : 'component-badge--neutral'}`;
+      badge2FA.className = `component-badge component-badge--sm${enabled ? ' component-badge--success' : ''}`;
     }
     if (btn2FA) {
       btn2FA.textContent = enabled

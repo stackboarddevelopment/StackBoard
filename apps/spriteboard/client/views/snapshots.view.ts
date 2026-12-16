@@ -30,7 +30,7 @@ interface SnapshotsApiResponse {
 
 async function createSnapshotsGalleryView(navigate: (path: string) => void): Promise<HTMLElement> {
   const container = document.createElement('div');
-  container.className = 'component-container component-container--wide';
+  container.className = 'component-container component-container--full-padded';
   container.setAttribute('data-ref', 'snapshots-gallery-layout');
 
   let snapshots: SnapshotGalleryItem[] = [];
@@ -83,20 +83,7 @@ async function createSnapshotsGalleryView(navigate: (path: string) => void): Pro
       contentHtml = `<div class="component-media-grid" data-ref="snapshots-grid">${cardsHtml}</div>`;
     }
 
-    container.innerHTML = `
-      <div class="component-header component-header--row" data-ref="snapshots-header">
-        <div class="component-header__text">
-          <h1 class="component-title" data-ref="snapshots-title">${escapeHtml(i18n.t('snapshots.title'))}</h1>
-          <p class="component-subtitle" data-ref="snapshots-subtitle">${escapeHtml(i18n.t('snapshots.subtitle'))}</p>
-        </div>
-        <div class="component-header__actions">
-          <button type="button" class="component-button component-button--h34 component-button--icon-only" data-ref="btn-refresh-snapshots" data-tooltip="${escapeHtml(i18n.t('snapshots.refresh'))}" aria-label="${escapeHtml(i18n.t('snapshots.refresh'))}">
-            <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#refresh"></use></svg>
-          </button>
-        </div>
-      </div>
-      <div data-ref="snapshots-body">${contentHtml}</div>
-    `;
+    container.innerHTML = contentHtml;
 
     renderIcons(container);
   };

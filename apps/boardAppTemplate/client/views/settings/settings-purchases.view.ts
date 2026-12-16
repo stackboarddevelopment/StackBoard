@@ -246,7 +246,7 @@ async function createSettingsPurchasesView(navigate: (path: string) => void): Pr
       <div class="component-block__header" data-ref="purchases-header">
         <div class="component-title-badge" data-ref="purchases-title-badge">
           <h1 class="component-title-badge__text" data-ref="purchases-title">${i18n.t('settings.purchases.title')}</h1>
-          <span class="component-badge component-badge--neutral component-badge--sm is-hidden" data-ref="purchases-selected-badge"></span>
+          <span class="component-badge component-badge--sm is-hidden" data-ref="purchases-selected-badge"></span>
         </div>
         <div class="component-block__actions" data-ref="purchases-header-actions">
           <div class="component-group component-group--actions is-hidden" data-ref="purchases-selection-actions">

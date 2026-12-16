@@ -208,16 +208,17 @@ async function createSnapshotViewerView(
 
     const bodyHtml = `
       <div class="component-secret-detail" data-ref="secret-detail-body">
-        <div class="component-secret-detail__badge-row">
-          <span class="component-secret-detail__swatch" style="background-color: ${escapeHtml(pixel.color)}"></span>
-          <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('canvas.coords', { x: pixel.x, y: pixel.y }))}</span>
+        <div class="component-secret-detail__message">
+          <h3 class="component-secret-detail__title">${escapeHtml(pixel.title)}</h3>
+          <p class="component-secret-detail__text">${escapeHtml(pixel.message)}</p>
         </div>
-        <h3 class="component-secret-detail__title">${escapeHtml(pixel.title)}</h3>
-        <div class="component-secret-detail__message">${escapeHtml(pixel.message)}</div>
         <div class="component-secret-detail__badges">
+          <span class="component-badge component-badge--sm">
+            <span class="component-secret-detail__swatch" style="background-color: ${escapeHtml(pixel.color)}"></span>
+            <span>${escapeHtml(i18n.t('canvas.coords', { x: pixel.x, y: pixel.y }))}</span>
+          </span>
           <span class="component-badge component-badge--sm">${escapeHtml(`${i18n.t('canvas.detail_label_author')}: ${authorText}`)}</span>
           <span class="component-badge component-badge--sm">${escapeHtml(`${i18n.t('canvas.detail_label_country')}: ${countryText}`)}</span>
-          <span class="component-badge component-badge--sm">${escapeHtml(`${i18n.t('canvas.detail_label_coords')}: (${pixel.x}, ${pixel.y})`)}</span>
           <span class="component-badge component-badge--sm">${escapeHtml(`${i18n.t('canvas.detail_label_date')}: ${formattedDate}`)}</span>
         </div>
       </div>
@@ -296,7 +297,7 @@ async function createSnapshotViewerView(
       });
 
       footerEl.querySelector<HTMLButtonElement>('[data-ref="btn-drawer-back-snapshots"]')?.addEventListener('click', () => {
-        navigate('/snapshots');
+        navigate('/gallery');
       });
     }
   };
@@ -382,7 +383,7 @@ async function createSnapshotViewerView(
         </div>
       `;
       overlayCardEl.querySelector('[data-ref="btn-overlay-back-snapshots"]')?.addEventListener('click', () => {
-        navigate('/snapshots');
+        navigate('/gallery');
       });
     } else {
       overlayEl.classList.add('is-hidden');
@@ -727,7 +728,7 @@ async function createSnapshotViewerView(
   canvasEl?.addEventListener('pointerleave', handlePointerLeave);
 
   btnBack?.addEventListener('click', () => {
-    navigate('/snapshots');
+    navigate('/gallery');
   });
 
   btnRandomSecret?.addEventListener('click', () => {

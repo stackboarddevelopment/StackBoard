@@ -1,7 +1,11 @@
+import { i18n } from '../i18n/i18n.service.js';
+
 interface CountryOption {
   code: string;
   name: string;
 }
+
+const ANONYMOUS_COUNTRY_CODE = 'XX';
 
 const COUNTRIES: ReadonlyArray<CountryOption> = [
   { code: 'AF', name: 'Afghanistan' },
@@ -117,6 +121,9 @@ const COUNTRIES: ReadonlyArray<CountryOption> = [
 
 function getCountryName(codeOrName: string): string {
   const clean = String(codeOrName || '').trim();
+  if (clean.toUpperCase() === ANONYMOUS_COUNTRY_CODE) {
+    return i18n.t('canvas.anonymous_user');
+  }
   const matched = COUNTRIES.find(
     (c) => c.code.toLowerCase() === clean.toLowerCase() || c.name.toLowerCase() === clean.toLowerCase()
   );
@@ -124,6 +131,7 @@ function getCountryName(codeOrName: string): string {
 }
 
 export {
+  ANONYMOUS_COUNTRY_CODE,
   COUNTRIES,
   getCountryName
 };

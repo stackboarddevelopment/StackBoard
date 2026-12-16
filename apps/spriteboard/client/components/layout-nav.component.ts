@@ -37,6 +37,7 @@ const ROUTES: Record<string, RouteConfig> = {
   '/': { path: '/', railId: 'home', titleKey: 'seo.home_title' },
   '/checkout': { path: '/checkout', railId: 'home', titleKey: 'checkout.title' },
   '/forgot-password': { path: '/forgot-password', railId: 'login', titleKey: 'seo.forgot_password_title' },
+  '/gallery': { path: '/gallery', railId: 'snapshots', titleKey: 'seo.snapshots_title' },
   '/help': { path: '/help', railId: 'help', titleKey: 'seo.terms_title' },
   '/help/cookies': { path: '/help/cookies', railId: 'help', titleKey: 'seo.cookies_title' },
   '/help/privacy': { path: '/help/privacy', railId: 'help', titleKey: 'seo.privacy_title' },
@@ -263,7 +264,7 @@ class LayoutNavController {
       e.preventDefault();
       this.currentDrawerMode = 'general';
       this.setDrawerOpen(false);
-      void this.navigate('/snapshots');
+      void this.navigate('/gallery');
     });
 
     railHelp?.addEventListener('click', (e: MouseEvent) => {
@@ -441,7 +442,7 @@ class LayoutNavController {
             nextView = await createNotFoundView((p) => this.navigate(p), targetRoute.path);
           } else if (targetRoute.path === '/') {
             nextView = await createHomeView((p) => this.navigate(p));
-          } else if (targetRoute.path === '/snapshots') {
+          } else if (targetRoute.path === '/gallery' || targetRoute.path === '/snapshots') {
             nextView = await createSnapshotsGalleryView((p) => this.navigate(p));
           } else if (targetRoute.snapshotUuid) {
             nextView = await createSnapshotViewerView(targetRoute.snapshotUuid, (p) => this.navigate(p));
@@ -745,9 +746,9 @@ class LayoutNavController {
         ref: 'btn-nav-home',
       });
       html += this.renderDrawerNavButton({
-        href: '/snapshots',
+        href: '/gallery',
         icon: 'photo_library',
-        isActive: this.currentPath === '/snapshots' || this.currentPath.startsWith('/s/'),
+        isActive: this.currentPath === '/gallery' || this.currentPath === '/snapshots' || this.currentPath.startsWith('/s/'),
         name: t('drawer.snapshots'),
         ref: 'btn-nav-snapshots',
       });
@@ -861,6 +862,7 @@ class LayoutNavController {
       case '/settings/accessibility': return t('seo.accessibility_description');
       case '/settings/billing': return t('seo.billing_description');
       case '/settings/purchases': return t('seo.purchases_description');
+      case '/gallery': return t('seo.snapshots_description');
       case '/snapshots': return t('seo.snapshots_description');
       default:
         return targetRoute.snapshotUuid ? t('seo.snapshot_detail_description') : t('seo.home_description');

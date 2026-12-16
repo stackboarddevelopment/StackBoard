@@ -458,6 +458,13 @@
     transform: scale(1) translateY(0);
   }
 
+  .component-dropdown .component-menu--dropdown.component-menu--align-right {
+    left: auto;
+    right: 0;
+    width: max-content;
+    min-width: 180px;
+  }
+
   .component-menu--floating,
   .component-rail__floating-panel {
     bottom: 20px !important;

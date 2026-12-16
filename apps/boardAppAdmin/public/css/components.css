@@ -3800,12 +3800,6 @@ a.component-badge--sm:hover {
   color: #60a5fa;
 }
 
-.component-badge--neutral {
-  background-color: var(--bg-hover, #f4f4f5);
-  border-color: var(--border-color, #e5e7eb);
-  color: var(--text-secondary, #6b7280);
-}
-
 .component-badge--dark-glass {
   background-color: rgba(17, 24, 39, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -4980,12 +4974,6 @@ a.component-badge--sm:hover {
   background-color: var(--color-error-bg);
   color: var(--color-error);
   border: 1px solid var(--color-error-border);
-}
-
-.component-badge--neutral {
-  background-color: var(--bg-active);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
 }
 
 

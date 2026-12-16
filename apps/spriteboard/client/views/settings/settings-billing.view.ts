@@ -121,7 +121,7 @@ async function createSettingsBillingView(navigate: (path: string, addToHistory?:
                       ? billingInfo.cancel_at_period_end
                         ? 'component-badge--warning'
                         : 'component-badge--success'
-                      : 'component-badge--neutral'
+                      : ''
                   }" data-ref="current-plan-badge">
                     ${
                       isPro

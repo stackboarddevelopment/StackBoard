@@ -241,6 +241,10 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     description: 'Quickly and securely restore access to your SpriteBoard account.',
     title: 'Reset Password - SpriteBoard',
   },
+  '/gallery': {
+    description: 'Explore completed pixel canvases and read every secret inside on SpriteBoard.',
+    title: 'Gallery - SpriteBoard',
+  },
   '/help': {
     description: 'Review SpriteBoard terms of service and legal policies.',
     title: 'Help and Terms - SpriteBoard',
@@ -306,14 +310,14 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     title: 'Security - SpriteBoard',
   },
   '/snapshots': {
-    description: 'Explore completed and archived pixel canvases with every secret inside.',
-    title: 'Snapshots - SpriteBoard',
+    description: 'Explore completed pixel canvases and read every secret inside on SpriteBoard.',
+    title: 'Gallery - SpriteBoard',
   },
 };
 
 const SNAPSHOT_DETAIL_SEO: RouteSeo = {
-  description: 'Explore an archived SpriteBoard pixel canvas snapshot in read-only mode.',
-  title: 'Snapshot - SpriteBoard',
+  description: 'Explore a saved SpriteBoard pixel canvas in read-only mode.',
+  title: 'Gallery - SpriteBoard',
 };
 
 const SNAPSHOT_ROUTE_REGEX = /^\/s\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -4,12 +4,11 @@ import {
   mountStripePaymentElement,
   type MountedStripePaymentHandle,
 } from '@boardstack/shared/client';
-import { COUNTRIES, getCountryName } from '../utils/countries.util.js';
+import { ANONYMOUS_COUNTRY_CODE, COUNTRIES, getCountryName } from '../utils/countries.util.js';
 import { currentUser, getApi, postApi } from '../services/api.service.js';
 import { escapeHtml, registerViewCleanup, setupDropdown } from '../utils/dom.util.js';
 import { getStripeAppearance, loadStripeSdk } from '../services/stripe.service.js';
 import { i18n } from '../i18n/i18n.service.js';
-import { layoutNav } from '../components/layout-nav.component.js';
 import { openModal } from '../components/modal.component.js';
 import { renderIcons } from '../services/icon.service.js';
 import { toast } from '../services/toast.service.js';
@@ -145,6 +144,12 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
         </div>
       </div>
 
+      <div class="component-stage__hud-bottom is-hidden" data-ref="stage-hud-bottom">
+        <button type="button" class="component-button component-button--h40 component-button--icon-only component-button--round component-button--black component-button--soft-disabled" data-ref="btn-add-secret" data-tooltip="${escapeHtml(i18n.t('canvas.select_pixel_tooltip'))}" data-tooltip-placement="left" aria-label="${escapeHtml(i18n.t('canvas.select_pixel_tooltip'))}" aria-disabled="true">
+          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#add"></use></svg>
+        </button>
+      </div>
+
       <div class="component-stage__tooltip is-hidden" data-ref="pixel-hover-tooltip">
         <div class="component-stage__tooltip-header">
           <span class="component-stage__tooltip-title" data-ref="tooltip-title"></span>
@@ -180,6 +185,8 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   const btnZoomIn = container.querySelector<HTMLButtonElement>('[data-ref="btn-zoom-in"]');
   const btnZoomOut = container.querySelector<HTMLButtonElement>('[data-ref="btn-zoom-out"]');
   const btnResetView = container.querySelector<HTMLButtonElement>('[data-ref="btn-reset-view"]');
+  const hudBottomEl = container.querySelector<HTMLElement>('[data-ref="stage-hud-bottom"]');
+  const btnAddSecret = container.querySelector<HTMLButtonElement>('[data-ref="btn-add-secret"]');
   const tooltipEl = container.querySelector<HTMLElement>('[data-ref="pixel-hover-tooltip"]');
   const tooltipTitleEl = container.querySelector<HTMLElement>('[data-ref="tooltip-title"]');
   const tooltipCoordsEl = container.querySelector<HTMLElement>('[data-ref="tooltip-coords"]');
@@ -201,7 +208,8 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   let hasInitialFit = false;
   let isLoading = true;
   let isLiveRefreshInFlight = false;
-  let isPaymentModalOpen = false;
+  let isWizardModalOpen = false;
+  let activeWizardModal: ReturnType<typeof openModal> | null = null;
   let loadError = '';
 
   let viewportWidth = 0;
@@ -230,282 +238,16 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     authorName: currentUser?.username || '',
     country: '',
     isAnonymous: false,
+    isAnonymousCountry: false,
     message: '',
     title: '',
   };
 
-  let drawerFormRoot: HTMLElement | null = null;
-  let drawerFooterRoot: HTMLElement | null = null;
-  let countryDropdownCtrl: { close: () => void; destroy: () => void } | null = null;
-
-  const isDrawerDraftValid = (): boolean => {
-    if (!activeCanvas || !selectedPixel) return false;
-    if (draft.title.trim().length < 1 || draft.title.trim().length > 120) return false;
-    if (draft.message.trim().length < 1 || draft.message.trim().length > MAX_MESSAGE_LENGTH) return false;
-    if (draft.country.trim().length < 2) return false;
-    if (!draft.isAnonymous && draft.authorName.trim().length < 1) return false;
-    return true;
-  };
-
-  const syncDrawerFormUi = (): void => {
-    if (!drawerFormRoot) return;
-    const selectionBox = drawerFormRoot.querySelector<HTMLElement>('[data-ref="drawer-selection-box"]');
-    const selectionText = drawerFormRoot.querySelector<HTMLElement>('[data-ref="drawer-selection-text"]');
-    const priceBadge = drawerFormRoot.querySelector<HTMLElement>('[data-ref="drawer-price-badge"]');
-    const charCounter = drawerFormRoot.querySelector<HTMLElement>('[data-ref="drawer-char-counter"]');
-    const authorField = drawerFormRoot.querySelector<HTMLElement>('[data-ref="drawer-author-field"]');
-    const countrySelectedText = drawerFormRoot.querySelector<HTMLElement>('[data-ref="country-selected-text"]');
-    const payBtn = (drawerFooterRoot || drawerFormRoot).querySelector<HTMLButtonElement>('[data-ref="btn-pay-pixel"]');
-
-    const priceText = formatUsdPrice(activeCanvas?.pixel_price_cents ?? 100);
-    if (priceBadge) {
-      priceBadge.textContent = i18n.t('canvas.price_usd', { price: priceText });
-    }
-
-    if (selectionBox && selectionText) {
-      if (selectedPixel) {
-        selectionBox.classList.remove('component-drawer-form__selection--empty');
-        selectionText.textContent = i18n.t('canvas.selected_pixel', {
-          x: selectedPixel.x,
-          y: selectedPixel.y,
-        });
-      } else {
-        selectionBox.classList.add('component-drawer-form__selection--empty');
-        selectionText.textContent = i18n.t('canvas.select_pixel_hint');
-      }
-    }
-
-    if (charCounter) {
-      charCounter.textContent = i18n.t('canvas.char_count', {
-        count: draft.message.length,
-        max: MAX_MESSAGE_LENGTH,
-      });
-    }
-
-    if (countrySelectedText) {
-      countrySelectedText.textContent = draft.country
-        ? getCountryName(draft.country)
-        : i18n.t('canvas.field_country_placeholder');
-    }
-
-    if (authorField) {
-      authorField.classList.toggle('is-hidden', draft.isAnonymous);
-    }
-
-    if (payBtn) {
-      const valid = isDrawerDraftValid();
-      payBtn.disabled = !valid || isPaymentModalOpen;
-      payBtn.classList.toggle('is-disabled', !valid || isPaymentModalOpen);
-      payBtn.textContent = i18n.t('canvas.pay_btn', { price: priceText });
-    }
-  };
-
-  const renderDrawerForm = (bodyEl: HTMLElement, footerEl: HTMLElement | null): void => {
-    countryDropdownCtrl?.destroy();
-    countryDropdownCtrl = null;
-    drawerFooterRoot = footerEl;
-
-    if (activeCanvas?.is_completed) {
-      drawerFormRoot = null;
-      const snapshotUuid = activeCanvas.latest_snapshot_uuid;
-      bodyEl.innerHTML = `
-        <div class="component-drawer-form" data-ref="drawer-completed-readonly">
-          <div class="component-drawer-form__block">
-            <span class="component-checkbox-row__title">${escapeHtml(i18n.t('canvas.completed_drawer_title'))}</span>
-            <span class="component-checkbox-row__desc">${escapeHtml(i18n.t('canvas.completed_drawer_desc'))}</span>
-          </div>
-        </div>
-      `;
-      if (footerEl) {
-        footerEl.classList.remove('is-hidden');
-        footerEl.innerHTML = `
-          <button type="button" class="component-button component-button--h40 component-button--black component-button--w-full" data-ref="btn-drawer-open-snapshot">
-            ${escapeHtml(snapshotUuid ? i18n.t('canvas.view_snapshot') : i18n.t('canvas.open_gallery'))}
-          </button>
-        `;
-        footerEl.querySelector<HTMLButtonElement>('[data-ref="btn-drawer-open-snapshot"]')?.addEventListener('click', () => {
-          if (_navigate) {
-            _navigate(snapshotUuid ? `/s/${snapshotUuid}` : '/snapshots');
-          }
-        });
-      }
-      return;
-    }
-
-    bodyEl.innerHTML = `
-      <div class="component-drawer-form" data-ref="drawer-secret-form">
-        <div class="component-drawer-form__block" data-ref="drawer-intro-block">
-          <span class="component-checkbox-row__title">${escapeHtml(i18n.t('canvas.drawer_title'))}</span>
-          <span class="component-checkbox-row__desc">${escapeHtml(i18n.t('canvas.drawer_subtitle'))}</span>
-        </div>
-
-        <div class="component-drawer-form__selection component-drawer-form__selection--empty" data-ref="drawer-selection-box">
-          <span data-ref="drawer-selection-text">${escapeHtml(i18n.t('canvas.select_pixel_hint'))}</span>
-          <span class="component-badge component-badge--sm" data-ref="drawer-price-badge"></span>
-        </div>
-
-        <div class="component-drawer-form__block">
-          <label class="component-field-label" for="field-secret-title">${escapeHtml(i18n.t('canvas.field_title'))}</label>
-          <input id="field-secret-title" class="component-form-input" data-ref="input-secret-title" type="text" maxlength="120" value="${escapeHtml(draft.title)}" placeholder="${escapeHtml(i18n.t('canvas.field_title_placeholder'))}" />
-        </div>
-
-        <div class="component-drawer-form__block">
-          <div class="component-field-label-row">
-            <label class="component-field-label" for="field-secret-message">${escapeHtml(i18n.t('canvas.field_message'))}</label>
-            <span class="component-form-hint" data-ref="drawer-char-counter"></span>
-          </div>
-          <textarea id="field-secret-message" class="component-form-textarea" data-ref="input-secret-message" maxlength="${MAX_MESSAGE_LENGTH}" placeholder="${escapeHtml(i18n.t('canvas.field_message_placeholder'))}">${escapeHtml(draft.message)}</textarea>
-        </div>
-
-        <div class="component-drawer-form__block">
-          <span class="component-field-label">${escapeHtml(i18n.t('canvas.field_country'))}</span>
-          <div class="component-dropdown component-dropdown--w-full" data-ref="dropdown-wrapper-country">
-            <button type="button" class="component-dropdown__trigger component-dropdown__trigger--w-full" data-ref="btn-trigger-country" aria-label="${escapeHtml(i18n.t('canvas.field_country'))}">
-              <div class="component-dropdown__trigger-left">
-                <svg class="component-icon component-dropdown__trigger-icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
-                <span class="component-dropdown__trigger-text" data-ref="country-selected-text">${escapeHtml(draft.country ? getCountryName(draft.country) : i18n.t('canvas.field_country_placeholder'))}</span>
-              </div>
-              <svg class="component-icon component-dropdown__trigger-chevron" aria-hidden="true"><use href="/icons.svg#expand_more"></use></svg>
-            </button>
-            <div class="component-menu-backdrop" data-ref="dropdown-backdrop-country">
-              <div class="component-menu component-menu--dropdown component-menu--w-full component-menu--h-auto" data-ref="dropdown-menu-country">
-                <div class="component-menu__search" data-ref="search-wrapper-country">
-                  <svg class="component-icon component-menu__search-icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
-                  <input class="component-menu__search-input" data-ref="input-search-country" placeholder="${escapeHtml(i18n.t('canvas.search_country_placeholder'))}" type="text" maxlength="60" autocomplete="off" />
-                </div>
-                <div class="component-menu__list component-menu__list--scrollable" data-ref="list-countries"></div>
-                <div class="component-menu__empty is-hidden" data-ref="empty-countries">${escapeHtml(i18n.t('canvas.empty_country'))}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <label class="component-checkbox-row" for="field-secret-anonymous" data-ref="row-secret-anonymous">
-          <input id="field-secret-anonymous" class="component-checkbox" data-ref="input-secret-anonymous" type="checkbox"${draft.isAnonymous ? ' checked' : ''} />
-          <div class="component-checkbox-row__content">
-            <span class="component-checkbox-row__title">${escapeHtml(i18n.t('canvas.identity_anon_title'))}</span>
-            <span class="component-checkbox-row__desc">${escapeHtml(i18n.t('canvas.identity_anon_desc'))}</span>
-          </div>
-        </label>
-
-        <div class="component-drawer-form__block" data-ref="drawer-author-field">
-          <label class="component-field-label" for="field-secret-author">${escapeHtml(i18n.t('canvas.field_author_name'))}</label>
-          <input id="field-secret-author" class="component-form-input" data-ref="input-secret-author" type="text" maxlength="80" value="${escapeHtml(draft.authorName)}" placeholder="${escapeHtml(i18n.t('canvas.field_author_placeholder'))}" />
-        </div>
-      </div>
-    `;
-
-    drawerFormRoot = bodyEl.querySelector<HTMLElement>('[data-ref="drawer-secret-form"]');
-
-    if (footerEl) {
-      footerEl.classList.remove('is-hidden');
-      footerEl.innerHTML = `
-        <button type="button" class="component-button component-button--h40 component-button--black component-button--w-full" data-ref="btn-pay-pixel"></button>
-      `;
-    }
-
-    const titleInput = drawerFormRoot?.querySelector<HTMLInputElement>('[data-ref="input-secret-title"]');
-    const messageInput = drawerFormRoot?.querySelector<HTMLTextAreaElement>('[data-ref="input-secret-message"]');
-    const countryWrapper = drawerFormRoot?.querySelector<HTMLElement>('[data-ref="dropdown-wrapper-country"]') || null;
-    const countrySearch = drawerFormRoot?.querySelector<HTMLInputElement>('[data-ref="input-search-country"]');
-    const countryListEl = drawerFormRoot?.querySelector<HTMLElement>('[data-ref="list-countries"]');
-    const countryEmptyEl = drawerFormRoot?.querySelector<HTMLElement>('[data-ref="empty-countries"]');
-    const authorInput = drawerFormRoot?.querySelector<HTMLInputElement>('[data-ref="input-secret-author"]');
-    const anonCheckbox = drawerFormRoot?.querySelector<HTMLInputElement>('[data-ref="input-secret-anonymous"]');
-    const payBtn = (footerEl || drawerFormRoot)?.querySelector<HTMLButtonElement>('[data-ref="btn-pay-pixel"]');
-
-    const renderCountryOptions = (filter = ''): void => {
-      if (!countryListEl) return;
-      const needle = normalizeSearchText(filter);
-      const filtered = COUNTRIES.filter((country) => {
-        if (!needle) return true;
-        return (
-          normalizeSearchText(country.name).includes(needle) ||
-          normalizeSearchText(country.code).includes(needle)
-        );
-      });
-
-      if (countryEmptyEl) {
-        countryEmptyEl.classList.toggle('is-hidden', filtered.length > 0);
-      }
-
-      countryListEl.innerHTML = filtered
-        .map((country) => {
-          const isActive = draft.country.toUpperCase() === country.code.toUpperCase();
-          return `
-            <button type="button" class="component-menu__item component-menu__item--bordered${isActive ? ' is-active' : ''}" data-value="${escapeHtml(country.code)}">
-              <span class="component-menu__item-text">${escapeHtml(country.name)}</span>
-            </button>
-          `;
-        })
-        .join('');
-    };
-
-    renderCountryOptions('');
-    renderIcons(bodyEl);
-
-    countrySearch?.addEventListener('input', (e) => {
-      renderCountryOptions((e.target as HTMLInputElement).value);
-    });
-
-    countryDropdownCtrl = setupDropdown(countryWrapper, {
-      onClose: () => {
-        if (countrySearch) {
-          countrySearch.value = '';
-        }
-        renderCountryOptions('');
-      },
-      onSelect: (code) => {
-        if (!code || code === draft.country) return;
-        draft.country = code;
-        syncDrawerFormUi();
-      },
-    });
-
-    titleInput?.addEventListener('input', () => {
-      draft.title = titleInput.value;
-      syncDrawerFormUi();
-    });
-
-    messageInput?.addEventListener('input', () => {
-      draft.message = messageInput.value;
-      syncDrawerFormUi();
-    });
-
-    authorInput?.addEventListener('input', () => {
-      draft.authorName = authorInput.value;
-      syncDrawerFormUi();
-    });
-
-    anonCheckbox?.addEventListener('change', () => {
-      draft.isAnonymous = Boolean(anonCheckbox.checked);
-      if (!draft.isAnonymous && !draft.authorName && currentUser?.username) {
-        draft.authorName = currentUser.username;
-        if (authorInput) {
-          authorInput.value = draft.authorName;
-        }
-      }
-      syncDrawerFormUi();
-    });
-
-    payBtn?.addEventListener('click', () => {
-      void openPixelPaymentModal();
-    });
-
-    syncDrawerFormUi();
-  };
-
-  const resetDrawerInputs = (): void => {
+  const resetDraftAndSelection = (): void => {
     draft.title = '';
     draft.message = '';
     selectedPixel = null;
-    if (drawerFormRoot) {
-      const titleInput = drawerFormRoot.querySelector<HTMLInputElement>('[data-ref="input-secret-title"]');
-      const messageInput = drawerFormRoot.querySelector<HTMLTextAreaElement>('[data-ref="input-secret-message"]');
-      if (titleInput) titleInput.value = '';
-      if (messageInput) messageInput.value = '';
-    }
-    syncDrawerFormUi();
+    updateHud();
     scheduleDraw();
   };
 
@@ -521,16 +263,17 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
 
     const bodyHtml = `
       <div class="component-secret-detail" data-ref="secret-detail-body">
-        <div class="component-secret-detail__badge-row">
-          <span class="component-secret-detail__swatch" style="background-color: ${escapeHtml(pixel.color)}"></span>
-          <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('canvas.coords', { x: pixel.x, y: pixel.y }))}</span>
+        <div class="component-secret-detail__message">
+          <h3 class="component-secret-detail__title">${escapeHtml(pixel.title)}</h3>
+          <p class="component-secret-detail__text">${escapeHtml(pixel.message)}</p>
         </div>
-        <h3 class="component-secret-detail__title">${escapeHtml(pixel.title)}</h3>
-        <div class="component-secret-detail__message">${escapeHtml(pixel.message)}</div>
         <div class="component-secret-detail__badges">
+          <span class="component-badge component-badge--sm">
+            <span class="component-secret-detail__swatch" style="background-color: ${escapeHtml(pixel.color)}"></span>
+            <span>${escapeHtml(i18n.t('canvas.coords', { x: pixel.x, y: pixel.y }))}</span>
+          </span>
           <span class="component-badge component-badge--sm">${escapeHtml(`${i18n.t('canvas.detail_label_author')}: ${authorText}`)}</span>
           <span class="component-badge component-badge--sm">${escapeHtml(`${i18n.t('canvas.detail_label_country')}: ${countryText}`)}</span>
-          <span class="component-badge component-badge--sm">${escapeHtml(`${i18n.t('canvas.detail_label_coords')}: (${pixel.x}, ${pixel.y})`)}</span>
           <span class="component-badge component-badge--sm">${escapeHtml(`${i18n.t('canvas.detail_label_date')}: ${formattedDate}`)}</span>
         </div>
       </div>
@@ -547,54 +290,167 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     });
   };
 
-  const openPixelPaymentModal = async (): Promise<void> => {
-    if (isPaymentModalOpen) return;
+  const openSecretWizardModal = (): void => {
+    if (isWizardModalOpen || !activeCanvas || activeCanvas.is_completed) return;
 
-    if (!activeCanvas || !selectedPixel) {
+    if (!selectedPixel) {
       toast.warning(i18n.t('canvas.err_select_pixel'));
       return;
     }
-    if (!isDrawerDraftValid()) {
-      toast.warning(i18n.t('canvas.err_title_required'));
-      return;
-    }
 
-    isPaymentModalOpen = true;
-    syncDrawerFormUi();
+    isWizardModalOpen = true;
 
     const targetPixel = { ...selectedPixel };
     const targetCanvas = activeCanvas;
     const priceText = formatUsdPrice(targetCanvas.pixel_price_cents);
 
+    let stage: 1 | 2 | 3 = 1;
+    let countryDropdownCtrl: { close: () => void; destroy: () => void } | null = null;
     let stripeInstance: any = null;
     let mountedHandle: MountedStripePaymentHandle | null = null;
     let activePaymentIntentId = '';
+    let isPaymentReady = false;
     let isSubmittingPayment = false;
+    let paymentMountSeq = 0;
+
+    const isStage1Valid = (): boolean => (
+      draft.title.trim().length >= 1 &&
+      draft.title.trim().length <= 120 &&
+      draft.message.trim().length >= 1 &&
+      draft.message.trim().length <= MAX_MESSAGE_LENGTH
+    );
+
+    const isStage2Valid = (): boolean => (
+      (draft.isAnonymousCountry || draft.country.trim().length >= 2) &&
+      (draft.isAnonymous || draft.authorName.trim().length >= 1)
+    );
 
     const modal = openModal({
       bodyHtml: `
-        <div class="component-payment-modal" data-ref="pixel-payment-modal">
-          <div class="component-payment-modal__summary">
-            <span>${escapeHtml(draft.title.trim())}</span>
+        <div class="component-wizard" data-ref="secret-wizard-modal">
+          <div class="component-wizard__meta">
+            <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('canvas.coords', { x: targetPixel.x, y: targetPixel.y }))}</span>
             <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('canvas.price_usd', { price: priceText }))}</span>
           </div>
-          <div id="stripe-pixel-payment-element" class="component-payment-modal__element" data-ref="stripe-pixel-mount">
-            <div class="component-payment-modal__loading">${escapeHtml(i18n.t('canvas.payment_loading'))}</div>
+
+          <div class="component-wizard__stage" data-ref="wizard-stage-1">
+            <div class="component-wizard__field">
+              <label class="component-field-label" for="field-secret-title">${escapeHtml(i18n.t('canvas.field_title'))}</label>
+              <input id="field-secret-title" class="component-form-input" data-ref="input-secret-title" type="text" maxlength="120" value="${escapeHtml(draft.title)}" placeholder="${escapeHtml(i18n.t('canvas.field_title_placeholder'))}" />
+            </div>
+
+            <div class="component-wizard__field">
+              <div class="component-field-label-row">
+                <label class="component-field-label" for="field-secret-message">${escapeHtml(i18n.t('canvas.field_message'))}</label>
+                <span class="component-form-hint" data-ref="wizard-char-counter"></span>
+              </div>
+              <textarea id="field-secret-message" class="component-form-textarea" data-ref="input-secret-message" maxlength="${MAX_MESSAGE_LENGTH}" placeholder="${escapeHtml(i18n.t('canvas.field_message_placeholder'))}">${escapeHtml(draft.message)}</textarea>
+            </div>
+          </div>
+
+          <div class="component-wizard__stage is-hidden" data-ref="wizard-stage-2">
+            <div class="component-wizard__field" data-ref="wizard-country-field">
+              <span class="component-field-label">${escapeHtml(i18n.t('canvas.field_country'))}</span>
+              <div class="component-dropdown component-dropdown--w-full" data-ref="dropdown-wrapper-country">
+                <button type="button" class="component-dropdown__trigger component-dropdown__trigger--w-full" data-ref="btn-trigger-country" aria-label="${escapeHtml(i18n.t('canvas.field_country'))}">
+                  <div class="component-dropdown__trigger-left">
+                    <svg class="component-icon component-dropdown__trigger-icon" aria-hidden="true"><use href="/icons.svg#language"></use></svg>
+                    <span class="component-dropdown__trigger-text" data-ref="country-selected-text">${escapeHtml(draft.country ? getCountryName(draft.country) : i18n.t('canvas.field_country_placeholder'))}</span>
+                  </div>
+                  <svg class="component-icon component-dropdown__trigger-chevron" aria-hidden="true"><use href="/icons.svg#expand_more"></use></svg>
+                </button>
+                <div class="component-menu-backdrop" data-ref="dropdown-backdrop-country">
+                  <div class="component-menu component-menu--dropdown component-menu--w-full component-menu--h-auto" data-ref="dropdown-menu-country">
+                    <div class="component-menu__search" data-ref="search-wrapper-country">
+                      <svg class="component-icon component-menu__search-icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+                      <input class="component-menu__search-input" data-ref="input-search-country" placeholder="${escapeHtml(i18n.t('canvas.search_country_placeholder'))}" type="text" maxlength="60" autocomplete="off" />
+                    </div>
+                    <div class="component-menu__list component-menu__list--scrollable" data-ref="list-countries"></div>
+                    <div class="component-menu__empty is-hidden" data-ref="empty-countries">${escapeHtml(i18n.t('canvas.empty_country'))}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <label class="component-checkbox-row" for="field-secret-anon-country" data-ref="row-secret-anon-country">
+              <input id="field-secret-anon-country" class="component-checkbox" data-ref="input-secret-anon-country" type="checkbox"${draft.isAnonymousCountry ? ' checked' : ''} />
+              <div class="component-checkbox-row__content">
+                <span class="component-checkbox-row__title">${escapeHtml(i18n.t('canvas.country_anon_title'))}</span>
+                <span class="component-checkbox-row__desc">${escapeHtml(i18n.t('canvas.country_anon_desc'))}</span>
+              </div>
+            </label>
+
+            <div class="component-wizard__field" data-ref="wizard-author-field">
+              <label class="component-field-label" for="field-secret-author">${escapeHtml(i18n.t('canvas.field_author_name'))}</label>
+              <input id="field-secret-author" class="component-form-input" data-ref="input-secret-author" type="text" maxlength="80" value="${escapeHtml(draft.authorName)}" placeholder="${escapeHtml(i18n.t('canvas.field_author_placeholder'))}" />
+            </div>
+
+            <label class="component-checkbox-row" for="field-secret-anonymous" data-ref="row-secret-anonymous">
+              <input id="field-secret-anonymous" class="component-checkbox" data-ref="input-secret-anonymous" type="checkbox"${draft.isAnonymous ? ' checked' : ''} />
+              <div class="component-checkbox-row__content">
+                <span class="component-checkbox-row__title">${escapeHtml(i18n.t('canvas.identity_anon_title'))}</span>
+                <span class="component-checkbox-row__desc">${escapeHtml(i18n.t('canvas.identity_anon_desc'))}</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="component-wizard__stage is-hidden" data-ref="wizard-stage-3">
+            <div class="component-payment-modal" data-ref="pixel-payment-modal">
+              <div class="component-payment-modal__summary">
+                <div class="component-wizard__summary-info">
+                  <span class="component-wizard__summary-title" data-ref="wizard-payment-summary-title"></span>
+                  <span class="component-wizard__summary-meta" data-ref="wizard-payment-summary-meta"></span>
+                </div>
+                <span class="component-badge component-badge--sm">${escapeHtml(i18n.t('canvas.price_usd', { price: priceText }))}</span>
+              </div>
+              <div id="stripe-pixel-payment-element" class="component-payment-modal__element" data-ref="stripe-pixel-mount">
+                <div class="component-payment-modal__loading">${escapeHtml(i18n.t('canvas.payment_loading'))}</div>
+              </div>
+            </div>
           </div>
         </div>
       `,
       confirmClass: 'component-button--black',
-      confirmText: i18n.t('canvas.payment_confirm_btn', { price: priceText }),
-      description: i18n.t('canvas.payment_modal_desc', { x: targetPixel.x, y: targetPixel.y }),
+      confirmText: i18n.t('common.continue'),
+      description: i18n.t('canvas.wizard_stage_1_desc'),
       onClose: () => {
-        isPaymentModalOpen = false;
-        syncDrawerFormUi();
+        isWizardModalOpen = false;
+        activeWizardModal = null;
+        paymentMountSeq += 1;
+        countryDropdownCtrl?.destroy();
+        countryDropdownCtrl = null;
         if (mountedHandle) {
           mountedHandle.unmount();
           mountedHandle = null;
         }
       },
       onConfirm: async (inst) => {
+        if (stage === 1) {
+          if (draft.title.trim().length < 1 || draft.title.trim().length > 120) {
+            inst.showError(i18n.t('canvas.err_title_required'));
+            return false;
+          }
+          if (draft.message.trim().length < 1 || draft.message.trim().length > MAX_MESSAGE_LENGTH) {
+            inst.showError(i18n.t('canvas.err_message_required'));
+            return false;
+          }
+          goToStage(2);
+          return false;
+        }
+
+        if (stage === 2) {
+          if (!draft.isAnonymousCountry && draft.country.trim().length < 2) {
+            inst.showError(i18n.t('canvas.err_country_required'));
+            return false;
+          }
+          if (!draft.isAnonymous && draft.authorName.trim().length < 1) {
+            inst.showError(i18n.t('canvas.err_author_required'));
+            return false;
+          }
+          void enterPaymentStage();
+          return false;
+        }
+
         if (isSubmittingPayment) return false;
         if (!stripeInstance || !mountedHandle || !activePaymentIntentId) {
           inst.showError(i18n.t('canvas.payment_loading'));
@@ -604,6 +460,9 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
         const key = pixelKey(targetPixel.x, targetPixel.y);
         ownPurchasedPixelKeys.add(key);
         isSubmittingPayment = true;
+        if (secondaryBtn) {
+          secondaryBtn.disabled = true;
+        }
         inst.clearError();
         inst.setConfirmLoading(true, i18n.t('canvas.payment_processing'));
 
@@ -636,7 +495,7 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
           }, 15000);
 
           paintedPixels.set(pixelKey(serverRes.pixel.x, serverRes.pixel.y), serverRes.pixel);
-          resetDrawerInputs();
+          resetDraftAndSelection();
           toast.success(i18n.t('canvas.pixel_painted_success', { x: serverRes.pixel.x, y: serverRes.pixel.y }));
           return true;
         } catch (err: any) {
@@ -645,59 +504,329 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
           return false;
         } finally {
           isSubmittingPayment = false;
+          if (secondaryBtn) {
+            secondaryBtn.disabled = false;
+          }
           inst.setConfirmLoading(false);
         }
       },
+      showCancel: false,
+      showConfirm: true,
       size: 'md',
-      title: i18n.t('canvas.payment_modal_title', { x: targetPixel.x, y: targetPixel.y }),
+      title: i18n.t('canvas.drawer_title'),
     });
 
-    modal.setConfirmVisible(false);
+    activeWizardModal = modal;
 
-    try {
-      const intentRes = await postApi<PaymentIntentApiResponse>('/api/canvas/pixels/payment-intent', {
-        authorName: draft.isAnonymous ? null : draft.authorName.trim(),
-        canvasId: targetCanvas.id,
-        country: draft.country,
-        isAnonymous: draft.isAnonymous,
-        message: draft.message.trim(),
-        title: draft.title.trim(),
-        x: targetPixel.x,
-        y: targetPixel.y,
-      });
+    const wizardRoot = modal.body.querySelector<HTMLElement>('[data-ref="secret-wizard-modal"]');
+    const stage1El = wizardRoot?.querySelector<HTMLElement>('[data-ref="wizard-stage-1"]');
+    const stage2El = wizardRoot?.querySelector<HTMLElement>('[data-ref="wizard-stage-2"]');
+    const stage3El = wizardRoot?.querySelector<HTMLElement>('[data-ref="wizard-stage-3"]');
+    const titleInput = wizardRoot?.querySelector<HTMLInputElement>('[data-ref="input-secret-title"]');
+    const messageInput = wizardRoot?.querySelector<HTMLTextAreaElement>('[data-ref="input-secret-message"]');
+    const charCounterEl = wizardRoot?.querySelector<HTMLElement>('[data-ref="wizard-char-counter"]');
+    const countryFieldEl = wizardRoot?.querySelector<HTMLElement>('[data-ref="wizard-country-field"]');
+    const countryWrapper = wizardRoot?.querySelector<HTMLElement>('[data-ref="dropdown-wrapper-country"]') || null;
+    const countrySearch = wizardRoot?.querySelector<HTMLInputElement>('[data-ref="input-search-country"]');
+    const countryListEl = wizardRoot?.querySelector<HTMLElement>('[data-ref="list-countries"]');
+    const countryEmptyEl = wizardRoot?.querySelector<HTMLElement>('[data-ref="empty-countries"]');
+    const countrySelectedText = wizardRoot?.querySelector<HTMLElement>('[data-ref="country-selected-text"]');
+    const anonCountryCheckbox = wizardRoot?.querySelector<HTMLInputElement>('[data-ref="input-secret-anon-country"]');
+    const authorFieldEl = wizardRoot?.querySelector<HTMLElement>('[data-ref="wizard-author-field"]');
+    const authorInput = wizardRoot?.querySelector<HTMLInputElement>('[data-ref="input-secret-author"]');
+    const anonCheckbox = wizardRoot?.querySelector<HTMLInputElement>('[data-ref="input-secret-anonymous"]');
+    const summaryTitleEl = wizardRoot?.querySelector<HTMLElement>('[data-ref="wizard-payment-summary-title"]');
+    const summaryMetaEl = wizardRoot?.querySelector<HTMLElement>('[data-ref="wizard-payment-summary-meta"]');
 
-      if (!intentRes.ok || !intentRes.clientSecret || !intentRes.paymentIntentId) {
-        modal.showError(intentRes.error || i18n.t('common.error'));
-        return;
+    const modalActions = modal.backdrop.querySelector<HTMLElement>('[data-ref="modal-actions"]');
+    let secondaryBtn: HTMLButtonElement | null = null;
+    if (modalActions) {
+      secondaryBtn = document.createElement('button');
+      secondaryBtn.type = 'button';
+      secondaryBtn.className = 'component-button component-button--h34';
+      secondaryBtn.setAttribute('data-ref', 'btn-wizard-secondary');
+      if (modal.confirmBtn && modal.confirmBtn.parentElement === modalActions) {
+        modalActions.insertBefore(secondaryBtn, modal.confirmBtn);
+      } else {
+        modalActions.appendChild(secondaryBtn);
       }
-
-      const keyToUse = intentRes.publishableKey || publishableKey;
-      if (!keyToUse) {
-        modal.showError(i18n.t('canvas.payment_gateway_missing'));
-        return;
-      }
-
-      activePaymentIntentId = intentRes.paymentIntentId;
-      stripeInstance = await loadStripeSdk(keyToUse);
-
-      const mountPoint = modal.body.querySelector<HTMLElement>('[data-ref="stripe-pixel-mount"]');
-      if (!mountPoint || !document.body.contains(modal.backdrop)) {
-        return;
-      }
-
-      mountPoint.innerHTML = '';
-      mountedHandle = mountStripePaymentElement({
-        appearance: getStripeAppearance(),
-        clientSecret: intentRes.clientSecret,
-        mountPoint,
-        onReady: () => {
-          modal.setConfirmVisible(true);
-        },
-        stripe: stripeInstance,
-      });
-    } catch (err: any) {
-      modal.showError(err?.message || i18n.t('common.error'));
     }
+
+    const syncWizardUi = (): void => {
+      stage1El?.classList.toggle('is-hidden', stage !== 1);
+      stage2El?.classList.toggle('is-hidden', stage !== 2);
+      stage3El?.classList.toggle('is-hidden', stage !== 3);
+
+      if (stage === 1) {
+        modal.setDescription(escapeHtml(i18n.t('canvas.wizard_stage_1_desc')));
+      } else if (stage === 2) {
+        modal.setDescription(escapeHtml(i18n.t('canvas.wizard_stage_2_desc')));
+      } else {
+        modal.setDescription(escapeHtml(i18n.t('canvas.wizard_stage_3_desc', { x: targetPixel.x, y: targetPixel.y })));
+      }
+
+      if (charCounterEl) {
+        charCounterEl.textContent = i18n.t('canvas.char_count', {
+          count: draft.message.length,
+          max: MAX_MESSAGE_LENGTH,
+        });
+      }
+
+      if (countryFieldEl) {
+        countryFieldEl.classList.toggle('is-hidden', draft.isAnonymousCountry);
+      }
+
+      if (countrySelectedText) {
+        countrySelectedText.textContent = draft.country
+          ? getCountryName(draft.country)
+          : i18n.t('canvas.field_country_placeholder');
+      }
+
+      if (authorFieldEl) {
+        authorFieldEl.classList.toggle('is-hidden', draft.isAnonymous);
+      }
+
+      if (secondaryBtn) {
+        secondaryBtn.textContent = stage === 1 ? i18n.t('common.cancel') : i18n.t('common.back');
+      }
+
+      if (stage === 1) {
+        const valid = isStage1Valid();
+        modal.setConfirmVisible(true);
+        modal.setConfirmText(i18n.t('common.continue'));
+        if (modal.confirmBtn) {
+          modal.confirmBtn.disabled = !valid;
+          modal.confirmBtn.classList.toggle('is-disabled', !valid);
+        }
+      } else if (stage === 2) {
+        const valid = isStage2Valid();
+        modal.setConfirmVisible(true);
+        modal.setConfirmText(i18n.t('common.continue'));
+        if (modal.confirmBtn) {
+          modal.confirmBtn.disabled = !valid;
+          modal.confirmBtn.classList.toggle('is-disabled', !valid);
+        }
+      } else {
+        modal.setConfirmVisible(isPaymentReady);
+        modal.setConfirmText(i18n.t('canvas.payment_confirm_btn', { price: priceText }));
+        if (modal.confirmBtn) {
+          const disabled = !isPaymentReady || isSubmittingPayment;
+          modal.confirmBtn.disabled = disabled;
+          modal.confirmBtn.classList.toggle('is-disabled', disabled);
+        }
+      }
+    };
+
+    const goToStage = (nextStage: 1 | 2 | 3): void => {
+      modal.clearError();
+      stage = nextStage;
+      syncWizardUi();
+      if (nextStage === 1) {
+        requestAnimationFrame(() => {
+          titleInput?.focus();
+        });
+      }
+    };
+
+    const enterPaymentStage = async (): Promise<void> => {
+      modal.clearError();
+      stage = 3;
+      isPaymentReady = false;
+      activePaymentIntentId = '';
+      stripeInstance = null;
+      const currentSeq = ++paymentMountSeq;
+      if (mountedHandle) {
+        mountedHandle.unmount();
+        mountedHandle = null;
+      }
+
+      const resolvedCountry = draft.isAnonymousCountry ? ANONYMOUS_COUNTRY_CODE : draft.country;
+      const authorLabel = draft.isAnonymous ? i18n.t('canvas.anonymous_user') : draft.authorName.trim();
+      const countryLabel = getCountryName(resolvedCountry);
+      if (summaryTitleEl) {
+        summaryTitleEl.textContent = draft.title.trim();
+      }
+      if (summaryMetaEl) {
+        summaryMetaEl.textContent = `${authorLabel} · ${countryLabel}`;
+      }
+
+      const mountPoint = modal.backdrop.querySelector<HTMLElement>('[data-ref="stripe-pixel-mount"]');
+      if (mountPoint) {
+        mountPoint.innerHTML = `<div class="component-payment-modal__loading">${escapeHtml(i18n.t('canvas.payment_loading'))}</div>`;
+      }
+
+      syncWizardUi();
+
+      try {
+        const intentRes = await postApi<PaymentIntentApiResponse>('/api/canvas/pixels/payment-intent', {
+          authorName: draft.isAnonymous ? null : draft.authorName.trim(),
+          canvasId: targetCanvas.id,
+          country: resolvedCountry,
+          isAnonymous: draft.isAnonymous,
+          message: draft.message.trim(),
+          title: draft.title.trim(),
+          x: targetPixel.x,
+          y: targetPixel.y,
+        });
+
+        if (currentSeq !== paymentMountSeq || stage !== 3 || !document.body.contains(modal.backdrop)) {
+          return;
+        }
+
+        if (!intentRes.ok || !intentRes.clientSecret || !intentRes.paymentIntentId) {
+          modal.showError(intentRes.error || i18n.t('common.error'));
+          return;
+        }
+
+        const keyToUse = intentRes.publishableKey || publishableKey;
+        if (!keyToUse) {
+          modal.showError(i18n.t('canvas.payment_gateway_missing'));
+          return;
+        }
+
+        activePaymentIntentId = intentRes.paymentIntentId;
+        const sdk = await loadStripeSdk(keyToUse);
+
+        if (currentSeq !== paymentMountSeq || stage !== 3 || !document.body.contains(modal.backdrop)) {
+          return;
+        }
+
+        const activeMountPoint = modal.backdrop.querySelector<HTMLElement>('[data-ref="stripe-pixel-mount"]');
+        if (!activeMountPoint) {
+          return;
+        }
+
+        stripeInstance = sdk;
+        activeMountPoint.innerHTML = '';
+        mountedHandle = mountStripePaymentElement({
+          appearance: getStripeAppearance(),
+          clientSecret: intentRes.clientSecret,
+          mountPoint: activeMountPoint,
+          onReady: () => {
+            if (currentSeq !== paymentMountSeq || stage !== 3) return;
+            isPaymentReady = true;
+            syncWizardUi();
+          },
+          stripe: stripeInstance,
+        });
+      } catch (err: any) {
+        if (currentSeq !== paymentMountSeq || stage !== 3 || !document.body.contains(modal.backdrop)) {
+          return;
+        }
+        modal.showError(err?.message || i18n.t('common.error'));
+      }
+    };
+
+    const renderCountryOptions = (filter = ''): void => {
+      if (!countryListEl) return;
+      const needle = normalizeSearchText(filter);
+      const filtered = COUNTRIES.filter((country) => {
+        if (!needle) return true;
+        return (
+          normalizeSearchText(country.name).includes(needle) ||
+          normalizeSearchText(country.code).includes(needle)
+        );
+      });
+
+      if (countryEmptyEl) {
+        countryEmptyEl.classList.toggle('is-hidden', filtered.length > 0);
+      }
+
+      countryListEl.innerHTML = filtered
+        .map((country) => {
+          const isActive = draft.country.toUpperCase() === country.code.toUpperCase();
+          return `
+            <button type="button" class="component-menu__item component-menu__item--bordered${isActive ? ' is-active' : ''}" data-value="${escapeHtml(country.code)}">
+              <span class="component-menu__item-text">${escapeHtml(country.name)}</span>
+            </button>
+          `;
+        })
+        .join('');
+    };
+
+    renderCountryOptions('');
+
+    countrySearch?.addEventListener('input', (e) => {
+      renderCountryOptions((e.target as HTMLInputElement).value);
+    });
+
+    countryDropdownCtrl = setupDropdown(countryWrapper, {
+      onClose: () => {
+        if (countrySearch) {
+          countrySearch.value = '';
+        }
+        renderCountryOptions('');
+      },
+      onSelect: (code) => {
+        if (!code || code === draft.country) return;
+        draft.country = code;
+        modal.clearError();
+        syncWizardUi();
+      },
+    });
+
+    titleInput?.addEventListener('input', () => {
+      draft.title = titleInput.value;
+      modal.clearError();
+      syncWizardUi();
+    });
+
+    messageInput?.addEventListener('input', () => {
+      draft.message = messageInput.value;
+      modal.clearError();
+      syncWizardUi();
+    });
+
+    authorInput?.addEventListener('input', () => {
+      draft.authorName = authorInput.value;
+      modal.clearError();
+      syncWizardUi();
+    });
+
+    anonCountryCheckbox?.addEventListener('change', () => {
+      draft.isAnonymousCountry = Boolean(anonCountryCheckbox.checked);
+      if (draft.isAnonymousCountry) {
+        countryDropdownCtrl?.close();
+      }
+      modal.clearError();
+      syncWizardUi();
+    });
+
+    anonCheckbox?.addEventListener('change', () => {
+      draft.isAnonymous = Boolean(anonCheckbox.checked);
+      if (!draft.isAnonymous && !draft.authorName && currentUser?.username) {
+        draft.authorName = currentUser.username;
+        if (authorInput) {
+          authorInput.value = draft.authorName;
+        }
+      }
+      modal.clearError();
+      syncWizardUi();
+    });
+
+    secondaryBtn?.addEventListener('click', () => {
+      if (isSubmittingPayment) return;
+      if (stage === 1) {
+        modal.close();
+        return;
+      }
+      if (stage === 2) {
+        countryDropdownCtrl?.close();
+        goToStage(1);
+        return;
+      }
+      paymentMountSeq += 1;
+      if (mountedHandle) {
+        mountedHandle.unmount();
+        mountedHandle = null;
+      }
+      stripeInstance = null;
+      activePaymentIntentId = '';
+      isPaymentReady = false;
+      goToStage(2);
+    });
+
+    syncWizardUi();
   };
 
   const scheduleDraw = (): void => {
@@ -768,6 +897,17 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     }
     if (btnOpenLatestSnapshotLabel) {
       btnOpenLatestSnapshotLabel.textContent = i18n.t('canvas.view_snapshot');
+    }
+    if (hudBottomEl) {
+      hudBottomEl.classList.toggle('is-hidden', !activeCanvas || activeCanvas.is_completed);
+    }
+    if (btnAddSecret) {
+      const hasPixel = Boolean(selectedPixel);
+      const tooltipText = hasPixel ? i18n.t('canvas.add_secret') : i18n.t('canvas.select_pixel_tooltip');
+      btnAddSecret.classList.toggle('component-button--soft-disabled', !hasPixel);
+      btnAddSecret.setAttribute('aria-disabled', hasPixel ? 'false' : 'true');
+      btnAddSecret.setAttribute('data-tooltip', tooltipText);
+      btnAddSecret.setAttribute('aria-label', tooltipText);
     }
 
     if (activeCanvas) {
@@ -987,9 +1127,7 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
       const sx = offsetX + selectedPixel.x * scale;
       const sy = offsetY + selectedPixel.y * scale;
       const selWidth = Math.max(2, Math.min(4, scale * 0.16));
-      ctx.fillStyle = 'rgba(17, 24, 39, 0.16)';
-      ctx.fillRect(sx, sy, scale, scale);
-      ctx.strokeStyle = '#111827';
+      ctx.strokeStyle = '#000000';
       ctx.lineWidth = selWidth;
       ctx.strokeRect(sx, sy, scale, scale);
     }
@@ -1011,10 +1149,8 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
   ): void => {
     const prevKey = activeCanvas ? `${activeCanvas.id}:${activeCanvas.width}x${activeCanvas.height}` : '';
     const prevCompleted = Boolean(activeCanvas?.is_completed);
-    const prevSnapshotUuid = activeCanvas?.latest_snapshot_uuid || null;
     const nextKey = nextCanvas ? `${nextCanvas.id}:${nextCanvas.width}x${nextCanvas.height}` : '';
     const nextCompleted = Boolean(nextCanvas?.is_completed);
-    const nextSnapshotUuid = nextCanvas?.latest_snapshot_uuid || null;
     activeCanvas = nextCanvas;
 
     paintedPixels.clear();
@@ -1026,22 +1162,16 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
       selectedPixel = null;
       lastRandomPixelId = null;
       hasInitialFit = false;
+      activeWizardModal?.close();
       syncCanvasResolution();
       fitCanvasToViewport();
     } else {
       if (nextCompleted || (selectedPixel && paintedPixels.has(pixelKey(selectedPixel.x, selectedPixel.y)))) {
         selectedPixel = null;
+        activeWizardModal?.close();
       }
       updateHud();
       scheduleDraw();
-    }
-
-    if (prevCompleted !== nextCompleted || prevSnapshotUuid !== nextSnapshotUuid) {
-      layoutNav.setGeneralDrawerRenderer((bodyEl, footerEl) => {
-        renderDrawerForm(bodyEl, footerEl);
-      });
-    } else {
-      syncDrawerFormUi();
     }
 
     if (showToast) {
@@ -1114,7 +1244,8 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
               selectedPixel.y === payload.pixel.y
             ) {
               selectedPixel = null;
-              syncDrawerFormUi();
+              activeWizardModal?.close();
+              updateHud();
               toast.warning(i18n.t('canvas.pixel_taken_notice'));
             } else {
               toast.info(i18n.t('canvas.pixel_live_painted', { x: payload.pixel.x, y: payload.pixel.y }));
@@ -1248,8 +1379,7 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     }
 
     selectedPixel = { x: hoveredPixel.x, y: hoveredPixel.y };
-    syncDrawerFormUi();
-    layoutNav.openGeneralDrawer();
+    updateHud();
     scheduleDraw();
   };
 
@@ -1308,6 +1438,11 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
     fitCanvasToViewport();
   });
 
+  btnAddSecret?.addEventListener('click', () => {
+    if (!selectedPixel) return;
+    openSecretWizardModal();
+  });
+
   const resizeObserver = new ResizeObserver(() => {
     syncCanvasResolution();
     if (activeCanvas && !hasInitialFit && viewportWidth > 0 && viewportHeight > 0) {
@@ -1322,20 +1457,12 @@ async function createHomeView(_navigate?: (path: string) => void): Promise<HTMLE
 
   const removeLangListener = i18n.onLanguageChange(() => {
     updateHud();
-    if (drawerFormRoot && drawerFormRoot.parentElement) {
-      renderDrawerForm(drawerFormRoot.parentElement, drawerFooterRoot);
-    }
-  });
-
-  layoutNav.setGeneralDrawerRenderer((bodyEl, footerEl) => {
-    renderDrawerForm(bodyEl, footerEl);
   });
 
   registerViewCleanup(container, () => {
     isDisposed = true;
-    countryDropdownCtrl?.destroy();
-    countryDropdownCtrl = null;
-    layoutNav.setGeneralDrawerRenderer(null);
+    activeWizardModal?.close();
+    activeWizardModal = null;
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
