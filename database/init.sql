@@ -190,7 +190,13 @@ CREATE TABLE IF NOT EXISTS admin_audit_logs (
 
 INSERT IGNORE INTO apps (code, slug, name, description, base_url, icon, db_name, is_admin_app, allow_self_registration, is_active) VALUES
   ('board_app_template', 'boardAppTemplate', 'Board App Template', 'Base BoardStack workspace application template.', 'http://localhost:3000', 'home', 'boardstack_app_template', FALSE, TRUE, TRUE),
-  ('board_app_admin', 'boardAppAdmin', 'Board App Admin', 'Centralized administration console for BoardStack applications.', 'http://localhost:3001', 'shield', NULL, TRUE, FALSE, TRUE);
+  ('board_app_admin', 'boardAppAdmin', 'Board App Admin', 'Centralized administration console for BoardStack applications.', 'http://localhost:3001', 'shield', NULL, TRUE, FALSE, TRUE),
+  ('spriteboard', 'spriteboard', 'SpriteBoard', 'Collaborative pixel canvas workspace.', 'http://localhost:3002', 'grid_view', 'boardstack_spriteboard', FALSE, TRUE, TRUE);
+
+INSERT IGNORE INTO app_admin_pages (app_id, module_key, label_key, icon, route_path, required_permission, sort_order, is_enabled)
+SELECT a.id, 'spriteboard_canvases', 'admin.pages.spriteboard_canvases', 'grid_view', '/spriteboard/canvases', 'spriteboard:canvases:view', 10, TRUE
+FROM apps a
+WHERE a.code = 'spriteboard';
 
 INSERT IGNORE INTO roles (code, name, description, category, default_scope, can_access_admin, is_default, is_system) VALUES
   ('SUPER_ADMIN', 'Super Admin', 'Full platform-wide administrative access.', 'platform', 'global', TRUE, FALSE, TRUE),
@@ -272,7 +278,9 @@ INSERT IGNORE INTO permissions (code, name, description, category, scope_type) V
   ('backups:view', 'View Database Backups', 'Inspect database backup targets, history, and schedule', 'operations', 'global'),
   ('backups:manage', 'Manage Database Backups', 'Create, verify, download, delete backups and configure retention schedule', 'operations', 'global'),
   ('hr:view', 'HR Recruitment', 'Manage recruitment pipelines and candidate onboarding', 'hr', 'global'),
-  ('hr:manage', 'HR Management', 'Manage human resources, hiring, and compensation', 'hr', 'global');
+  ('hr:manage', 'HR Management', 'Manage human resources, hiring, and compensation', 'hr', 'global'),
+  ('spriteboard:canvases:view', 'View SpriteBoard Canvases', 'Inspect SpriteBoard canvases and active canvas state', 'spriteboard', 'app'),
+  ('spriteboard:canvases:manage', 'Manage SpriteBoard Canvases', 'Create, update, activate, deactivate, and delete SpriteBoard canvases', 'spriteboard', 'app');
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.code = 'SUPER_ADMIN';
@@ -290,7 +298,8 @@ WHERE r.code = 'PLATFORM_ADMIN'
     'admin:users:view', 'admin:users:manage', 'admin:users:provision',
     'admin:roles:view', 'admin:roles:assign', 'audit:read',
     'billing:view', 'operations:view', 'operations:manage', 'data:analytics',
-    'backups:view', 'backups:manage'
+    'backups:view', 'backups:manage',
+    'spriteboard:canvases:view', 'spriteboard:canvases:manage'
   );
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
@@ -443,7 +452,7 @@ WHERE r.code = 'OPERATIONS_AGENT'
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
 WHERE r.code = 'OPERATIONS_MANAGER'
-  AND p.code IN ('admin:access', 'admin:overview:view', 'admin:users:view', 'admin:users:manage', 'operations:view', 'operations:manage', 'workflows:manage', 'audit:read');
+  AND p.code IN ('admin:access', 'admin:overview:view', 'admin:users:view', 'admin:users:manage', 'operations:view', 'operations:manage', 'workflows:manage', 'audit:read', 'spriteboard:canvases:view', 'spriteboard:canvases:manage');
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
@@ -528,4 +537,132 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_user_date (user_id, created_at DESC),
   INDEX idx_purchases_session (stripe_session_id),
   INDEX idx_purchases_subscription (stripe_subscription_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE DATABASE IF NOT EXISTS boardstack_spriteboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE boardstack_spriteboard;
+
+CREATE TABLE IF NOT EXISTS user_app_profiles (
+  user_id INT PRIMARY KEY,
+  subscription_tier VARCHAR(20) NOT NULL DEFAULT 'free',
+  subscription_status VARCHAR(50) NOT NULL DEFAULT 'inactive',
+  subscription_period_end DATETIME NULL,
+  stripe_customer_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  storage_used_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  storage_limit_bytes BIGINT UNSIGNED NOT NULL DEFAULT 5368709120,
+  ai_tokens_balance INT UNSIGNED NOT NULL DEFAULT 100,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_uap_tier_status (subscription_tier, subscription_status),
+  INDEX idx_uap_stripe_customer (stripe_customer_id),
+  INDEX idx_uap_stripe_sub (stripe_subscription_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  plan_id VARCHAR(50) NOT NULL,
+  billing_type VARCHAR(50) NOT NULL,
+  billing_period VARCHAR(50) NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  currency VARCHAR(10) DEFAULT 'USD',
+  status VARCHAR(50) NOT NULL DEFAULT 'active',
+  stripe_customer_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  stripe_payment_intent_id VARCHAR(255) NULL,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  current_period_start DATETIME NOT NULL,
+  current_period_end DATETIME NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_sub_status (status),
+  INDEX idx_sub_user_status (user_id, status),
+  INDEX idx_sub_payment_intent (stripe_payment_intent_id),
+  INDEX idx_sub_subscription_id (stripe_subscription_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS purchases (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  plan_id VARCHAR(50) NOT NULL,
+  billing_type VARCHAR(50) NOT NULL DEFAULT 'recurring',
+  billing_period VARCHAR(50) NOT NULL,
+  amount_total DECIMAL(10, 2) NOT NULL,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  status VARCHAR(50) NOT NULL DEFAULT 'completed',
+  stripe_session_id VARCHAR(255) NULL,
+  stripe_payment_intent_id VARCHAR(255) NULL,
+  stripe_subscription_id VARCHAR(255) NULL,
+  stripe_customer_id VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE INDEX idx_purchases_intent (stripe_payment_intent_id),
+  INDEX idx_purchases_user_date (user_id, created_at DESC),
+  INDEX idx_purchases_session (stripe_session_id),
+  INDEX idx_purchases_subscription (stripe_subscription_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvases (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  uuid CHAR(36) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  width INT UNSIGNED NOT NULL,
+  height INT UNSIGNED NOT NULL,
+  pixel_price_cents INT UNSIGNED NOT NULL DEFAULT 100,
+  template_image VARCHAR(255) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT FALSE,
+  active_slot TINYINT GENERATED ALWAYS AS (IF(is_active, 1, NULL)) STORED,
+  created_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_canvases_single_active (active_slot),
+  INDEX idx_canvases_active (is_active),
+  INDEX idx_canvases_created (created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_pixels (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  canvas_id INT NOT NULL,
+  x INT UNSIGNED NOT NULL,
+  y INT UNSIGNED NOT NULL,
+  color VARCHAR(16) NOT NULL DEFAULT '#ef4444',
+  title VARCHAR(120) NOT NULL,
+  message TEXT NOT NULL,
+  country VARCHAR(80) NOT NULL,
+  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  author_name VARCHAR(80) NULL,
+  user_id INT NULL,
+  price_cents INT UNSIGNED NOT NULL DEFAULT 100,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  stripe_payment_intent_id VARCHAR(255) NOT NULL UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_canvas_pixel_coord (canvas_id, x, y),
+  INDEX idx_canvas_pixels_canvas (canvas_id),
+  INDEX idx_canvas_pixels_user (user_id),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pixel_orders (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  canvas_id INT NOT NULL,
+  x INT UNSIGNED NOT NULL,
+  y INT UNSIGNED NOT NULL,
+  color VARCHAR(16) NOT NULL DEFAULT '#ef4444',
+  title VARCHAR(120) NOT NULL,
+  message TEXT NOT NULL,
+  country VARCHAR(80) NOT NULL,
+  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  author_name VARCHAR(80) NULL,
+  user_id INT NULL,
+  price_cents INT UNSIGNED NOT NULL DEFAULT 100,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  stripe_payment_intent_id VARCHAR(255) NOT NULL UNIQUE,
+  status ENUM('pending', 'completed', 'failed', 'refunded') NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_pixel_orders_canvas_coord (canvas_id, x, y, status),
+  INDEX idx_pixel_orders_status (status),
+  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

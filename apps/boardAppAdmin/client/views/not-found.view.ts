@@ -27,7 +27,7 @@ async function createNotFoundView(
     `;
 
   const pathBadgeHtml = options.requestedPath
-    ? `<code class="component-badge component-badge--mono" data-ref="not-found-path">${escapeHtml(options.requestedPath)}</code>`
+    ? `<code class="component-badge component-badge--sm" data-ref="not-found-path">${escapeHtml(options.requestedPath)}</code>`
     : '';
 
   const primaryTarget = isAuthenticated ? '/' : '/login';

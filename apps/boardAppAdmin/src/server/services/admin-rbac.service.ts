@@ -53,7 +53,9 @@ async function invalidateAdminUserCaches(userId: number): Promise<void> {
       `user:cache:${userId}`,
       `user:cache:board_app_template:${userId}`,
       `user:cache:board_app_admin:${userId}`,
-      `user:sub:board_app_template:${userId}`
+      `user:cache:spriteboard:${userId}`,
+      `user:sub:board_app_template:${userId}`,
+      `user:sub:spriteboard:${userId}`
     );
   } catch {}
 }

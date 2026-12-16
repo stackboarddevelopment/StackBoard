@@ -82,6 +82,7 @@ function openModal(options: ModalOptions = {}): ModalInstance {
   const dragZone = backdrop.querySelector<HTMLElement>('[data-ref="modal-drag-zone"]');
 
   let isClosing = false;
+  let isConfirmRunning = false;
 
   const modalInstance: ModalInstance = {
     backdrop,
@@ -174,7 +175,7 @@ function openModal(options: ModalOptions = {}): ModalInstance {
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && activeModals[activeModals.length - 1] === modalInstance) {
       e.preventDefault();
       modalInstance.close();
     }
@@ -194,13 +195,19 @@ function openModal(options: ModalOptions = {}): ModalInstance {
   });
 
   confirmBtn?.addEventListener('click', async () => {
-    if (onConfirm) {
-      const shouldClose = await onConfirm(modalInstance);
-      if (shouldClose !== false) {
+    if (isConfirmRunning) return;
+    isConfirmRunning = true;
+    try {
+      if (onConfirm) {
+        const shouldClose = await onConfirm(modalInstance);
+        if (shouldClose !== false) {
+          modalInstance.close();
+        }
+      } else {
         modalInstance.close();
       }
-    } else {
-      modalInstance.close();
+    } finally {
+      isConfirmRunning = false;
     }
   });
 
@@ -210,6 +217,7 @@ function openModal(options: ModalOptions = {}): ModalInstance {
     }
   });
 
+  backdrop.style.zIndex = String(2000 + (activeModals.length + 1) * 10);
   document.body.appendChild(backdrop);
   document.body.classList.add('modal-open');
   activeModals.push(modalInstance);
@@ -283,6 +291,7 @@ function openCustomModal(options: {
   const errorBanner = backdrop.querySelector<HTMLElement>('[data-ref*="error"]');
 
   let isClosing = false;
+  let isConfirmRunning = false;
 
   const modalInstance: ModalInstance = {
     backdrop,
@@ -362,7 +371,7 @@ function openCustomModal(options: {
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && activeModals[activeModals.length - 1] === modalInstance) {
       e.preventDefault();
       modalInstance.close();
     }
@@ -382,6 +391,7 @@ function openCustomModal(options: {
     }
   });
 
+  backdrop.style.zIndex = String(2000 + (activeModals.length + 1) * 10);
   document.body.appendChild(backdrop);
   document.body.classList.add('modal-open');
   activeModals.push(modalInstance);

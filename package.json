@@ -8,23 +8,28 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspace=@boardstack/shared && npm run build --workspace=board-app-template && npm run build --workspace=board-app-admin",
+    "build": "npm run build --workspace=@boardstack/shared && npm run build --workspace=board-app-template && npm run build --workspace=board-app-admin && npm run build --workspace=spriteboard",
     "build:admin": "npm run build --workspace=@boardstack/shared && npm run build --workspace=board-app-admin",
     "build:client": "npm run build --workspace=@boardstack/shared && npm run build:client --workspace=board-app-template",
     "build:server": "npm run build --workspace=@boardstack/shared && npm run build:server --workspace=board-app-template",
     "build:shared": "npm run build --workspace=@boardstack/shared",
+    "build:spriteboard": "npm run build --workspace=@boardstack/shared && npm run build --workspace=spriteboard",
     "build:template": "npm run build --workspace=@boardstack/shared && npm run build --workspace=board-app-template",
     "dev": "npm run dev --workspace=board-app-template",
     "dev:admin": "npm run dev --workspace=board-app-admin",
     "dev:admin:server": "npm run dev:server --workspace=board-app-admin",
     "dev:server": "npm run dev:server --workspace=board-app-template",
+    "dev:spriteboard": "npm run dev --workspace=spriteboard",
+    "dev:spriteboard:server": "npm run dev:server --workspace=spriteboard",
     "dev:template": "npm run dev --workspace=board-app-template",
     "dev:template:server": "npm run dev:server --workspace=board-app-template",
     "start": "npm run start --workspace=board-app-template",
     "start:admin": "npm run start --workspace=board-app-admin",
+    "start:spriteboard": "npm run start --workspace=spriteboard",
     "start:template": "npm run start --workspace=board-app-template",
-    "typecheck": "npm run build --workspace=@boardstack/shared && npm run typecheck --workspace=board-app-template && npm run typecheck --workspace=board-app-admin",
+    "typecheck": "npm run build --workspace=@boardstack/shared && npm run typecheck --workspace=board-app-template && npm run typecheck --workspace=board-app-admin && npm run typecheck --workspace=spriteboard",
     "typecheck:admin": "npm run build --workspace=@boardstack/shared && npm run typecheck --workspace=board-app-admin",
+    "typecheck:spriteboard": "npm run build --workspace=@boardstack/shared && npm run typecheck --workspace=spriteboard",
     "typecheck:template": "npm run build --workspace=@boardstack/shared && npm run typecheck --workspace=board-app-template"
   }
 }

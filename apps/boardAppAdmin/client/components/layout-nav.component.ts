@@ -5,6 +5,7 @@ import { createNotFoundView } from '../views/not-found.view.js';
 import { createSettingsAccessibilityView } from '../views/settings/settings-accessibility.view.js';
 import { createSettingsAccountView } from '../views/settings/settings-account.view.js';
 import { createSettingsSecurityView } from '../views/settings/settings-security.view.js';
+import { createSpriteboardCanvasesView } from '../views/spriteboard/spriteboard-canvases.view.js';
 import {
   currentUser,
   fetchCurrentUser,
@@ -155,8 +156,9 @@ class LayoutNavController {
     if (Object.prototype.hasOwnProperty.call(ROUTES, cleanPath)) {
       return true;
     }
-    const activeScope = adminContextService.getActiveScope();
-    return Boolean(activeScope?.pages.some((p) => p.route_path === cleanPath));
+    return adminContextService
+      .getAccessibleScopes()
+      .some((scope) => scope.pages.some((p) => p.route_path === cleanPath));
   }
 
   private resolveRoute(rawPath: string): RouteConfig {
@@ -165,10 +167,16 @@ class LayoutNavController {
     if (Object.prototype.hasOwnProperty.call(ROUTES, clean)) {
       return ROUTES[clean];
     }
+    const scopes = adminContextService.getAccessibleScopes();
     const activeScope = adminContextService.getActiveScope();
-    const matchedPage = activeScope?.pages.find((p) => p.route_path === clean);
-    if (matchedPage) {
-      return { path: matchedPage.route_path, titleKey: matchedPage.label_key };
+    const orderedScopes = activeScope
+      ? [activeScope, ...scopes.filter((s) => s.code !== activeScope.code)]
+      : scopes;
+    for (const scope of orderedScopes) {
+      const matchedPage = scope.pages.find((p) => p.route_path === clean);
+      if (matchedPage) {
+        return { path: matchedPage.route_path, titleKey: matchedPage.label_key };
+      }
     }
     return {
       isNotFound: true,
@@ -496,6 +504,15 @@ class LayoutNavController {
       cleanPath = '/';
     }
 
+    if (isKnown && !this.isAuthRoute(cleanPath) && !this.isSettingsRoute(cleanPath) && cleanPath !== '/') {
+      const matchingScope = adminContextService
+        .getAccessibleScopes()
+        .find((scope) => scope.pages.some((p) => cleanPath === p.route_path || cleanPath.startsWith(`${p.route_path}/`)));
+      if (matchingScope && adminContextService.getActiveScope()?.code !== matchingScope.code) {
+        adminContextService.setActiveScope(matchingScope.code);
+      }
+    }
+
     const activeScope = adminContextService.getActiveScope();
     if (isKnown && !this.isAuthRoute(cleanPath) && !this.isSettingsRoute(cleanPath) && activeScope) {
       if (activeScope.pages.length === 0) {
@@ -622,6 +639,8 @@ class LayoutNavController {
             nextView = await createSettingsSecurityView((p) => this.navigate(p));
           } else if (targetRoute.path === '/settings/accessibility') {
             nextView = await createSettingsAccessibilityView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/spriteboard/canvases') {
+            nextView = await createSpriteboardCanvasesView((p) => this.navigate(p));
           } else {
             const emptyView = document.createElement('div');
             emptyView.className = 'component-container';
