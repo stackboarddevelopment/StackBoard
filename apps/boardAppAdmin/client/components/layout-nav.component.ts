@@ -394,13 +394,17 @@ class LayoutNavController {
     }
   }
 
+  private isMobileViewport(): boolean {
+    return window.matchMedia('(max-width: 768px)').matches;
+  }
+
   private bindEvents(): void {
     this.railCenterSectionEl?.addEventListener('click', (e: MouseEvent) => {
       const targetEl = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-route]');
       const route = targetEl?.getAttribute('data-route');
       if (!route) return;
       e.preventDefault();
-      if (window.innerWidth <= 768 && this.isDrawerOpen) {
+      if (this.isMobileViewport() && this.isDrawerOpen) {
         this.setDrawerOpen(false);
       }
       void this.navigate(route);
@@ -411,7 +415,7 @@ class LayoutNavController {
       const route = targetEl?.getAttribute('data-route');
       if (!route) return;
       e.preventDefault();
-      if (window.innerWidth <= 768) {
+      if (this.isMobileViewport()) {
         this.setDrawerOpen(false);
       }
       void this.navigate(route);
@@ -430,13 +434,17 @@ class LayoutNavController {
       }
     });
 
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 768 && (drawerBackdrop?.classList.contains('is-open') || this.isDrawerClosing)) {
+    const syncDrawerBackdropForViewport = () => {
+      const isMobile = this.isMobileViewport();
+      if (!isMobile && (drawerBackdrop?.classList.contains('is-open') || this.isDrawerClosing)) {
         if (this.drawerCloseTimer) {
           clearTimeout(this.drawerCloseTimer);
           this.drawerCloseTimer = null;
         }
         this.isDrawerClosing = false;
+        if (!this.isDrawerOpen) {
+          this.drawerEl?.classList.remove('is-open');
+        }
         this.drawerEl?.style.removeProperty('transform');
         this.drawerEl?.style.removeProperty('transition');
         this.drawerEl?.style.removeProperty('opacity');
@@ -444,10 +452,10 @@ class LayoutNavController {
         drawerBackdrop?.style.removeProperty('background-color');
         drawerBackdrop?.style.removeProperty('opacity');
         drawerBackdrop?.style.removeProperty('transition');
-        if (document.querySelectorAll('.component-menu-backdrop.is-open, .component-modal-backdrop.is-open').length === 0) {
+        if (document.querySelectorAll('.component-menu-backdrop.is-open, .component-menu-backdrop--drawer.is-open, .component-modal-backdrop.is-open').length === 0) {
           document.body.classList.remove('dropdown-open');
         }
-      } else if (window.innerWidth <= 768 && this.isDrawerOpen && !this.isDrawerClosing) {
+      } else if (isMobile && this.isDrawerOpen && !this.isDrawerClosing) {
         if (drawerBackdrop && !drawerBackdrop.classList.contains('is-open')) {
           drawerBackdrop.style.removeProperty('background-color');
           drawerBackdrop.style.removeProperty('opacity');
@@ -456,7 +464,13 @@ class LayoutNavController {
         }
         document.body.classList.add('dropdown-open');
       }
-    });
+    };
+
+    window.addEventListener('resize', syncDrawerBackdropForViewport);
+    const mobileMediaQuery = window.matchMedia('(max-width: 768px)');
+    if (typeof mobileMediaQuery.addEventListener === 'function') {
+      mobileMediaQuery.addEventListener('change', syncDrawerBackdropForViewport);
+    }
 
     this.toggleBtn?.addEventListener('click', (e: MouseEvent) => {
       e.preventDefault();
@@ -691,7 +705,7 @@ class LayoutNavController {
         this.renderDynamicNavigation();
         this.drawerEl.classList.add('is-open');
       }
-      if (window.innerWidth <= 768) {
+      if (this.isMobileViewport()) {
         if (drawerBackdrop) {
           drawerBackdrop.style.removeProperty('background-color');
           drawerBackdrop.style.removeProperty('opacity');
@@ -726,7 +740,7 @@ class LayoutNavController {
       }
     };
 
-    if (window.innerWidth <= 768 && (this.drawerEl.classList.contains('is-open') || drawerBackdrop?.classList.contains('is-open'))) {
+    if (this.isMobileViewport() && (this.drawerEl.classList.contains('is-open') || drawerBackdrop?.classList.contains('is-open'))) {
       if (this.isDrawerClosing) return;
       if (this.drawerCloseTimer) {
         clearTimeout(this.drawerCloseTimer);

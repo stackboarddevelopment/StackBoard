@@ -171,6 +171,10 @@ class LayoutNavController {
     this.appLayoutEl?.querySelectorAll('.component-container--auth, [data-ref="auth-layout"]').forEach((el) => el.remove());
   }
 
+  private isMobileViewport(): boolean {
+    return window.matchMedia('(max-width: 768px)').matches;
+  }
+
   private bindEvents(): void {
     const drawerDragZone = this.drawerEl?.querySelector<HTMLElement>('[data-ref="drawer-drag-zone"]');
     const drawerBackdrop = document.querySelector<HTMLElement>('[data-ref="drawer-backdrop"]');
@@ -185,13 +189,17 @@ class LayoutNavController {
       }
     });
 
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > 768 && (drawerBackdrop?.classList.contains('is-open') || this.isDrawerClosing)) {
+    const syncDrawerBackdropForViewport = () => {
+      const isMobile = this.isMobileViewport();
+      if (!isMobile && (drawerBackdrop?.classList.contains('is-open') || this.isDrawerClosing)) {
         if (this.drawerCloseTimer) {
           clearTimeout(this.drawerCloseTimer);
           this.drawerCloseTimer = null;
         }
         this.isDrawerClosing = false;
+        if (!this.isDrawerOpen) {
+          this.drawerEl?.classList.remove('is-open');
+        }
         this.drawerEl?.style.removeProperty('transform');
         this.drawerEl?.style.removeProperty('transition');
         this.drawerEl?.style.removeProperty('opacity');
@@ -199,11 +207,25 @@ class LayoutNavController {
         drawerBackdrop?.style.removeProperty('background-color');
         drawerBackdrop?.style.removeProperty('opacity');
         drawerBackdrop?.style.removeProperty('transition');
-        if (document.querySelectorAll('.component-menu-backdrop.is-open, .dropdown-backdrop.is-open, .modal-backdrop.is-open').length === 0) {
+        if (document.querySelectorAll('.component-menu-backdrop.is-open, .dropdown-backdrop.is-open, .drawer-backdrop.is-open, .modal-backdrop.is-open').length === 0) {
           document.body.classList.remove('dropdown-open');
         }
+      } else if (isMobile && this.isDrawerOpen && !this.isDrawerClosing) {
+        if (drawerBackdrop && !drawerBackdrop.classList.contains('is-open')) {
+          drawerBackdrop.style.removeProperty('background-color');
+          drawerBackdrop.style.removeProperty('opacity');
+          drawerBackdrop.style.removeProperty('transition');
+          drawerBackdrop.classList.add('is-open');
+        }
+        document.body.classList.add('dropdown-open');
       }
-    });
+    };
+
+    window.addEventListener('resize', syncDrawerBackdropForViewport);
+    const mobileMediaQuery = window.matchMedia('(max-width: 768px)');
+    if (typeof mobileMediaQuery.addEventListener === 'function') {
+      mobileMediaQuery.addEventListener('change', syncDrawerBackdropForViewport);
+    }
 
     if (this.toggleBtn) {
       this.toggleBtn.addEventListener('click', (e: MouseEvent) => {
@@ -500,7 +522,7 @@ class LayoutNavController {
         this.renderDrawerContent();
         this.drawerEl.classList.add('is-open');
       }
-      if (window.innerWidth <= 768) {
+      if (this.isMobileViewport()) {
         if (drawerBackdrop) {
           drawerBackdrop.style.removeProperty('background-color');
           drawerBackdrop.style.removeProperty('opacity');
@@ -540,7 +562,7 @@ class LayoutNavController {
       }
     };
 
-    if (window.innerWidth <= 768 && (this.drawerEl.classList.contains('is-open') || drawerBackdrop?.classList.contains('is-open'))) {
+    if (this.isMobileViewport() && (this.drawerEl.classList.contains('is-open') || drawerBackdrop?.classList.contains('is-open'))) {
       if (this.isDrawerClosing) return;
       if (this.drawerCloseTimer) {
         clearTimeout(this.drawerCloseTimer);

@@ -511,11 +511,13 @@
 
   .component-menu-backdrop.is-open,
   .component-menu-backdrop--drawer.is-open,
+  .component-menu-backdrop--drawer:has(> .component-drawer.is-open),
   .component-dropdown .component-menu-backdrop.is-open,
   .component-dropdown.is-open .component-menu-backdrop,
   .component-rail__user-box .component-menu-backdrop.is-open,
   .dropdown-backdrop.is-open,
   .drawer-backdrop.is-open,
+  .drawer-backdrop:has(> .component-drawer.is-open),
   .dropdown-wrapper .dropdown-backdrop.is-open,
   .dropdown-wrapper.is-open .dropdown-backdrop,
   .component-rail__user-box .dropdown-backdrop.is-open {
