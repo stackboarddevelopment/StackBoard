@@ -22,6 +22,7 @@ interface AppConfig {
     port: number;
     user: string;
   };
+  frankfurterUrl: string;
   googleOAuth: {
     callbackUrl: string;
     clientId: string;
@@ -95,6 +96,7 @@ const config: AppConfig = {
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || '',
   },
+  frankfurterUrl: process.env.FRANKFURTER_URL || '',
   googleOAuth: {
     callbackUrl: process.env.GOOGLE_CALLBACK_URL || '',
     clientId: process.env.GOOGLE_CLIENT_ID || '',

@@ -169,6 +169,18 @@ async function deleteApi<T = any>(url: string, body?: any): Promise<T> {
   return parseApiResponse<T>(res);
 }
 
+async function putApi<T = any>(url: string, body?: any): Promise<T> {
+  const res = await fetch(url, {
+    body: body ? JSON.stringify(body) : undefined,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-App-Language': i18n.getLanguage(),
+    },
+    method: 'PUT',
+  });
+  return parseApiResponse<T>(res);
+}
+
 async function fetchCurrentUser(): Promise<AuthStateResponse> {
   try {
     const data = await getApi<AuthStateResponse>('/api/auth/me');
@@ -285,6 +297,7 @@ export {
   onAuthChange,
   postApi,
   postFormApi,
+  putApi,
   setAuthState,
   setCachedPreferences,
   switchAccountApi

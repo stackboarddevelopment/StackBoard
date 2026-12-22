@@ -1,8 +1,24 @@
-type AlarmSoundId = 'bell' | 'chime' | 'classic' | 'digital' | 'radar';
+import { i18n } from '../i18n/i18n.service.js';
+
+type BuiltinAlarmSoundId = 'bell' | 'chime' | 'classic' | 'digital' | 'radar';
+type AlarmSoundId = BuiltinAlarmSoundId | `custom:${number}` | string;
 
 interface AlarmSoundOption {
   id: AlarmSoundId;
-  labelKey: string;
+  isCustom?: boolean;
+  label?: string;
+  labelKey?: string;
+  url?: string;
+}
+
+interface CustomSoundItem {
+  durationSec: number;
+  id: string;
+  mimeType: string;
+  name: string;
+  numericId: number;
+  sizeBytes: number;
+  url: string;
 }
 
 const ALARM_SOUNDS: AlarmSoundOption[] = [
@@ -15,6 +31,38 @@ const ALARM_SOUNDS: AlarmSoundOption[] = [
 
 let audioCtx: AudioContext | null = null;
 let loopTimer: number | null = null;
+let activeAudioEl: HTMLAudioElement | null = null;
+let customSoundsCache: CustomSoundItem[] = [];
+
+function setCustomSoundsCache(sounds: CustomSoundItem[]): void {
+  customSoundsCache = Array.isArray(sounds) ? [...sounds] : [];
+}
+
+function getCustomSoundsCache(): CustomSoundItem[] {
+  return customSoundsCache;
+}
+
+function getAllAlarmSounds(): AlarmSoundOption[] {
+  const customOpts: AlarmSoundOption[] = customSoundsCache.map((s) => ({
+    id: s.id,
+    isCustom: true,
+    label: s.name,
+    url: s.url,
+  }));
+  return [...ALARM_SOUNDS, ...customOpts];
+}
+
+function getAlarmSoundLabel(soundId: AlarmSoundId): string {
+  const builtin = ALARM_SOUNDS.find((s) => s.id === soundId);
+  if (builtin && builtin.labelKey) {
+    return i18n.t(builtin.labelKey);
+  }
+  const custom = customSoundsCache.find((s) => s.id === soundId);
+  if (custom) {
+    return custom.name;
+  }
+  return i18n.t('alarm.sounds.classic');
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -50,15 +98,45 @@ function scheduleTone(
   osc.stop(ctx.currentTime + startOffset + duration + 0.02);
 }
 
+function stopActiveAudioElement(): void {
+  if (activeAudioEl) {
+    try {
+      activeAudioEl.pause();
+      activeAudioEl.currentTime = 0;
+    } catch {}
+    activeAudioEl = null;
+  }
+}
+
+function playCustomAudio(url: string, repeat: boolean): void {
+  stopActiveAudioElement();
+  try {
+    const audio = new Audio(url);
+    audio.loop = repeat;
+    activeAudioEl = audio;
+    audio.addEventListener('ended', () => {
+      if (!repeat && activeAudioEl === audio) {
+        activeAudioEl = null;
+      }
+    });
+    void audio.play().catch(() => {});
+  } catch {}
+}
+
 function playSoundOnce(soundId: AlarmSoundId): void {
+  if (soundId.startsWith('custom:')) {
+    const custom = customSoundsCache.find((s) => s.id === soundId);
+    if (custom && custom.url) {
+      playCustomAudio(custom.url, false);
+      return;
+    }
+  }
+
+  stopActiveAudioElement();
   const ctx = getAudioContext();
   if (!ctx) return;
 
-  if (soundId === 'classic') {
-    scheduleTone(ctx, 880, 0, 0.16, 'square', 0.14);
-    scheduleTone(ctx, 880, 0.22, 0.16, 'square', 0.14);
-    scheduleTone(ctx, 880, 0.44, 0.16, 'square', 0.14);
-  } else if (soundId === 'digital') {
+  if (soundId === 'digital') {
     scheduleTone(ctx, 1046.5, 0, 0.1, 'triangle', 0.18);
     scheduleTone(ctx, 1318.5, 0.12, 0.1, 'triangle', 0.18);
     scheduleTone(ctx, 1046.5, 0.24, 0.1, 'triangle', 0.18);
@@ -74,6 +152,10 @@ function playSoundOnce(soundId: AlarmSoundId): void {
     scheduleTone(ctx, 523.25, 0, 0.35, 'sine', 0.18);
     scheduleTone(ctx, 659.25, 0.15, 0.35, 'sine', 0.18);
     scheduleTone(ctx, 783.99, 0.3, 0.5, 'sine', 0.18);
+  } else {
+    scheduleTone(ctx, 880, 0, 0.16, 'square', 0.14);
+    scheduleTone(ctx, 880, 0.22, 0.16, 'square', 0.14);
+    scheduleTone(ctx, 880, 0.44, 0.16, 'square', 0.14);
   }
 }
 
@@ -82,10 +164,18 @@ function stopAlarmSound(): void {
     window.clearInterval(loopTimer);
     loopTimer = null;
   }
+  stopActiveAudioElement();
 }
 
 function playAlarmSound(soundId: AlarmSoundId, repeat: boolean): void {
   stopAlarmSound();
+  if (soundId.startsWith('custom:')) {
+    const custom = customSoundsCache.find((s) => s.id === soundId);
+    if (custom && custom.url) {
+      playCustomAudio(custom.url, repeat);
+      return;
+    }
+  }
   playSoundOnce(soundId);
   if (repeat) {
     loopTimer = window.setInterval(() => {
@@ -94,14 +184,42 @@ function playAlarmSound(soundId: AlarmSoundId, repeat: boolean): void {
   }
 }
 
+function measureAudioDuration(file: File): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const audio = new Audio();
+    const cleanup = () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+    audio.preload = 'metadata';
+    audio.onloadedmetadata = () => {
+      const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+      cleanup();
+      resolve(duration);
+    };
+    audio.onerror = () => {
+      cleanup();
+      reject(new Error('Invalid audio file'));
+    };
+    audio.src = objectUrl;
+  });
+}
+
 export {
   ALARM_SOUNDS,
+  getAlarmSoundLabel,
+  getAllAlarmSounds,
+  getCustomSoundsCache,
+  measureAudioDuration,
   playAlarmSound,
   playSoundOnce,
+  setCustomSoundsCache,
   stopAlarmSound
 };
 
 export type {
   AlarmSoundId,
-  AlarmSoundOption
+  AlarmSoundOption,
+  BuiltinAlarmSoundId,
+  CustomSoundItem
 };

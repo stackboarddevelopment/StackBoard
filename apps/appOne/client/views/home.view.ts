@@ -80,6 +80,27 @@ const CATALOG_CARDS: CatalogCard[] = [
     route: '/rock-paper-scissors',
     titleKey: 'home.cards.rock_paper_scissors_title',
   },
+  {
+    descKey: 'home.cards.dice_roller_desc',
+    icon: 'casino',
+    ref: 'card-dice-roller',
+    route: '/dice-roller',
+    titleKey: 'home.cards.dice_roller_title',
+  },
+  {
+    descKey: 'home.cards.unit_converter_desc',
+    icon: 'straighten',
+    ref: 'card-unit-converter',
+    route: '/unit-converter',
+    titleKey: 'home.cards.unit_converter_title',
+  },
+  {
+    descKey: 'home.cards.currency_converter_desc',
+    icon: 'currency_exchange',
+    ref: 'card-currency-converter',
+    route: '/currency-converter',
+    titleKey: 'home.cards.currency_converter_title',
+  },
 ];
 
 async function createHomeView(navigate?: (path: string) => void): Promise<HTMLElement> {
@@ -98,7 +119,7 @@ async function createHomeView(navigate?: (path: string) => void): Promise<HTMLEl
     return `
       <div class="component-card component-card--tile${clickableClass}" data-ref="${card.ref}"${routeAttr}>
         <div class="component-card__icon" data-ref="${card.ref}-icon" aria-hidden="true">
-          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#${card.icon}"></use></svg>
+          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg?v=6#${card.icon}"></use></svg>
         </div>
         <h2 class="component-card__title" data-ref="${card.ref}-title">${i18n.t(card.titleKey)}</h2>
         <p class="component-card__desc" data-ref="${card.ref}-desc">${i18n.t(card.descKey)}</p>

@@ -28,6 +28,11 @@ import {
   getCountryByTimezone,
 } from '../utils/timezones.util.js';
 import { escapeHtml, registerViewCleanup, setupDropdown } from '../utils/dom.util.js';
+import {
+  formatToolLimitBadge,
+  getToolLimits,
+  syncToolStateToCloud,
+} from '../services/tool-sync.service.js';
 import { i18n } from '../i18n/i18n.service.js';
 import { layoutNav } from '../components/layout-nav.component.js';
 import { toast } from '../services/toast.service.js';
@@ -139,6 +144,7 @@ function saveClockState(state: StoredClockState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {}
+  syncToolStateToCloud('clock', state);
 }
 
 function formatClockTime(date: Date, timezone: string): string {
@@ -351,9 +357,15 @@ async function createClockView(_navigate?: (path: string) => void): Promise<HTML
       ];
       const initialTzOptions = buildTimezoneOptions(initialCountry);
 
+      const limits = getToolLimits();
+      const clockLimitLabel = formatToolLimitBadge(state.worldClocks.length, limits.clocks);
+
       bodyEl.innerHTML = `
         <div class="component-drawer__section" data-ref="drawer-clock-form-section">
-          <div class="component-drawer__title" data-ref="drawer-clock-form-title">${existing ? i18n.t('clock.drawer_edit_title') : i18n.t('clock.drawer_add_title')}</div>
+          <div class="component-drawer__switch-row" data-ref="drawer-clock-header-row">
+            <div class="component-drawer__title" data-ref="drawer-clock-form-title">${existing ? i18n.t('clock.drawer_edit_title') : i18n.t('clock.drawer_add_title')}</div>
+            <span class="component-badge component-badge--sm" data-ref="drawer-clock-limit-badge">${escapeHtml(clockLimitLabel)}</span>
+          </div>
           <div class="component-form-group" data-ref="clock-form-group-title">
             <label class="component-form-label" for="field-clock-title">${i18n.t('clock.field_title')}</label>
             <input id="field-clock-title" class="field__input--simple" data-ref="input-clock-title" type="text" maxlength="80" placeholder="${escapeHtml(i18n.t('clock.field_title_placeholder'))}" value="${escapeHtml(initialTitle)}" autocomplete="off" />
@@ -459,6 +471,11 @@ async function createClockView(_navigate?: (path: string) => void): Promise<HTML
               toast.success(i18n.t('clock.updated_toast'));
             }
           } else {
+            const currentLimits = getToolLimits();
+            if (state.worldClocks.length >= currentLimits.clocks) {
+              toast.warning(i18n.t('tools_sync.limit_reached_clocks', { max: currentLimits.clocks }));
+              return;
+            }
             state.worldClocks.push({
               country: selectedCountry,
               key: generateClockKey(),

@@ -4942,3 +4942,191 @@ a.component-badge.is-active:hover {
     gap: 16px;
   }
 }
+
+/* ==========================================================================
+   COMPONENT: DICE ROLLER STAGE & ANIMATIONS
+   ========================================================================== */
+
+.component-dice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+.component-dice-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.component-dice-die {
+  width: var(--dice-size, 128px);
+  height: var(--dice-size, 128px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+  transition: transform 0.15s ease;
+}
+
+.component-dice-die:hover {
+  transform: translateY(-2px);
+}
+
+.component-dice-die.is-rolling {
+  animation: componentDiceRoll 0.18s ease-in-out infinite;
+}
+
+.component-dice-die.is-landed {
+  animation: componentDiceLand 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.component-dice-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.component-dice-shadow {
+  width: calc(var(--dice-size, 128px) * 0.58);
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0) 72%);
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.component-dice-slot.is-rolling .component-dice-shadow {
+  transform: scale(0.55);
+  opacity: 0.35;
+}
+
+.component-dice-result {
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+  transition: opacity 0.18s ease;
+}
+
+.component-dice-result.is-muted {
+  opacity: 0.45;
+  font-weight: 500;
+}
+
+.component-dice-types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+@keyframes componentDiceRoll {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translateY(-16px) rotate(14deg) scale(1.04);
+  }
+  100% {
+    transform: translateY(0) rotate(-10deg) scale(0.98);
+  }
+}
+
+@keyframes componentDiceLand {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+[data-reduce-motion="true"] .component-dice-die.is-rolling,
+[data-reduce-motion="true"] .component-dice-die.is-landed {
+  animation: none;
+}
+
+/* ==========================================================================
+   COMPONENT: UNIT CONVERTER STAGE
+   ========================================================================== */
+
+.component-converter-categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.component-converter-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 24px;
+  width: 100%;
+  max-width: 920px;
+}
+
+.component-converter-hero__value {
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+
+.component-converter-hero__formula {
+  font-size: 13px;
+  color: var(--text-secondary, #6b7280);
+  text-align: center;
+}
+
+.component-converter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+  max-width: 720px;
+}
+
+.component-converter-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.component-converter-swap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 4px;
+}
+
+@media (max-width: 640px) {
+  .component-converter-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .component-converter-swap {
+    padding-bottom: 0;
+  }
+}

@@ -3,7 +3,7 @@ import { escapeHtml } from './html.util.js';
 import { logger } from './logger.js';
 import path from 'path';
 
-type FileCategory = 'document' | 'image' | 'text' | 'any';
+type FileCategory = 'audio' | 'document' | 'image' | 'text' | 'any';
 
 interface FileValidationOptions {
   allowedCategories?: FileCategory[];
@@ -132,6 +132,55 @@ function detectFileSignature(buffer: Buffer): DetectedSignature | null {
       canonicalExtension: '.zip',
       category: 'document',
       mimeType: 'application/zip',
+    };
+  }
+
+  if (
+    matchesSignature(buffer, [0x49, 0x44, 0x33]) ||
+    matchesSignature(buffer, [0xff, 0xfb]) ||
+    matchesSignature(buffer, [0xff, 0xf3]) ||
+    matchesSignature(buffer, [0xff, 0xf2]) ||
+    matchesSignature(buffer, [0xff, 0xfa])
+  ) {
+    return {
+      canonicalExtension: '.mp3',
+      category: 'audio',
+      mimeType: 'audio/mpeg',
+    };
+  }
+
+  if (
+    matchesSignature(buffer, [0x52, 0x49, 0x46, 0x46]) &&
+    matchesSignature(buffer, [0x57, 0x41, 0x56, 0x45], 8)
+  ) {
+    return {
+      canonicalExtension: '.wav',
+      category: 'audio',
+      mimeType: 'audio/wav',
+    };
+  }
+
+  if (matchesSignature(buffer, [0x4f, 0x67, 0x67, 0x53])) {
+    return {
+      canonicalExtension: '.ogg',
+      category: 'audio',
+      mimeType: 'audio/ogg',
+    };
+  }
+
+  if (matchesSignature(buffer, [0x66, 0x74, 0x79, 0x70], 4)) {
+    return {
+      canonicalExtension: '.m4a',
+      category: 'audio',
+      mimeType: 'audio/mp4',
+    };
+  }
+
+  if (matchesSignature(buffer, [0x1a, 0x45, 0xdf, 0xa3])) {
+    return {
+      canonicalExtension: '.webm',
+      category: 'audio',
+      mimeType: 'audio/webm',
     };
   }
 

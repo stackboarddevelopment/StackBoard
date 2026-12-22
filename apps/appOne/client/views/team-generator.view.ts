@@ -25,6 +25,7 @@ import { escapeHtml, registerViewCleanup } from '../utils/dom.util.js';
 import { i18n } from '../i18n/i18n.service.js';
 import { layoutNav } from '../components/layout-nav.component.js';
 import { playSoundOnce } from '../utils/alarm-sound.util.js';
+import { syncToolStateToCloud } from '../services/tool-sync.service.js';
 import { toast } from '../services/toast.service.js';
 
 type TeamSplitMode = 'by_size' | 'by_teams';
@@ -94,6 +95,7 @@ function saveTeamState(state: StoredTeamGeneratorState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {}
+  syncToolStateToCloud('team_generator', state);
 }
 
 function shuffleArray<T>(items: T[]): T[] {

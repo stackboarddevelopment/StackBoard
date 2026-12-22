@@ -492,6 +492,28 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_subscription (stripe_subscription_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS user_tool_state (
+  user_id INT NOT NULL,
+  tool_key VARCHAR(48) NOT NULL,
+  payload JSON NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, tool_key),
+  INDEX idx_uts_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_custom_sounds (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  s3_key VARCHAR(512) NOT NULL,
+  url VARCHAR(512) NOT NULL,
+  mime_type VARCHAR(64) NOT NULL,
+  size_bytes INT UNSIGNED NOT NULL,
+  duration_sec DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_ucs_user_created (user_id, created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE DATABASE IF NOT EXISTS boardstack_app_one CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE boardstack_app_one;
 
@@ -555,4 +577,26 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_user_date (user_id, created_at DESC),
   INDEX idx_purchases_session (stripe_session_id),
   INDEX idx_purchases_subscription (stripe_subscription_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_tool_state (
+  user_id INT NOT NULL,
+  tool_key VARCHAR(48) NOT NULL,
+  payload JSON NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, tool_key),
+  INDEX idx_uts_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_custom_sounds (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  s3_key VARCHAR(512) NOT NULL,
+  url VARCHAR(512) NOT NULL,
+  mime_type VARCHAR(64) NOT NULL,
+  size_bytes INT UNSIGNED NOT NULL,
+  duration_sec DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_ucs_user_created (user_id, created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

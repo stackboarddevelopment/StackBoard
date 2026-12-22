@@ -1,6 +1,6 @@
 import {
-  ALARM_SOUNDS,
   AlarmSoundId,
+  getAlarmSoundLabel,
   playSoundOnce,
 } from '../utils/alarm-sound.util.js';
 import {
@@ -19,6 +19,11 @@ import {
   renderFontToolbarButtonMarkup,
   syncFontToolbarLabel,
 } from '../utils/google-fonts.util.js';
+import {
+  bindCustomSoundControls,
+  buildSoundDropdownOptions,
+  renderCustomSoundControlsMarkup,
+} from '../utils/sound-picker-drawer.util.js';
 import { bindFontStepper, renderFontStepperMarkup } from '../utils/font-stepper.util.js';
 import {
   bindSelectDropdown,
@@ -27,6 +32,11 @@ import {
   SelectDropdownOption,
 } from '../utils/select-dropdown.util.js';
 import { escapeHtml, registerViewCleanup } from '../utils/dom.util.js';
+import {
+  formatToolLimitBadge,
+  getToolLimits,
+  syncToolStateToCloud,
+} from '../services/tool-sync.service.js';
 import { i18n } from '../i18n/i18n.service.js';
 import { layoutNav } from '../components/layout-nav.component.js';
 import { pushAlertNotification } from '../services/alert-dock.service.js';
@@ -109,6 +119,7 @@ function saveAlarmState(state: StoredAlarmState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {}
+  syncToolStateToCloud('alarm', state);
 }
 
 function generateAlarmKey(): string {
@@ -116,8 +127,7 @@ function generateAlarmKey(): string {
 }
 
 function getSoundLabel(soundId: AlarmSoundId): string {
-  const match = ALARM_SOUNDS.find((s) => s.id === soundId);
-  return match ? i18n.t(match.labelKey) : i18n.t('alarm.sounds.classic');
+  return getAlarmSoundLabel(soundId);
 }
 
 function getNextAlarmLabel(alarms: AlarmEntry[], now: Date): string {
@@ -356,14 +366,16 @@ async function createAlarmView(_navigate?: (path: string) => void): Promise<HTML
         value: String(m),
       }));
 
-      const soundOptions: SelectDropdownOption[] = ALARM_SOUNDS.map((sound) => ({
-        label: i18n.t(sound.labelKey),
-        value: sound.id,
-      }));
+      const soundOptions: SelectDropdownOption[] = buildSoundDropdownOptions();
+      const limits = getToolLimits();
+      const alarmLimitLabel = formatToolLimitBadge(state.alarms.length, limits.alarms);
 
       bodyEl.innerHTML = `
         <div class="component-drawer__section" data-ref="drawer-alarm-form-section">
-          <div class="component-drawer__title" data-ref="drawer-alarm-form-title">${existing ? i18n.t('alarm.drawer_edit_title') : i18n.t('alarm.drawer_add_title')}</div>
+          <div class="component-drawer__switch-row" data-ref="drawer-alarm-header-row">
+            <div class="component-drawer__title" data-ref="drawer-alarm-form-title">${existing ? i18n.t('alarm.drawer_edit_title') : i18n.t('alarm.drawer_add_title')}</div>
+            <span class="component-badge component-badge--sm" data-ref="drawer-alarm-limit-badge">${escapeHtml(alarmLimitLabel)}</span>
+          </div>
           <div class="component-form-row" data-ref="alarm-form-time-row">
             <div class="component-form-group" data-ref="alarm-form-group-hours">
               <span class="component-form-label">${i18n.t('alarm.field_hours')}</span>
@@ -399,6 +411,7 @@ async function createAlarmView(_navigate?: (path: string) => void): Promise<HTML
               </button>
             </div>
           </div>
+          ${renderCustomSoundControlsMarkup('alarm')}
           <div class="component-drawer__switch-row" data-ref="alarm-form-group-repeat">
             <span class="component-form-label">${i18n.t('alarm.field_repeat')}</span>
             <label class="component-switch" aria-label="${escapeHtml(i18n.t('alarm.field_repeat'))}">
@@ -436,6 +449,7 @@ async function createAlarmView(_navigate?: (path: string) => void): Promise<HTML
       });
 
       drawerDropdowns = [hoursDropdown, minutesDropdown, soundDropdown];
+      bindCustomSoundControls(bodyEl, 'alarm', soundDropdown);
 
       const previewBtn = bodyEl.querySelector<HTMLButtonElement>('[data-ref="btn-alarm-preview-sound"]');
       const repeatInput = bodyEl.querySelector<HTMLInputElement>('[data-ref="switch-alarm-repeat"]');
@@ -488,6 +502,11 @@ async function createAlarmView(_navigate?: (path: string) => void): Promise<HTML
               toast.success(i18n.t('alarm.updated_toast'));
             }
           } else {
+            const currentLimits = getToolLimits();
+            if (state.alarms.length >= currentLimits.alarms) {
+              toast.warning(i18n.t('tools_sync.limit_reached_alarms', { max: currentLimits.alarms }));
+              return;
+            }
             state.alarms.push({
               enabled: true,
               hour,

@@ -1,5 +1,4 @@
 import {
-  ALARM_SOUNDS,
   AlarmSoundId,
   playAlarmSound,
   playSoundOnce,
@@ -20,6 +19,11 @@ import {
   renderFontToolbarButtonMarkup,
   syncFontToolbarLabel,
 } from '../utils/google-fonts.util.js';
+import {
+  bindCustomSoundControls,
+  buildSoundDropdownOptions,
+  renderCustomSoundControlsMarkup,
+} from '../utils/sound-picker-drawer.util.js';
 import { bindFontStepper, renderFontStepperMarkup } from '../utils/font-stepper.util.js';
 import {
   bindSelectDropdown,
@@ -28,6 +32,11 @@ import {
   SelectDropdownOption,
 } from '../utils/select-dropdown.util.js';
 import { escapeHtml, registerViewCleanup } from '../utils/dom.util.js';
+import {
+  formatToolLimitBadge,
+  getToolLimits,
+  syncToolStateToCloud,
+} from '../services/tool-sync.service.js';
 import { i18n } from '../i18n/i18n.service.js';
 import { layoutNav } from '../components/layout-nav.component.js';
 import { pushAlertNotification } from '../services/alert-dock.service.js';
@@ -154,6 +163,7 @@ function saveTimerState(state: StoredTimerState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {}
+  syncToolStateToCloud('timer', state);
 }
 
 function generateTimerKey(): string {
@@ -504,10 +514,9 @@ async function createTimerView(_navigate?: (path: string) => void): Promise<HTML
           { label: i18n.t('timer.on_zero_restart'), value: 'restart' },
         ];
 
-        const soundOptions: SelectDropdownOption[] = ALARM_SOUNDS.map((sound) => ({
-          label: i18n.t(sound.labelKey),
-          value: sound.id,
-        }));
+        const soundOptions: SelectDropdownOption[] = buildSoundDropdownOptions();
+        const limits = getToolLimits();
+        const timerLimitLabel = formatToolLimitBadge(state.timers.length, limits.timers);
 
         const modeFieldsMarkup = selectedMode === 'countdown'
           ? `
@@ -550,7 +559,10 @@ async function createTimerView(_navigate?: (path: string) => void): Promise<HTML
 
         bodyEl.innerHTML = `
           <div class="component-drawer__section" data-ref="drawer-timer-form-section">
-            <div class="component-drawer__title" data-ref="drawer-timer-form-title">${existing ? i18n.t('timer.drawer_edit_title') : i18n.t('timer.drawer_add_title')}</div>
+            <div class="component-drawer__switch-row" data-ref="drawer-timer-header-row">
+              <div class="component-drawer__title" data-ref="drawer-timer-form-title">${existing ? i18n.t('timer.drawer_edit_title') : i18n.t('timer.drawer_add_title')}</div>
+              <span class="component-badge component-badge--sm" data-ref="drawer-timer-limit-badge">${escapeHtml(timerLimitLabel)}</span>
+            </div>
             <div class="component-badge-group component-badge-group--tabs" data-ref="timer-mode-tabs">
               <button type="button" class="component-badge component-badge--sm${selectedMode === 'countdown' ? ' is-active' : ''}" data-ref="btn-timer-mode-countdown" data-timer-mode="countdown">${i18n.t('timer.mode_countdown')}</button>
               <button type="button" class="component-badge component-badge--sm${selectedMode === 'datetime' ? ' is-active' : ''}" data-ref="btn-timer-mode-datetime" data-timer-mode="datetime">${i18n.t('timer.mode_datetime')}</button>
@@ -571,6 +583,7 @@ async function createTimerView(_navigate?: (path: string) => void): Promise<HTML
                 </button>
               </div>
             </div>
+            ${renderCustomSoundControlsMarkup('timer')}
             <div class="component-drawer__switch-row" data-ref="timer-form-group-repeat">
               <span class="component-form-label">${i18n.t('timer.field_repeat')}</span>
               <label class="component-switch" aria-label="${escapeHtml(i18n.t('timer.field_repeat'))}">
@@ -620,6 +633,9 @@ async function createTimerView(_navigate?: (path: string) => void): Promise<HTML
         });
         activeCtrls.push(soundDropdown);
         drawerDropdowns = activeCtrls;
+        bindCustomSoundControls(bodyEl, 'timer', soundDropdown, (nextId) => {
+          draftSound = nextId;
+        });
 
         const captureDraft = () => {
           const hEl = bodyEl.querySelector<HTMLInputElement>('[data-ref="input-timer-hours"]');
@@ -740,6 +756,11 @@ async function createTimerView(_navigate?: (path: string) => void): Promise<HTML
                 toast.success(i18n.t('timer.updated_toast'));
               }
             } else {
+              const currentLimits = getToolLimits();
+              if (state.timers.length >= currentLimits.timers) {
+                toast.warning(i18n.t('tools_sync.limit_reached_timers', { max: currentLimits.timers }));
+                return;
+              }
               state.timers.push(nextEntry);
               state.activeKey = nextEntry.key;
               toast.success(i18n.t('timer.added_toast'));

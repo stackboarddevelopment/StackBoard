@@ -18,6 +18,7 @@ import { bindFontStepper, renderFontStepperMarkup } from '../utils/font-stepper.
 import { i18n } from '../i18n/i18n.service.js';
 import { layoutNav } from '../components/layout-nav.component.js';
 import { registerViewCleanup } from '../utils/dom.util.js';
+import { syncToolStateToCloud } from '../services/tool-sync.service.js';
 import { toast } from '../services/toast.service.js';
 
 type StopwatchPrecision = 1 | 2 | 3;
@@ -95,6 +96,7 @@ function saveStopwatchState(state: StoredStopwatchState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {}
+  syncToolStateToCloud('stopwatch', state);
 }
 
 async function createStopwatchView(_navigate?: (path: string) => void): Promise<HTMLElement> {

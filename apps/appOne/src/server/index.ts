@@ -30,6 +30,7 @@ import path from 'path';
 import settingsRoutes from './routes/settings.routes.js';
 import { stripeWebhookHandler } from './controllers/subscription.controller.js';
 import subscriptionRoutes from './routes/subscription.routes.js';
+import toolsRoutes from './routes/tools.routes.js';
 
 if (!config.sessionSecret || config.sessionSecret.length < 32) {
   logger.system.error('[BoardStack] SESSION_SECRET must be configured with at least 32 characters.');
@@ -79,6 +80,7 @@ app.use((_req, res, next) => {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     `img-src 'self' data: blob: https:${s3Origin ? ` ${s3Origin}` : ''}`,
+    `media-src 'self' data: blob:${s3Origin ? ` ${s3Origin}` : ''}`,
     `connect-src 'self' https://api.stripe.com https://challenges.cloudflare.com${s3Origin ? ` ${s3Origin}` : ''}`,
     "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com",
   ].join('; ');
@@ -123,6 +125,7 @@ housekeepingInterval.unref();
 app.use('/api', authRoutes);
 app.use('/api', settingsRoutes);
 app.use('/api', subscriptionRoutes);
+app.use('/api', toolsRoutes);
 
 app.get('/api/health', (_req: Request, res: Response) => {
   if (isShuttingDown) {
@@ -251,6 +254,130 @@ app.get('/api/fonts/catalog', async (_req: Request, res: Response) => {
   }
 });
 
+interface CachedCurrencyData {
+  base: string;
+  currencies: Record<string, string>;
+  date: string;
+  rates: Record<string, number>;
+}
+
+let cachedCurrencyData: CachedCurrencyData | null = null;
+let cachedCurrencyAt = 0;
+const CURRENCY_CACHE_TTL_MS = 15 * 60 * 1000;
+
+interface FrankfurterV2Currency {
+  iso_code?: string;
+  name?: string;
+}
+
+interface FrankfurterV2Rate {
+  base?: string;
+  date?: string;
+  quote?: string;
+  rate?: number;
+}
+
+async function fetchFrankfurterData(baseUrl: string): Promise<CachedCurrencyData> {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const [v2CurrRes, v2RatesRes] = await Promise.all([
+    fetch(`${cleanBase}/v2/currencies`, { headers: { Accept: 'application/json' } }),
+    fetch(`${cleanBase}/v2/rates`, { headers: { Accept: 'application/json' } }),
+  ]);
+
+  if (v2CurrRes.ok && v2RatesRes.ok) {
+    const v2Currencies = (await v2CurrRes.json()) as FrankfurterV2Currency[];
+    const v2Rates = (await v2RatesRes.json()) as FrankfurterV2Rate[];
+
+    const currencies: Record<string, string> = {};
+    if (Array.isArray(v2Currencies)) {
+      for (const item of v2Currencies) {
+        if (item.iso_code) {
+          currencies[item.iso_code] = item.name || item.iso_code;
+        }
+      }
+    }
+
+    let base = 'EUR';
+    let latestDate = '';
+    const rates: Record<string, number> = {};
+    if (Array.isArray(v2Rates)) {
+      for (const item of v2Rates) {
+        if (item.base) base = item.base;
+        if (item.date && item.date > latestDate) latestDate = item.date;
+        if (item.quote && typeof item.rate === 'number' && Number.isFinite(item.rate)) {
+          rates[item.quote] = item.rate;
+        }
+      }
+    }
+    rates[base] = 1;
+    if (!currencies[base]) {
+      currencies[base] = base;
+    }
+
+    return {
+      base,
+      currencies,
+      date: latestDate,
+      rates,
+    };
+  }
+
+  const [v1CurrRes, v1LatestRes] = await Promise.all([
+    fetch(`${cleanBase}/v1/currencies`, { headers: { Accept: 'application/json' } }),
+    fetch(`${cleanBase}/v1/latest?base=EUR`, { headers: { Accept: 'application/json' } }),
+  ]);
+
+  if (!v1CurrRes.ok || !v1LatestRes.ok) {
+    throw new Error(`Frankfurter request failed (v2: ${v2RatesRes.status}, v1: ${v1LatestRes.status})`);
+  }
+
+  const currencies = (await v1CurrRes.json()) as Record<string, string>;
+  const latest = (await v1LatestRes.json()) as { base?: string; date?: string; rates?: Record<string, number> };
+  const base = String(latest.base || 'EUR');
+  const rates: Record<string, number> = {
+    ...(latest.rates || {}),
+    [base]: 1,
+  };
+
+  return {
+    base,
+    currencies: currencies || {},
+    date: String(latest.date || ''),
+    rates,
+  };
+}
+
+app.get('/api/currency/rates', async (req: Request, res: Response) => {
+  if (!config.frankfurterUrl) {
+    res.status(503).json({ error: 'Frankfurter service URL is not configured.', ok: false });
+    return;
+  }
+
+  const forceRefresh = req.query.refresh === '1';
+  const now = Date.now();
+  if (!forceRefresh && cachedCurrencyData && now - cachedCurrencyAt < CURRENCY_CACHE_TTL_MS) {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ ...cachedCurrencyData, ok: true });
+    return;
+  }
+
+  try {
+    const data = await fetchFrankfurterData(config.frankfurterUrl);
+    cachedCurrencyData = data;
+    cachedCurrencyAt = now;
+
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ ...cachedCurrencyData, ok: true });
+  } catch (error) {
+    logger.app.error('[Currency] Failed to fetch rates from Frankfurter:', error);
+    if (cachedCurrencyData) {
+      res.json({ ...cachedCurrencyData, ok: true, stale: true });
+      return;
+    }
+    res.status(502).json({ error: 'Failed to load exchange rates from Frankfurter.', ok: false });
+  }
+});
+
 if (fs.existsSync(clientDistPath)) {
   app.use(express.static(clientDistPath, { index: false, setHeaders: setStaticCacheHeaders }));
 }
@@ -287,6 +414,14 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
   '/coin-flip': {
     description: 'Flip one or multiple minimalist virtual coins with live stats and history.',
     title: 'Coin Flip - BoardStack',
+  },
+  '/currency-converter': {
+    description: 'Convert world currencies with live exchange rates powered by Frankfurter.',
+    title: 'Currency Converter - BoardStack',
+  },
+  '/dice-roller': {
+    description: 'Roll D4, D6, D8, D10, D12, and D20 dice with automatic totals and history.',
+    title: 'Dice Roller - BoardStack',
   },
   '/forgot-password': {
     description: 'Quickly and securely restore access to your BoardStack account.',
@@ -351,6 +486,10 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
   '/timer': {
     description: 'Run countdown and date-time timers with custom sound alerts.',
     title: 'Timer - BoardStack',
+  },
+  '/unit-converter': {
+    description: 'Convert length, weight, temperature, speed, area, and digital storage in real time.',
+    title: 'Unit Converter - BoardStack',
   },
   '/settings/accessibility': {
     description: 'Customize visual theme, high-contrast mode, and reduced motion.',

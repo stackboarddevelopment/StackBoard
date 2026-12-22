@@ -2,6 +2,8 @@ import { createAlarmView } from '../views/alarm.view.js';
 import { createCheckoutView } from '../views/checkout.view.js';
 import { createClockView } from '../views/clock.view.js';
 import { createCoinFlipView } from '../views/coin-flip.view.js';
+import { createCurrencyConverterView } from '../views/currency-converter.view.js';
+import { createDiceRollerView } from '../views/dice-roller.view.js';
 import { createForgotPasswordView, createLoginView, createRegisterView, createResetPasswordView } from '../views/auth.view.js';
 import { createHelpView, HelpSection } from '../views/help.view.js';
 import { createHomeView } from '../views/home.view.js';
@@ -20,9 +22,11 @@ import {
 import { createStopwatchView } from '../views/stopwatch.view.js';
 import { createTeamGeneratorView } from '../views/team-generator.view.js';
 import { createTimerView } from '../views/timer.view.js';
+import { createUnitConverterView } from '../views/unit-converter.view.js';
 import { currentUser, fetchCurrentUser, getCachedPreferences, onAuthChange } from '../services/api.service.js';
 import { finishNavigationProgress, startNavigationProgress } from '../services/navigation-progress.service.js';
 import { i18n, t } from '../i18n/i18n.service.js';
+import { initToolSync } from '../services/tool-sync.service.js';
 import { renderIcons } from '../services/icon.service.js';
 import { runViewCleanups, setupSheetDragToDismiss } from '../utils/dom.util.js';
 import { setToastPreferences } from '../services/toast.service.js';
@@ -42,6 +46,8 @@ const ROUTES: Record<string, RouteConfig> = {
   '/checkout': { path: '/checkout', railId: 'home', titleKey: 'checkout.title' },
   '/clock': { path: '/clock', railId: 'home', titleKey: 'seo.clock_title' },
   '/coin-flip': { path: '/coin-flip', railId: 'home', titleKey: 'seo.coin_flip_title' },
+  '/currency-converter': { path: '/currency-converter', railId: 'home', titleKey: 'seo.currency_converter_title' },
+  '/dice-roller': { path: '/dice-roller', railId: 'home', titleKey: 'seo.dice_roller_title' },
   '/forgot-password': { path: '/forgot-password', railId: 'login', titleKey: 'seo.forgot_password_title' },
   '/help': { path: '/help', railId: 'help', titleKey: 'seo.terms_title' },
   '/help/cookies': { path: '/help/cookies', railId: 'help', titleKey: 'seo.cookies_title' },
@@ -64,6 +70,7 @@ const ROUTES: Record<string, RouteConfig> = {
   '/stopwatch': { path: '/stopwatch', railId: 'home', titleKey: 'seo.stopwatch_title' },
   '/team-generator': { path: '/team-generator', railId: 'home', titleKey: 'seo.team_generator_title' },
   '/timer': { path: '/timer', railId: 'home', titleKey: 'seo.timer_title' },
+  '/unit-converter': { path: '/unit-converter', railId: 'home', titleKey: 'seo.unit_converter_title' },
 };
 
 class LayoutNavController {
@@ -102,6 +109,11 @@ class LayoutNavController {
     this.viewContainerEl = document.querySelector<HTMLElement>('[data-ref="view-container"]');
 
     setupUserMenu((path, addToHistory, forceReload) => this.navigate(path, addToHistory, forceReload));
+    initToolSync(() => {
+      if (this.currentPath) {
+        void this.navigate(window.location.pathname + window.location.search, false, true);
+      }
+    });
     this.bindEvents();
 
     onAuthChange((user) => {
@@ -468,6 +480,12 @@ class LayoutNavController {
             nextView = await createNamePickerView((p) => this.navigate(p));
           } else if (targetRoute.path === '/coin-flip') {
             nextView = await createCoinFlipView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/dice-roller') {
+            nextView = await createDiceRollerView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/unit-converter') {
+            nextView = await createUnitConverterView((p) => this.navigate(p));
+          } else if (targetRoute.path === '/currency-converter') {
+            nextView = await createCurrencyConverterView((p) => this.navigate(p));
           } else if (targetRoute.path === '/team-generator') {
             nextView = await createTeamGeneratorView((p) => this.navigate(p));
           } else if (targetRoute.path === '/rock-paper-scissors') {

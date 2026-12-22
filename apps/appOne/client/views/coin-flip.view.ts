@@ -18,6 +18,7 @@ import { bindFontStepper, renderFontStepperMarkup } from '../utils/font-stepper.
 import { i18n } from '../i18n/i18n.service.js';
 import { layoutNav } from '../components/layout-nav.component.js';
 import { registerViewCleanup } from '../utils/dom.util.js';
+import { syncToolStateToCloud } from '../services/tool-sync.service.js';
 import { toast } from '../services/toast.service.js';
 
 type CoinSide = 'heads' | 'tails';
@@ -152,6 +153,7 @@ function saveCoinFlipState(state: StoredCoinFlipState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {}
+  syncToolStateToCloud('coin_flip', state);
 }
 
 function getCoinStrokeColor(color: DisplayColorSelection): string {
