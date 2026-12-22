@@ -123,24 +123,6 @@ CREATE TABLE IF NOT EXISTS user_roles (
   FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS app_admin_pages (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  app_id INT NULL,
-  scope_key VARCHAR(32) GENERATED ALWAYS AS (IFNULL(CAST(app_id AS CHAR), 'GLOBAL')) VIRTUAL,
-  module_key VARCHAR(64) NOT NULL,
-  label_key VARCHAR(120) NOT NULL,
-  icon VARCHAR(64) NOT NULL DEFAULT 'dashboard',
-  route_path VARCHAR(120) NOT NULL,
-  required_permission VARCHAR(100) NOT NULL,
-  sort_order INT NOT NULL DEFAULT 0,
-  is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_app_module (scope_key, module_key),
-  INDEX idx_aap_app_order (app_id, sort_order),
-  FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS verification_codes (
   id INT AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(255) NOT NULL,
@@ -168,35 +150,9 @@ CREATE TABLE IF NOT EXISTS password_resets (
   INDEX idx_resets_used_expires (used, expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS admin_audit_logs (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  actor_user_id INT NULL,
-  target_user_id INT NULL,
-  app_id INT NULL,
-  action VARCHAR(100) NOT NULL,
-  resource_type VARCHAR(64) NOT NULL,
-  resource_id VARCHAR(64) NULL,
-  details JSON NULL,
-  ip_address VARCHAR(45) NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_audit_actor (actor_user_id),
-  INDEX idx_audit_target (target_user_id),
-  INDEX idx_audit_app (app_id),
-  INDEX idx_audit_created (created_at DESC),
-  FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL,
-  FOREIGN KEY (target_user_id) REFERENCES users(id) ON DELETE SET NULL,
-  FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 INSERT IGNORE INTO apps (code, slug, name, description, base_url, icon, db_name, is_admin_app, allow_self_registration, is_active) VALUES
   ('board_app_template', 'boardAppTemplate', 'Board App Template', 'Base BoardStack workspace application template.', 'http://localhost:3000', 'home', 'boardstack_app_template', FALSE, TRUE, TRUE),
-  ('board_app_admin', 'boardAppAdmin', 'Board App Admin', 'Centralized administration console for BoardStack applications.', 'http://localhost:3001', 'shield', NULL, TRUE, FALSE, TRUE),
-  ('spriteboard', 'spriteboard', 'SpriteBoard', 'Collaborative pixel canvas workspace.', 'http://localhost:3002', 'grid_view', 'boardstack_spriteboard', FALSE, TRUE, TRUE);
-
-INSERT IGNORE INTO app_admin_pages (app_id, module_key, label_key, icon, route_path, required_permission, sort_order, is_enabled)
-SELECT a.id, 'spriteboard_canvases', 'admin.pages.spriteboard_canvases', 'grid_view', '/spriteboard/canvases', 'spriteboard:canvases:view', 10, TRUE
-FROM apps a
-WHERE a.code = 'spriteboard';
+  ('app_one', 'appOne', 'AppOne', 'AppOne BoardStack application.', 'http://localhost:3001', 'apps', 'boardstack_app_one', FALSE, TRUE, TRUE);
 
 INSERT IGNORE INTO roles (code, name, description, category, default_scope, can_access_admin, is_default, is_system) VALUES
   ('SUPER_ADMIN', 'Super Admin', 'Full platform-wide administrative access.', 'platform', 'global', TRUE, FALSE, TRUE),
@@ -278,9 +234,7 @@ INSERT IGNORE INTO permissions (code, name, description, category, scope_type) V
   ('backups:view', 'View Database Backups', 'Inspect database backup targets, history, and schedule', 'operations', 'global'),
   ('backups:manage', 'Manage Database Backups', 'Create, verify, download, delete backups and configure retention schedule', 'operations', 'global'),
   ('hr:view', 'HR Recruitment', 'Manage recruitment pipelines and candidate onboarding', 'hr', 'global'),
-  ('hr:manage', 'HR Management', 'Manage human resources, hiring, and compensation', 'hr', 'global'),
-  ('spriteboard:canvases:view', 'View SpriteBoard Canvases', 'Inspect SpriteBoard canvases and active canvas state', 'spriteboard', 'app'),
-  ('spriteboard:canvases:manage', 'Manage SpriteBoard Canvases', 'Create, update, activate, deactivate, and delete SpriteBoard canvases', 'spriteboard', 'app');
+  ('hr:manage', 'HR Management', 'Manage human resources, hiring, and compensation', 'hr', 'global');
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.code = 'SUPER_ADMIN';
@@ -298,8 +252,7 @@ WHERE r.code = 'PLATFORM_ADMIN'
     'admin:users:view', 'admin:users:manage', 'admin:users:provision',
     'admin:roles:view', 'admin:roles:assign', 'audit:read',
     'billing:view', 'operations:view', 'operations:manage', 'data:analytics',
-    'backups:view', 'backups:manage',
-    'spriteboard:canvases:view', 'spriteboard:canvases:manage'
+    'backups:view', 'backups:manage'
   );
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
@@ -452,7 +405,7 @@ WHERE r.code = 'OPERATIONS_AGENT'
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
 WHERE r.code = 'OPERATIONS_MANAGER'
-  AND p.code IN ('admin:access', 'admin:overview:view', 'admin:users:view', 'admin:users:manage', 'operations:view', 'operations:manage', 'workflows:manage', 'audit:read', 'spriteboard:canvases:view', 'spriteboard:canvases:manage');
+  AND p.code IN ('admin:access', 'admin:overview:view', 'admin:users:view', 'admin:users:manage', 'operations:view', 'operations:manage', 'workflows:manage', 'audit:read');
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
@@ -539,8 +492,8 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_subscription (stripe_subscription_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE DATABASE IF NOT EXISTS boardstack_spriteboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE boardstack_spriteboard;
+CREATE DATABASE IF NOT EXISTS boardstack_app_one CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE boardstack_app_one;
 
 CREATE TABLE IF NOT EXISTS user_app_profiles (
   user_id INT PRIMARY KEY,
@@ -602,91 +555,4 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_user_date (user_id, created_at DESC),
   INDEX idx_purchases_session (stripe_session_id),
   INDEX idx_purchases_subscription (stripe_subscription_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS canvases (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  uuid CHAR(36) NOT NULL UNIQUE,
-  name VARCHAR(120) NOT NULL,
-  width INT UNSIGNED NOT NULL,
-  height INT UNSIGNED NOT NULL,
-  pixel_price_cents INT UNSIGNED NOT NULL DEFAULT 100,
-  template_image VARCHAR(255) NULL,
-  is_active BOOLEAN NOT NULL DEFAULT FALSE,
-  active_slot TINYINT GENERATED ALWAYS AS (IF(is_active, 1, NULL)) STORED,
-  is_completed BOOLEAN NOT NULL DEFAULT FALSE,
-  completed_at TIMESTAMP NULL DEFAULT NULL,
-  latest_snapshot_uuid CHAR(36) NULL DEFAULT NULL,
-  created_by INT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_canvases_single_active (active_slot),
-  INDEX idx_canvases_active (is_active),
-  INDEX idx_canvases_created (created_at DESC)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS canvas_pixels (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  canvas_id INT NOT NULL,
-  x INT UNSIGNED NOT NULL,
-  y INT UNSIGNED NOT NULL,
-  color VARCHAR(16) NOT NULL DEFAULT '#ef4444',
-  title VARCHAR(120) NOT NULL,
-  message TEXT NOT NULL,
-  country VARCHAR(80) NOT NULL,
-  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
-  author_name VARCHAR(80) NULL,
-  user_id INT NULL,
-  price_cents INT UNSIGNED NOT NULL DEFAULT 100,
-  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
-  stripe_payment_intent_id VARCHAR(255) NOT NULL UNIQUE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_canvas_pixel_coord (canvas_id, x, y),
-  INDEX idx_canvas_pixels_canvas (canvas_id),
-  INDEX idx_canvas_pixels_user (user_id),
-  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS pixel_orders (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  canvas_id INT NOT NULL,
-  x INT UNSIGNED NOT NULL,
-  y INT UNSIGNED NOT NULL,
-  color VARCHAR(16) NOT NULL DEFAULT '#ef4444',
-  title VARCHAR(120) NOT NULL,
-  message TEXT NOT NULL,
-  country VARCHAR(80) NOT NULL,
-  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
-  author_name VARCHAR(80) NULL,
-  user_id INT NULL,
-  price_cents INT UNSIGNED NOT NULL DEFAULT 100,
-  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
-  stripe_payment_intent_id VARCHAR(255) NOT NULL UNIQUE,
-  status ENUM('pending', 'completed', 'failed', 'refunded') NOT NULL DEFAULT 'pending',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_pixel_orders_canvas_coord (canvas_id, x, y, status),
-  INDEX idx_pixel_orders_status (status),
-  FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS canvas_snapshots (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  uuid CHAR(36) NOT NULL UNIQUE,
-  source_canvas_id INT NULL,
-  source_canvas_uuid CHAR(36) NULL,
-  name VARCHAR(120) NOT NULL,
-  width INT UNSIGNED NOT NULL,
-  height INT UNSIGNED NOT NULL,
-  total_pixels INT UNSIGNED NOT NULL,
-  painted_pixels INT UNSIGNED NOT NULL DEFAULT 0,
-  template_image VARCHAR(255) NULL,
-  trigger_type ENUM('auto_completed', 'manual') NOT NULL DEFAULT 'manual',
-  image_key VARCHAR(255) NOT NULL,
-  data_key VARCHAR(255) NOT NULL,
-  data_size_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
-  created_by INT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_canvas_snapshots_created (created_at DESC),
-  INDEX idx_canvas_snapshots_source (source_canvas_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -5,7 +5,7 @@ Run all services on one VPS with:
 ```bash
 docker compose up -d --build
 ```
-Place `deploy/nginx/boardstack.conf` behind TLS (Certbot / Cloudflare) and set `APP_TEMPLATE_URL` and `ADMIN_APP_URL` to your HTTPS domains.
+Place `deploy/nginx/boardstack.conf` behind TLS (Certbot / Cloudflare) and set `APP_TEMPLATE_URL` to your HTTPS domain.
 
 ## 2. Adding API VPS Nodes (Horizontal Scale)
 Because distributed locks and Redis rate limiters synchronize all instances:
@@ -14,7 +14,7 @@ Because distributed locks and Redis rate limiters synchronize all instances:
    ```bash
    docker compose -f deploy/docker-compose.api.yml up -d --build
    ```
-3. Add `server <private-ip>:<port> max_fails=3 fail_timeout=10s;` to the corresponding `upstream` block (`board_template_api` or `board_admin_api`) in `deploy/nginx/boardstack.conf` and reload Nginx (`nginx -s reload`).
+3. Add `server <private-ip>:<port> max_fails=3 fail_timeout=10s;` to the `board_template_api` `upstream` block in `deploy/nginx/boardstack.conf` and reload Nginx (`nginx -s reload`).
 
 ## 3. Existing Database Migration
 If upgrading an already-initialized MySQL database, apply `database/migrations/2026_scale_indexes.sql`.

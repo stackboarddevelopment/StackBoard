@@ -1025,12 +1025,48 @@ html.no-user-session [data-ref="rail-item-login"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  background-color: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #111827);
+  font-family: var(--sl-font-sans);
   font-weight: 500;
-  font-size: 12px;
-  line-height: 1;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+button.component-badge,
+a.component-badge {
+  cursor: pointer;
+}
+
+button.component-badge:hover,
+a.component-badge:hover {
+  border-color: var(--border-color-hover, rgba(0, 0, 0, 0.35));
+  background-color: var(--bg-hover, #f5f5fa);
+}
+
+.component-badge.is-active {
+  background-color: var(--action-primary, #111827);
+  border-color: var(--action-primary, #111827);
+  color: var(--action-primary-text, #ffffff);
+  font-weight: 600;
+}
+
+button.component-badge.is-active:hover,
+a.component-badge.is-active:hover {
+  background-color: var(--action-primary-hover, #1f2937);
+  border-color: var(--action-primary-hover, #1f2937);
+  color: var(--action-primary-text, #ffffff);
 }
 
 .component-badge--sm {
+  padding: 5px 12px;
   font-size: 12px;
 }
 

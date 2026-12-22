@@ -4,8 +4,6 @@ WORKDIR /workspace
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json ./packages/shared/package.json
 COPY apps/boardAppTemplate/package.json ./apps/boardAppTemplate/package.json
-COPY apps/boardAppAdmin/package.json ./apps/boardAppAdmin/package.json
-COPY apps/spriteboard/package.json ./apps/spriteboard/package.json
 RUN npm ci --workspace=@boardstack/shared --workspace=board-app-template --include-workspace-root=false --no-audit --no-fund
 
 COPY packages/shared ./packages/shared
@@ -30,8 +28,6 @@ ENV HOST=0.0.0.0
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json ./packages/shared/package.json
 COPY apps/boardAppTemplate/package.json ./apps/boardAppTemplate/package.json
-COPY apps/boardAppAdmin/package.json ./apps/boardAppAdmin/package.json
-COPY apps/spriteboard/package.json ./apps/spriteboard/package.json
 RUN npm ci --omit=dev --workspace=@boardstack/shared --workspace=board-app-template --include-workspace-root=false --no-audit --no-fund && npm cache clean --force
 
 COPY --from=builder /workspace/packages/shared/dist ./packages/shared/dist

@@ -11,7 +11,7 @@ services:
       MYSQL_DATABASE: ${CENTRAL_DB_NAME}
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
       APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
-      SPRITEBOARD_DB_NAME: ${SPRITEBOARD_DB_NAME}
+      APP_ONE_DB_NAME: ${APP_ONE_DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -127,14 +127,14 @@ services:
       retries: 5
       start_period: 15s
 
-  board-app-admin:
-    image: boardstack-app-admin:latest
+  app-one:
+    image: boardstack-app-one:latest
     build:
       context: .
-      dockerfile: ./apps/boardAppAdmin/Dockerfile
+      dockerfile: ./apps/appOne/Dockerfile
     restart: unless-stopped
     ports:
-      - "${ADMIN_PORT:-3001}:${ADMIN_PORT:-3001}"
+      - "${APP_ONE_PORT:-3001}:${APP_ONE_PORT:-3001}"
     depends_on:
       mysql:
         condition: service_healthy
@@ -143,18 +143,16 @@ services:
       s3:
         condition: service_healthy
     volumes:
-      - ./logs/admin:/app/logs
-      - ./assets/canvas-templates:/app/assets/canvas-templates:ro
+      - ./logs/app-one:/app/logs
     env_file:
       - .env
     environment:
-      APP_CODE: board_app_admin
-      PORT: ${ADMIN_PORT}
-      APP_URL: ${ADMIN_APP_URL}
+      APP_CODE: app_one
+      PORT: ${APP_ONE_PORT}
+      APP_URL: ${APP_ONE_URL}
       CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
-      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_ADMIN}
-      GOOGLE_CALLBACK_URL: ${ADMIN_GOOGLE_CALLBACK_URL}
-      CANVAS_TEMPLATES_DIR: /app/assets/canvas-templates
+      APP_DB_NAME: ${APP_ONE_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_APP_ONE}
       DB_POOL_LIMIT: ${DB_POOL_LIMIT}
       LOG_LEVEL: ${LOG_LEVEL}
       LOG_TO_FILES: ${LOG_TO_FILES}
@@ -170,85 +168,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-
-  spriteboard:
-    image: boardstack-spriteboard:latest
-    build:
-      context: .
-      dockerfile: ./apps/spriteboard/Dockerfile
-    restart: unless-stopped
-    ports:
-      - "${SPRITEBOARD_PORT:-3002}:${SPRITEBOARD_PORT:-3002}"
-    depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      s3:
-        condition: service_healthy
-    volumes:
-      - ./logs/spriteboard:/app/logs
-      - ./assets/canvas-templates:/app/assets/canvas-templates:ro
-    env_file:
-      - .env
-    environment:
-      APP_CODE: spriteboard
-      PORT: ${SPRITEBOARD_PORT}
-      APP_URL: ${SPRITEBOARD_URL}
-      CENTRAL_DB_NAME: ${CENTRAL_DB_NAME}
-      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
-      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
-      GOOGLE_CALLBACK_URL: ${SPRITEBOARD_GOOGLE_CALLBACK_URL}
-      SPRITEBOARD_WS_URL: ${SPRITEBOARD_WS_URL}
-      CANVAS_TEMPLATES_DIR: /app/assets/canvas-templates
-      DB_POOL_LIMIT: ${DB_POOL_LIMIT}
-      LOG_LEVEL: ${LOG_LEVEL}
-      LOG_TO_FILES: ${LOG_TO_FILES}
-      TRUST_CLOUDFLARE: ${TRUST_CLOUDFLARE}
-    logging:
-      driver: json-file
-      options:
-        max-size: "20m"
-        max-file: "5"
-    healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3002) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
-
-  spriteboard-ws:
-    image: boardstack-spriteboard-ws:latest
-    build:
-      context: ./services/spriteboard-ws
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    ports:
-      - "${SPRITEBOARD_WS_PORT:-3003}:${SPRITEBOARD_WS_PORT:-3003}"
-    depends_on:
-      redis:
-        condition: service_healthy
-    env_file:
-      - .env
-    environment:
-      WS_HOST: 0.0.0.0
-      WS_PORT: ${SPRITEBOARD_WS_PORT}
-      REDIS_HOST: ${REDIS_HOST}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-      SPRITEBOARD_EVENTS_CHANNEL: spriteboard:events
-      RUST_LOG: info
-    logging:
-      driver: json-file
-      options:
-        max-size: "20m"
-        max-file: "5"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${WS_PORT:-3003}/ready >/dev/null 2>&1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
 
 volumes:
   boardstack_mysql_data:
