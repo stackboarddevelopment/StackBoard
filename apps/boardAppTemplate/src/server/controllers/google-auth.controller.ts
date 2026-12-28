@@ -14,12 +14,6 @@ import {
   updateUserLastLogin,
 } from '../services/user.service.js';
 import crypto from 'crypto';
-import {
-  ensureUserAppEnrollment,
-  getConfiguredAppCode,
-  getUserPermissions,
-  getUserRoles,
-} from '../services/role.service.js';
 import { escapeHtml } from '../utils/html.util.js';
 import { getClientIp } from '../utils/ip.util.js';
 import { getValidatedCurrentUser, resetAuthStatusCache } from '../middlewares/auth.middleware.js';
@@ -404,7 +398,6 @@ async function handleGoogleCallback(req: Request, res: Response): Promise<void> 
       userRow = await createUser({
         avatarUrl: null,
         email: googleEmail,
-        enrolledVia: 'google_oauth',
         googleEmail,
         googleId,
         language: resolveRequestLanguage(req, statePayload.lang),
@@ -427,23 +420,11 @@ async function handleGoogleCallback(req: Request, res: Response): Promise<void> 
         return;
       }
 
-      const enrollment = await ensureUserAppEnrollment(userRow.id, getConfiguredAppCode(), 'google_oauth');
-      if (!enrollment.allowed) {
-        res.redirect('/login?error=account_suspended');
-        return;
-      }
-
-      const [userProfile, roles, permissions] = await Promise.all([
-        getUserAppProfile(userRow.id),
-        getUserRoles(userRow.id, enrollment.appId),
-        getUserPermissions(userRow.id, enrollment.appId),
-      ]);
+      const userProfile = await getUserAppProfile(userRow.id);
 
       const user = sanitizeUser({
         ...userRow,
         ...userProfile,
-        permissions,
-        roles,
       });
       void updateUserLastLogin(user.id, clientIp);
       await Promise.all([

@@ -39,14 +39,6 @@ import {
   updateUserPassword,
   verifyAndConsumeBackupCode,
 } from '../services/user.service.js';
-import {
-  ensureUserAppEnrollment,
-  getAllPermissions,
-  getAllRoles,
-  getConfiguredAppCode,
-  getUserPermissions,
-  getUserRoles,
-} from '../services/role.service.js';
 import { getClientIp } from '../utils/ip.util.js';
 import {
   getCurrentUser,
@@ -64,7 +56,7 @@ import { sendPasswordResetEmail, sendVerificationCodeEmail } from '../services/m
 import { verifyTurnstileToken } from '../services/turnstile.service.js';
 
 function getUserCacheKey(userId: number): string {
-  return `user:cache:${getConfiguredAppCode()}:${userId}`;
+  return `user:cache:${config.appCode || 'board_app_template'}:${userId}`;
 }
 
 function parseUtcTimestampMs(raw?: string | null): number {
@@ -328,27 +320,15 @@ async function verifyRegistrationCode(req: Request, res: Response): Promise<void
 
     const newUser = await createUser({
       email: pending.email,
-      enrolledVia: 'self_register',
       language: resolveRequestLanguage(req, pending.language),
       passwordHash: pending.passwordHash,
       registrationIp: clientIp,
       username: pending.username,
     });
 
-    const [roles, permissions] = await Promise.all([
-      getUserRoles(newUser.id),
-      getUserPermissions(newUser.id),
-    ]);
-
-    const userWithRoles = {
-      ...newUser,
-      permissions,
-      roles,
-    };
-
+    const sanitized = sanitizeUser(newUser);
     logger.auth.info(`[UserCreated] User registered successfully: ID ${newUser.id} (${newUser.email}) from IP ${clientIp}`);
 
-    const sanitized = sanitizeUser(userWithRoles);
     await resetAuthStatusCache(sanitized.id);
     const session = await addAccountToSession(res, req, sanitized);
     await cacheUserSessionData(sanitized);
@@ -420,17 +400,7 @@ async function login(req: Request, res: Response): Promise<void> {
         return;
       }
 
-      const enrollment = await ensureUserAppEnrollment(userRow.id, getConfiguredAppCode(), 'auto_sso');
-      if (!enrollment.allowed) {
-        res.status(403).json({ error: 'Access to this application is suspended or restricted.' });
-        return;
-      }
-
-      const [profile, roles, permissions] = await Promise.all([
-        getUserAppProfile(userRow.id),
-        getUserRoles(userRow.id, enrollment.appId),
-        getUserPermissions(userRow.id, enrollment.appId),
-      ]);
+      const profile = await getUserAppProfile(userRow.id);
 
       void updateUserLastLogin(userRow.id, clientIp);
       logger.auth.info(`[Login2FA] Successful 2FA login for user ID ${userRow.id} (${userRow.email}) from IP ${clientIp}`);
@@ -438,8 +408,6 @@ async function login(req: Request, res: Response): Promise<void> {
       const user = sanitizeUser({
         ...userRow,
         ...profile,
-        permissions,
-        roles,
       });
       await resetAuthStatusCache(user.id);
       const session = await addAccountToSession(res, req, user);
@@ -498,17 +466,7 @@ async function login(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const enrollment = await ensureUserAppEnrollment(userRow.id, getConfiguredAppCode(), 'auto_sso');
-    if (!enrollment.allowed) {
-      res.status(403).json({ error: 'Access to this application is suspended or restricted.' });
-      return;
-    }
-
-    const [profile, roles, permissions] = await Promise.all([
-      getUserAppProfile(userRow.id),
-      getUserRoles(userRow.id, enrollment.appId),
-      getUserPermissions(userRow.id, enrollment.appId),
-    ]);
+    const profile = await getUserAppProfile(userRow.id);
 
     void updateUserLastLogin(userRow.id, clientIp);
     logger.auth.info(`[Login] Successful login for user ID ${userRow.id} (${trimmedEmail}) from IP ${clientIp}`);
@@ -516,8 +474,6 @@ async function login(req: Request, res: Response): Promise<void> {
     const user = sanitizeUser({
       ...userRow,
       ...profile,
-      permissions,
-      roles,
     });
     await resetAuthStatusCache(user.id);
     const session = await addAccountToSession(res, req, user);
@@ -662,14 +618,10 @@ async function me(req: Request, res: Response): Promise<void> {
         user.ai_tokens_balance = cachedData.ai_tokens_balance !== undefined ? Number(cachedData.ai_tokens_balance) : 100;
         user.two_factor_enabled = Boolean(cachedData.two_factor_enabled);
         user.username = cachedData.username;
-        user.roles = cachedData.roles || [];
-        user.permissions = cachedData.permissions || [];
         preferences = await getUserPreferences(user.id);
       } else {
-        const [dbUser, roles, permissions, prefs] = await Promise.all([
+        const [dbUser, prefs] = await Promise.all([
           getEnrichedUserById(user.id),
-          getUserRoles(user.id),
-          getUserPermissions(user.id),
           getUserPreferences(user.id),
         ]);
 
@@ -691,8 +643,6 @@ async function me(req: Request, res: Response): Promise<void> {
           user.ai_tokens_balance = dbUser.ai_tokens_balance !== undefined ? Number(dbUser.ai_tokens_balance) : 100;
           user.two_factor_enabled = Boolean(dbUser.two_factor_enabled);
           user.username = dbUser.username;
-          user.roles = roles;
-          user.permissions = permissions;
           preferences = prefs;
 
           await cacheUserSessionData(sanitizeUser(user), dbUser.subscription_period_end);
@@ -704,8 +654,6 @@ async function me(req: Request, res: Response): Promise<void> {
             google_connected: user.google_connected,
             google_email: user.google_email,
             has_password: user.has_password,
-            permissions: user.permissions,
-            roles: user.roles,
             storage_limit_bytes: user.storage_limit_bytes,
             storage_used_bytes: user.storage_used_bytes,
             subscription_tier: user.subscription_tier,
@@ -765,12 +713,6 @@ async function switchAccount(req: Request, res: Response): Promise<void> {
     const targetRow = await findUserById(targetUserId);
     if (!targetRow || targetRow.status !== 'active') {
       res.status(403).json({ error: 'This account has been suspended or disabled.' });
-      return;
-    }
-
-    const enrollment = await ensureUserAppEnrollment(targetUserId, getConfiguredAppCode(), 'auto_sso');
-    if (!enrollment.allowed) {
-      res.status(403).json({ error: 'Access to this application is suspended or restricted.' });
       return;
     }
 
@@ -858,30 +800,8 @@ async function logoutAll(req: Request, res: Response): Promise<void> {
   }
 }
 
-async function getRolesHandler(_req: Request, res: Response): Promise<void> {
-  try {
-    const roles = await getAllRoles();
-    sendSuccess(res, { roles });
-  } catch (error) {
-    logger.auth.error('[GetRoles] Error fetching roles:', error);
-    sendError(res, 'Failed to retrieve roles.', 500);
-  }
-}
-
-async function getPermissionsHandler(_req: Request, res: Response): Promise<void> {
-  try {
-    const permissions = await getAllPermissions();
-    sendSuccess(res, { permissions });
-  } catch (error) {
-    logger.auth.error('[GetPermissions] Error fetching permissions:', error);
-    sendError(res, 'Failed to retrieve permissions.', 500);
-  }
-}
-
 export {
   forgotPassword,
-  getPermissionsHandler,
-  getRolesHandler,
   login,
   logout,
   logoutAll,

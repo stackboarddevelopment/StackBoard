@@ -42,8 +42,8 @@ interface OptionCardConfig {
 
 async function createCheckoutView(navigate: (path: string) => void): Promise<HTMLElement> {
   const container = document.createElement('div');
-  container.className = 'component-wrapper component-wrapper--full';
-  container.setAttribute('data-ref', 'checkout-wrapper');
+  container.className = 'component-container component-container--wide';
+  container.setAttribute('data-ref', 'checkout-container');
 
   if (!currentUser) {
     showToast(i18n.t('checkout.login_required'), 'info');
@@ -141,9 +141,7 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
   const initialPriceText = `USD $${getSelectedPrice().toFixed(2)}`;
 
   container.innerHTML = `
-    <div class="component-body component-body--scrollable" data-ref="checkout-scrollable">
-      <div class="component-container component-container--wide" data-ref="checkout-container">
-        <div class="component-grid component-grid--2-col" data-ref="checkout-grid">
+    <div class="component-grid component-grid--2-col" data-ref="checkout-grid">
           
           <div class="component-main" data-ref="checkout-main">
             
@@ -227,7 +225,6 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
                     <div class="component-card__body" data-ref="method-card-body">
                       <div class="component-elements-box" data-ref="checkout-elements-box">
                         <div class="component-elements-loading" data-ref="checkout-elements-loading">
-                          <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#sync"></use></svg>
                           <span>${i18n.t('checkout.loading_gateway')}</span>
                         </div>
                         <div data-ref="checkout-payment-mount-point"></div>
@@ -279,8 +276,6 @@ async function createCheckoutView(navigate: (path: string) => void): Promise<HTM
             </div>
           </div>
 
-        </div>
-      </div>
     </div>
   `;
 

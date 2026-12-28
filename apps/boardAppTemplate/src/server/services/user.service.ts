@@ -1,9 +1,8 @@
-import { appPool, centralPool } from '../config/database.config.js';
 import { config } from '../config/env.config.js';
 import crypto from 'crypto';
-import { getAppByCode, getConfiguredAppCode } from './role.service.js';
-import { getRedisClient } from '../config/redis.config.js';
 import { decryptTotpSecret, encryptTotpSecret, hashBackupCode } from './two-factor.service.js';
+import { getRedisClient } from '../config/redis.config.js';
+import { pool } from '../config/database.config.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { SESSION_TTL_SECONDS, verifyPassword } from './auth.service.js';
 
@@ -83,25 +82,24 @@ const DEFAULT_APP_PROFILE = {
 async function invalidateUserCache(userId: number): Promise<void> {
   try {
     const redis = getRedisClient();
-    const appCode = getConfiguredAppCode();
+    const appCode = config.appCode || 'board_app_template';
     await redis.del(
       `user:cache:${userId}`,
       `user:cache:${appCode}:${userId}`,
-      `user:cache:board_app_template:${userId}`,
       `user:auth_status:${userId}`
     );
   } catch {}
 }
 
 async function ensureUserAppProfile(userId: number): Promise<void> {
-  await appPool.execute(
+  await pool.execute(
     'INSERT IGNORE INTO user_app_profiles (user_id) VALUES (?)',
     [userId]
   );
 }
 
 async function getUserAppProfile(userId: number): Promise<typeof DEFAULT_APP_PROFILE> {
-  const [rows] = await appPool.execute<UserAppProfileRow[]>(
+  const [rows] = await pool.execute<UserAppProfileRow[]>(
     'SELECT * FROM user_app_profiles WHERE user_id = ? LIMIT 1',
     [userId]
   );
@@ -135,7 +133,7 @@ function hydrateUserSecret(row: UserRow | undefined): UserRow | null {
 }
 
 async function findUserByEmail(email: string): Promise<UserRow | null> {
-  const [rows] = await centralPool.execute<UserRow[]>(
+  const [rows] = await pool.execute<UserRow[]>(
     'SELECT * FROM users WHERE email = ? LIMIT 1',
     [email.toLowerCase().trim()]
   );
@@ -143,7 +141,7 @@ async function findUserByEmail(email: string): Promise<UserRow | null> {
 }
 
 async function findUserById(id: number): Promise<UserRow | null> {
-  const [rows] = await centralPool.execute<UserRow[]>(
+  const [rows] = await pool.execute<UserRow[]>(
     'SELECT * FROM users WHERE id = ? LIMIT 1',
     [id]
   );
@@ -151,7 +149,7 @@ async function findUserById(id: number): Promise<UserRow | null> {
 }
 
 async function getUserStatusById(userId: number): Promise<string | null> {
-  const [rows] = await centralPool.execute<RowDataPacket[]>(
+  const [rows] = await pool.execute<RowDataPacket[]>(
     'SELECT status FROM users WHERE id = ? LIMIT 1',
     [userId]
   );
@@ -177,7 +175,7 @@ async function getEnrichedUserById(id: number): Promise<UserRow | null> {
 }
 
 async function findUserByGoogleId(googleId: string): Promise<UserRow | null> {
-  const [rows] = await centralPool.execute<UserRow[]>(
+  const [rows] = await pool.execute<UserRow[]>(
     'SELECT * FROM users WHERE google_id = ? LIMIT 1',
     [googleId]
   );
@@ -188,7 +186,7 @@ async function findUserDuplicates(
   email: string,
   username: string
 ): Promise<{ emailExists: boolean; usernameExists: boolean }> {
-  const [rows] = await centralPool.execute<UserRow[]>(
+  const [rows] = await pool.execute<UserRow[]>(
     'SELECT email, username FROM users WHERE email = ? OR username = ? LIMIT 2',
     [email.toLowerCase().trim(), username.trim()]
   );
@@ -210,7 +208,6 @@ async function findUserDuplicates(
 async function createUser(params: {
   avatarUrl?: string | null;
   email: string;
-  enrolledVia?: 'admin_assigned' | 'auto_sso' | 'google_oauth' | 'seed' | 'self_register';
   googleEmail?: string | null;
   googleId?: string | null;
   language?: string;
@@ -223,10 +220,8 @@ async function createUser(params: {
   const cleanUsername = params.username.trim();
   const rawLang = typeof params.language === 'string' ? params.language.trim().toLowerCase() : '';
   const initialLanguage = rawLang && LANGUAGE_CODE_REGEX.test(rawLang) ? rawLang : DEFAULT_PREFERENCES.language;
-  const targetApp = await getAppByCode(config.appCode || 'board_app_template');
-  const enrolledVia = params.enrolledVia || (params.googleId ? 'google_oauth' : 'self_register');
 
-  const conn = await centralPool.getConnection();
+  const conn = await pool.getConnection();
   let newUserId = 0;
   let createdRow: UserRow | null = null;
   try {
@@ -249,25 +244,16 @@ async function createUser(params: {
 
     newUserId = result.insertId;
 
-    if (targetApp) {
-      await conn.execute(
-        `INSERT IGNORE INTO user_apps (user_id, app_id, status, enrolled_via, first_access_at, last_access_at)
-         VALUES (?, ?, 'active', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-        [newUserId, targetApp.id, enrolledVia]
-      );
-
-      await conn.execute(
-        `INSERT IGNORE INTO user_roles (user_id, role_id, app_id)
-         SELECT ?, id, ? FROM roles WHERE is_default = TRUE LIMIT 1`,
-        [newUserId, targetApp.id]
-      );
-    }
-
     await conn.execute(
       `INSERT INTO user_preferences (user_id, theme, language, reduce_motion, high_contrast, extended_alerts)
        VALUES (?, 'system', ?, FALSE, FALSE, FALSE)
        ON DUPLICATE KEY UPDATE user_id = user_id`,
       [newUserId, initialLanguage]
+    );
+
+    await conn.execute(
+      'INSERT IGNORE INTO user_app_profiles (user_id) VALUES (?)',
+      [newUserId]
     );
 
     const [rows] = await conn.execute<UserRow[]>(
@@ -288,8 +274,6 @@ async function createUser(params: {
     throw new Error('Failed to retrieve newly created user.');
   }
 
-  await ensureUserAppProfile(newUserId);
-
   return createdRow;
 }
 
@@ -297,7 +281,7 @@ async function updateUserPassword(
   userId: number,
   passwordHash: string
 ): Promise<void> {
-  await centralPool.execute(
+  await pool.execute(
     'UPDATE users SET password_hash = ? WHERE id = ?',
     [passwordHash, userId]
   );
@@ -313,7 +297,7 @@ async function linkGoogleAccount(
   googleId: string,
   googleEmail: string
 ): Promise<void> {
-  await centralPool.execute(
+  await pool.execute(
     'UPDATE users SET google_id = ?, google_email = ? WHERE id = ?',
     [googleId, googleEmail.toLowerCase().trim(), userId]
   );
@@ -321,7 +305,7 @@ async function linkGoogleAccount(
 }
 
 async function unlinkGoogleAccount(userId: number): Promise<void> {
-  await centralPool.execute(
+  await pool.execute(
     'UPDATE users SET google_id = NULL, google_email = NULL WHERE id = ?',
     [userId]
   );
@@ -332,7 +316,7 @@ async function updateUserLastLogin(
   userId: number,
   ip: string
 ): Promise<void> {
-  await centralPool.execute(
+  await pool.execute(
     'UPDATE users SET last_login_ip = ?, last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
     [ip, userId]
   );
@@ -344,7 +328,7 @@ async function generateUniqueUsername(preferred: string): Promise<string> {
     base = 'user';
   }
 
-  const [existing] = await centralPool.execute<RowDataPacket[]>(
+  const [existing] = await pool.execute<RowDataPacket[]>(
     'SELECT username FROM users WHERE username = ? OR username LIKE ? LIMIT 50',
     [base, `${base}%`]
   );
@@ -369,34 +353,34 @@ async function generateUniqueUsername(preferred: string): Promise<string> {
 
 async function updateUsername(userId: number, newUsername: string): Promise<boolean> {
   const clean = newUsername.trim();
-  const [existing] = await centralPool.execute<RowDataPacket[]>(
+  const [existing] = await pool.execute<RowDataPacket[]>(
     'SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1',
     [clean, userId]
   );
   if (existing.length > 0) {
     return false;
   }
-  await centralPool.execute('UPDATE users SET username = ? WHERE id = ?', [clean, userId]);
+  await pool.execute('UPDATE users SET username = ? WHERE id = ?', [clean, userId]);
   await invalidateUserCache(userId);
   return true;
 }
 
 async function updateUserEmail(userId: number, newEmail: string): Promise<boolean> {
   const clean = newEmail.toLowerCase().trim();
-  const [existing] = await centralPool.execute<RowDataPacket[]>(
+  const [existing] = await pool.execute<RowDataPacket[]>(
     'SELECT id FROM users WHERE email = ? AND id != ? LIMIT 1',
     [clean, userId]
   );
   if (existing.length > 0) {
     return false;
   }
-  await centralPool.execute('UPDATE users SET email = ? WHERE id = ?', [clean, userId]);
+  await pool.execute('UPDATE users SET email = ? WHERE id = ?', [clean, userId]);
   await invalidateUserCache(userId);
   return true;
 }
 
 async function updateUserAvatar(userId: number, avatarUrl: string | null): Promise<void> {
-  await centralPool.execute('UPDATE users SET avatar_url = ? WHERE id = ?', [avatarUrl, userId]);
+  await pool.execute('UPDATE users SET avatar_url = ? WHERE id = ?', [avatarUrl, userId]);
   await invalidateUserCache(userId);
 }
 
@@ -406,10 +390,10 @@ async function deleteUserPermanently(userId: number): Promise<boolean> {
     const redis = getRedisClient();
     await redis.del(`user:prefs:${userId}`);
   } catch {}
-  await appPool.execute('DELETE FROM purchases WHERE user_id = ?', [userId]);
-  await appPool.execute('DELETE FROM subscriptions WHERE user_id = ?', [userId]);
-  await appPool.execute('DELETE FROM user_app_profiles WHERE user_id = ?', [userId]);
-  const [result] = await centralPool.execute<ResultSetHeader>('DELETE FROM users WHERE id = ?', [userId]);
+  await pool.execute('DELETE FROM purchases WHERE user_id = ?', [userId]);
+  await pool.execute('DELETE FROM subscriptions WHERE user_id = ?', [userId]);
+  await pool.execute('DELETE FROM user_app_profiles WHERE user_id = ?', [userId]);
+  const [result] = await pool.execute<ResultSetHeader>('DELETE FROM users WHERE id = ?', [userId]);
   return result.affectedRows > 0;
 }
 
@@ -432,7 +416,7 @@ async function getUserPreferences(userId: number): Promise<UserPreferences> {
     }
   } catch {}
 
-  const [rows] = await centralPool.execute<RowDataPacket[]>(
+  const [rows] = await pool.execute<RowDataPacket[]>(
     'SELECT theme, language, reduce_motion, high_contrast, extended_alerts FROM user_preferences WHERE user_id = ? LIMIT 1',
     [userId]
   );
@@ -483,7 +467,7 @@ async function updateUserPreferences(
     return current;
   }
 
-  await centralPool.execute(
+  await pool.execute(
     `INSERT INTO user_preferences (user_id, theme, language, reduce_motion, high_contrast, extended_alerts)
      VALUES (?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
@@ -513,7 +497,7 @@ async function updateUserPreferences(
 async function enableUser2FA(userId: number, secret: string, backupCodes: string[]): Promise<boolean> {
   const hashedCodes = backupCodes.map(hashBackupCode);
   const encryptedSecret = encryptTotpSecret(secret);
-  const [result] = await centralPool.execute<ResultSetHeader>(
+  const [result] = await pool.execute<ResultSetHeader>(
     'UPDATE users SET two_factor_enabled = 1, two_factor_secret = ?, two_factor_recovery_codes = ? WHERE id = ?',
     [encryptedSecret, JSON.stringify(hashedCodes), userId]
   );
@@ -522,7 +506,7 @@ async function enableUser2FA(userId: number, secret: string, backupCodes: string
 }
 
 async function disableUser2FA(userId: number): Promise<boolean> {
-  const [result] = await centralPool.execute<ResultSetHeader>(
+  const [result] = await pool.execute<ResultSetHeader>(
     'UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL, two_factor_recovery_codes = NULL WHERE id = ?',
     [userId]
   );
@@ -535,7 +519,7 @@ async function getUser2FASecret(userId: number): Promise<{
   two_factor_recovery_codes: string | null;
   two_factor_secret: string | null;
 } | null> {
-  const [rows] = await centralPool.execute<RowDataPacket[]>(
+  const [rows] = await pool.execute<RowDataPacket[]>(
     'SELECT two_factor_enabled, two_factor_secret, two_factor_recovery_codes FROM users WHERE id = ? LIMIT 1',
     [userId]
   );
@@ -549,7 +533,7 @@ async function getUser2FASecret(userId: number): Promise<{
 }
 
 async function verifyAndConsumeBackupCode(userId: number, inputCode: string): Promise<boolean> {
-  const conn = await centralPool.getConnection();
+  const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
 

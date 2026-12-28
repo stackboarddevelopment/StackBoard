@@ -13,8 +13,6 @@ interface AppConfig {
     secretAccessKey: string;
   };
   db: {
-    appName: string;
-    centralName: string;
     host: string;
     name: string;
     password?: string;
@@ -86,10 +84,8 @@ const config: AppConfig = {
     secretAccessKey: process.env.AWS_S3_SECRET_ACCESS_KEY || '',
   },
   db: {
-    appName: process.env.APP_DB_NAME || process.env.APP_TEMPLATE_DB_NAME || '',
-    centralName: process.env.CENTRAL_DB_NAME || process.env.DB_NAME || '',
     host: process.env.DB_HOST || '',
-    name: process.env.CENTRAL_DB_NAME || process.env.DB_NAME || '',
+    name: process.env.APP_DB_NAME || process.env.APP_TEMPLATE_DB_NAME || process.env.DB_NAME || '',
     password: process.env.DB_PASSWORD || undefined,
     poolLimit: parseDbPoolLimit(process.env.DB_POOL_LIMIT, 20),
     port: Number(process.env.DB_PORT) || 3306,
