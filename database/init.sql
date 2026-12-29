@@ -125,24 +125,67 @@ CREATE TABLE IF NOT EXISTS purchases (
   INDEX idx_purchases_subscription (stripe_subscription_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS user_tool_state (
-  user_id INT NOT NULL,
-  tool_key VARCHAR(48) NOT NULL,
-  payload JSON NOT NULL,
+
+CREATE DATABASE IF NOT EXISTS boardstack_app_admin CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE boardstack_app_admin;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  uuid VARCHAR(36) NULL UNIQUE,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NULL,
+  google_id VARCHAR(255) NULL UNIQUE,
+  google_email VARCHAR(255) NULL,
+  avatar_url VARCHAR(512) NULL,
+  status ENUM('active', 'suspended', 'disabled') NOT NULL DEFAULT 'active',
+  two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  two_factor_secret VARCHAR(255) NULL,
+  two_factor_recovery_codes TEXT NULL,
+  registration_ip VARCHAR(45) NULL,
+  last_login_ip VARCHAR(45) NULL,
+  last_login_at TIMESTAMP NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (user_id, tool_key),
-  INDEX idx_uts_user (user_id)
+  INDEX idx_users_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS user_custom_sounds (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  user_id INT NOT NULL,
-  name VARCHAR(80) NOT NULL,
-  s3_key VARCHAR(512) NOT NULL,
-  url VARCHAR(512) NOT NULL,
-  mime_type VARCHAR(64) NOT NULL,
-  size_bytes INT UNSIGNED NOT NULL,
-  duration_sec DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+CREATE TABLE IF NOT EXISTS user_preferences (
+  user_id INT PRIMARY KEY,
+  theme VARCHAR(20) NOT NULL DEFAULT 'system',
+  language VARCHAR(10) NOT NULL DEFAULT 'en',
+  reduce_motion BOOLEAN NOT NULL DEFAULT FALSE,
+  high_contrast BOOLEAN NOT NULL DEFAULT FALSE,
+  extended_alerts BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_ucs_user_created (user_id, created_at DESC)
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS verification_codes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) NOT NULL,
+  code VARCHAR(10) NOT NULL,
+  type ENUM('register', 'password_reset', 'email_change') NOT NULL DEFAULT 'register',
+  app_code VARCHAR(50) NULL,
+  payload JSON NULL,
+  attempts INT NOT NULL DEFAULT 0,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_email_type (email, type),
+  INDEX idx_verif_email_type_expires (email, type, expires_at),
+  INDEX idx_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) NOT NULL,
+  token VARCHAR(128) NOT NULL UNIQUE,
+  app_code VARCHAR(50) NULL,
+  used BOOLEAN NOT NULL DEFAULT FALSE,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_resets_email_used (email, used),
+  INDEX idx_resets_expires (expires_at),
+  INDEX idx_resets_used_expires (used, expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

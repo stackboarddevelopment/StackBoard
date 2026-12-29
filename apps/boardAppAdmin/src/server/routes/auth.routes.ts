@@ -1,0 +1,46 @@
+import { asyncHandler } from '../middlewares/async.middleware.js';
+import {
+  authForgotPasswordRateLimiter,
+  authLoginRateLimiter,
+  authResetPasswordRateLimiter,
+  generalAuthRateLimiter,
+} from '../middlewares/rate-limit.middleware.js';
+import { config } from '../config/env.config.js';
+import {
+  forgotPassword,
+  login,
+  logout,
+  logoutAll,
+  me,
+  resetPassword,
+  switchAccount,
+} from '../controllers/auth.controller.js';
+import { handleAvatarRequest } from '../controllers/avatar.controller.js';
+import { handleGoogleCallback, initiateGoogleAuth } from '../controllers/google-auth.controller.js';
+import { requireTurnstile } from '../middlewares/turnstile.middleware.js';
+import { Router } from 'express';
+
+const router = Router();
+
+router.get('/auth/turnstile-config', (_req, res) => {
+  res.json({
+    enabled: config.turnstile.enabled,
+    ok: true,
+    siteKey: config.turnstile.siteKey,
+  });
+});
+
+router.get('/avatar', handleAvatarRequest);
+router.get('/auth/google', initiateGoogleAuth);
+router.get('/auth/google/callback', handleGoogleCallback);
+
+router.post('/auth/login', authLoginRateLimiter, requireTurnstile, asyncHandler(login));
+router.post('/auth/forgot-password', authForgotPasswordRateLimiter, requireTurnstile, asyncHandler(forgotPassword));
+router.post('/auth/reset-password', authResetPasswordRateLimiter, requireTurnstile, asyncHandler(resetPassword));
+
+router.get('/auth/me', asyncHandler(me));
+router.post('/auth/switch-account', generalAuthRateLimiter, asyncHandler(switchAccount));
+router.post('/auth/logout', asyncHandler(logout));
+router.post('/auth/logout-all', asyncHandler(logoutAll));
+
+export default router;
