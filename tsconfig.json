@@ -3,6 +3,7 @@
   "references": [
     { "path": "./packages/shared" },
     { "path": "./templates/boardAppTemplate" },
-    { "path": "./apps/boardAppAdmin" }
+    { "path": "./apps/boardAppAdmin" },
+    { "path": "./apps/spriteboard" }
   ]
 }

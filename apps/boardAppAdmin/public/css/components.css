@@ -4642,3 +4642,64 @@ a.component-badge--sm:hover {
   background-color: rgba(248, 113, 113, 0.16);
   color: #f87171;
 }
+
+
+/* ==========================================================================
+   COMPONENT: SWATCHES & MODAL FORM GRIDS
+   ========================================================================== */
+.component-swatch-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.component-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.component-swatch__more {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-left: 2px;
+}
+
+.component-form-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.component-form-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.component-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.component-textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg-input, transparent);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  resize: vertical;
+  outline: none;
+}
+
+.component-textarea:focus {
+  border-color: var(--text-primary);
+}

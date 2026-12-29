@@ -11,6 +11,7 @@ services:
       MYSQL_DATABASE: ${APP_TEMPLATE_DB_NAME}
       APP_TEMPLATE_DB_NAME: ${APP_TEMPLATE_DB_NAME}
       ADMIN_DB_NAME: ${ADMIN_DB_NAME}
+      SPRITEBOARD_DB_NAME: ${SPRITEBOARD_DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -27,7 +28,7 @@ services:
         max-size: "20m"
         max-file: "5"
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 --protocol=TCP -u\"$$MYSQL_USER\" -e \"SELECT 1 FROM $${APP_TEMPLATE_DB_NAME}.users LIMIT 1; SELECT 1 FROM $${ADMIN_DB_NAME}.users LIMIT 1;\" >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 --protocol=TCP -u\"$$MYSQL_USER\" -e \"SELECT 1 FROM $${APP_TEMPLATE_DB_NAME}.users LIMIT 1; SELECT 1 FROM $${ADMIN_DB_NAME}.users LIMIT 1; SELECT 1 FROM $${SPRITEBOARD_DB_NAME}.users LIMIT 1;\" >/dev/null 2>&1"]
       interval: 5s
       timeout: 5s
       retries: 40
@@ -149,6 +150,7 @@ services:
       PORT: ${ADMIN_PORT}
       APP_URL: ${ADMIN_APP_URL}
       ADMIN_DB_NAME: ${ADMIN_DB_NAME}
+      SPRITEBOARD_DB_NAME: ${SPRITEBOARD_DB_NAME}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_ADMIN}
       GOOGLE_CALLBACK_URL: ${ADMIN_GOOGLE_CALLBACK_URL}
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -164,6 +166,76 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  spriteboard:
+    image: boardstack-spriteboard:latest
+    build:
+      context: .
+      dockerfile: ./apps/spriteboard/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${SPRITEBOARD_PORT:-3002}:${SPRITEBOARD_PORT:-3002}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+    volumes:
+      - ./logs/spriteboard:/app/logs
+    env_file:
+      - .env
+    environment:
+      APP_CODE: spriteboard
+      PORT: ${SPRITEBOARD_PORT}
+      APP_URL: ${SPRITEBOARD_URL}
+      APP_DB_NAME: ${SPRITEBOARD_DB_NAME}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME_SPRITEBOARD}
+      GOOGLE_CALLBACK_URL: ${SPRITEBOARD_GOOGLE_CALLBACK_URL}
+      SPRITEBOARD_WS_URL: ${SPRITEBOARD_WS_URL:-ws://localhost:3003}
+      DB_POOL_LIMIT: ${DB_POOL_LIMIT:-15}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_TO_FILES: ${LOG_TO_FILES:-false}
+      TRUST_CLOUDFLARE: ${TRUST_CLOUDFLARE:-false}
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3002) + '/api/ready').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  spriteboard-ws:
+    image: boardstack-spriteboard-ws:latest
+    build:
+      context: .
+      dockerfile: ./services/spriteboard-ws/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${SPRITEBOARD_WS_PORT:-3003}:${SPRITEBOARD_WS_PORT:-3003}"
+    depends_on:
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      WS_PORT: ${SPRITEBOARD_WS_PORT:-3003}
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3003/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   boardstack_mysql_data:

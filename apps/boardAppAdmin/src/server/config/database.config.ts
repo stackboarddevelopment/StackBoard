@@ -86,6 +86,16 @@ function createMonitoredPool(database: string, label: string): Pool {
 
 const centralPool = createMonitoredPool(config.db.name, 'AdminDB');
 const pool = centralPool;
+const spriteboardPool = config.db.spriteboardName
+  ? createMonitoredPool(config.db.spriteboardName, 'SpriteBoardDB')
+  : null;
+
+function getSpriteBoardPool(): Pool {
+  if (!spriteboardPool) {
+    throw new Error('SpriteBoard database is not configured.');
+  }
+  return spriteboardPool;
+}
 
 async function pingPool(targetPool: Pool, dbName: string, label: string): Promise<boolean> {
   if (!dbName) return false;
@@ -142,13 +152,18 @@ async function checkDatabaseHealth(): Promise<{ adminDb: boolean; ok: boolean }>
 }
 
 async function closeDatabasePools(): Promise<void> {
-  await Promise.allSettled([centralPool.end()]);
+  const closers: Promise<unknown>[] = [centralPool.end()];
+  if (spriteboardPool) {
+    closers.push(spriteboardPool.end());
+  }
+  await Promise.allSettled(closers);
 }
 
 export {
   centralPool,
   checkDatabaseHealth,
   closeDatabasePools,
+  getSpriteBoardPool,
   pool,
   testDatabaseConnection
 };

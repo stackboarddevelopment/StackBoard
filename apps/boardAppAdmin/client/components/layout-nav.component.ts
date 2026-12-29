@@ -2,6 +2,7 @@ import { createForgotPasswordView, createLoginView, createResetPasswordView } fr
 import { createSettingsAccessibilityView } from '../views/settings/settings-accessibility.view.js';
 import { createSettingsAccountView } from '../views/settings/settings-account.view.js';
 import { createSettingsSecurityView } from '../views/settings/settings-security.view.js';
+import { createSpriteBoardCanvasesView } from '../views/spriteboard-canvases.view.js';
 import {
   currentUser,
   fetchCurrentUser,
@@ -23,7 +24,8 @@ interface RouteConfig {
 }
 
 const ROUTES: Record<string, RouteConfig> = {
-  '/': { path: '/', titleKey: 'seo.home_title' },
+  '/': { path: '/canvases', titleKey: 'seo.canvases_title' },
+  '/canvases': { path: '/canvases', titleKey: 'seo.canvases_title' },
   '/forgot-password': { path: '/forgot-password', titleKey: 'seo.forgot_password_title' },
   '/login': { path: '/login', titleKey: 'seo.login_title' },
   '/reset-password': { path: '/reset-password', titleKey: 'seo.reset_password_title' },
@@ -71,6 +73,10 @@ class LayoutNavController {
     i18n.translateDocument(this.appLayoutEl || document.body);
     setupUserMenu((path) => this.navigate(path));
     this.bindEvents();
+
+    if (window.innerWidth > 768) {
+      this.setDrawerOpen(true);
+    }
 
     onAuthChange((user) => {
       if (user) {
@@ -151,8 +157,29 @@ class LayoutNavController {
   }
 
   private renderNavigation(): void {
+    const isCanvasesActive = this.currentDrawerMode === 'default' && this.currentPath === '/canvases';
     if (this.railCenterSectionEl) {
-      this.railCenterSectionEl.innerHTML = '';
+      const label = escapeHtml(t('drawer.canvases'));
+      this.railCenterSectionEl.innerHTML = `
+        <div class="component-rail__item${isCanvasesActive ? ' is-active' : ''}" data-ref="rail-item-canvases" data-route="/canvases">
+          <button type="button" class="component-button component-button--h40 component-button--icon-only component-rail__btn" data-ref="btn-rail-canvases" data-tooltip="${label}" aria-label="${label}">
+            <svg class="component-icon" aria-hidden="true"><use href="/icons.svg#grid_view"></use></svg>
+          </button>
+          <span class="component-rail__label">${label}</span>
+        </div>
+      `;
+      this.railCenterSectionEl.querySelectorAll<HTMLElement>('[data-route]').forEach((item) => {
+        item.addEventListener('click', (e) => {
+          e.preventDefault();
+          const target = item.getAttribute('data-route');
+          if (target) {
+            if (window.innerWidth <= 768 && this.isDrawerOpen) {
+              this.setDrawerOpen(false);
+            }
+            void this.navigate(target);
+          }
+        });
+      });
     }
 
     if (!this.drawerBodyEl) return;
@@ -181,7 +208,7 @@ class LayoutNavController {
       if (this.drawerFooterEl) {
         let footerHtml = `<div class="component-drawer__group" data-ref="drawer-settings-footer-group">`;
         footerHtml += this.renderDrawerNavButton({
-          href: '/',
+          href: '/canvases',
           icon: 'arrow_back',
           isActive: false,
           name: t('drawer.back_to_console'),
@@ -192,7 +219,17 @@ class LayoutNavController {
         this.drawerFooterEl.classList.remove('is-hidden');
       }
     } else {
-      this.drawerBodyEl.innerHTML = '';
+      let bodyHtml = `<div class="component-drawer__group" data-ref="drawer-spriteboard-group">`;
+      bodyHtml += `<div class="component-drawer__title">${escapeHtml(t('drawer.spriteboard'))}</div>`;
+      bodyHtml += this.renderDrawerNavButton({
+        href: '/canvases',
+        icon: 'grid_view',
+        isActive: this.currentPath === '/canvases',
+        name: t('drawer.canvases'),
+        ref: 'btn-nav-canvases',
+      });
+      bodyHtml += `</div>`;
+      this.drawerBodyEl.innerHTML = bodyHtml;
       if (this.drawerFooterEl) {
         this.drawerFooterEl.innerHTML = '';
         this.drawerFooterEl.classList.add('is-hidden');
@@ -383,12 +420,10 @@ class LayoutNavController {
         const isSettings = this.isSettingsRoute(targetRoute.path);
         this.currentDrawerMode = isSettings ? 'settings' : 'default';
 
-        if (isSettings && window.innerWidth > 768 && !this.isDrawerOpen) {
+        if (window.innerWidth > 768 && !this.isDrawerOpen) {
           this.isDrawerOpen = true;
           this.drawerEl?.classList.add('is-open');
           this.toggleBtn?.classList.add('is-active');
-        } else if (!isSettings && this.isDrawerOpen) {
-          this.setDrawerOpen(false);
         }
 
         this.renderNavigation();
@@ -405,10 +440,7 @@ class LayoutNavController {
           } else if (targetRoute.path === '/settings/accessibility') {
             nextView = await createSettingsAccessibilityView((p) => this.navigate(p));
           } else {
-            const emptyView = document.createElement('div');
-            emptyView.className = 'component-container';
-            emptyView.setAttribute('data-ref', 'home-layout');
-            nextView = emptyView;
+            nextView = await createSpriteBoardCanvasesView();
           }
 
           if (navId !== this.navigationSeq) {

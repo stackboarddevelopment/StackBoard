@@ -122,7 +122,7 @@ async function initS3Bucket(): Promise<boolean> {
             Action: ['s3:GetObject'],
             Effect: 'Allow',
             Principal: '*',
-            Resource: [`arn:aws:s3:::${bucketName}/*`],
+            Resource: [`arn:aws:s3:::${bucketName}/avatars/*`],
             Sid: 'PublicReadGetObject',
           },
         ],

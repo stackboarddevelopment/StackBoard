@@ -21,8 +21,12 @@ const LEGACY_LANG_PREFIXES = new Set([
 
 const ROUTE_SEO: Record<string, RouteSeo> = {
   '/': {
-    description: 'BoardAppAdmin console.',
-    title: 'Home - BoardAppAdmin',
+    description: 'Manage SpriteBoard pixel canvases, palettes, batch limits, and cooldowns.',
+    title: 'Canvases - BoardAppAdmin',
+  },
+  '/canvases': {
+    description: 'Manage SpriteBoard pixel canvases, palettes, batch limits, and cooldowns.',
+    title: 'Canvases - BoardAppAdmin',
   },
   '/forgot-password': {
     description: 'Recover access to your administrative account.',

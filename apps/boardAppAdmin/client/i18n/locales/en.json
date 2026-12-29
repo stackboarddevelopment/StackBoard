@@ -54,7 +54,9 @@
     "back_to_console": "Back to console",
     "general_settings": "General settings",
     "navigation": "Navigation",
-    "security": "Security"
+    "security": "Security",
+    "spriteboard": "SpriteBoard",
+    "canvases": "Canvases"
   },
   "auth": {
     "admin_access_denied": "Access denied: your account does not have active administrative roles or permissions.",
@@ -162,7 +164,9 @@
     "security_description": "Manage your password and two-factor authentication (2FA) in BoardAppAdmin.",
     "security_title": "Security",
     "settings_title": "Settings",
-    "title_suffix": "BoardAppAdmin"
+    "title_suffix": "BoardAppAdmin",
+    "canvases_title": "Canvases",
+    "canvases_description": "Manage SpriteBoard pixel canvases, palettes, batch limits, and cooldowns."
   },
   "settings": {
     "accessibility": {
@@ -229,6 +233,60 @@
       "two_factor_alt": "Two-factor authentication shield",
       "two_factor_desc": "Add an extra layer of security by requiring a 6-digit TOTP code when signing in.",
       "wrong_current_password": "The current password is incorrect."
+    }
+  },
+  "spriteboard": {
+    "canvases": {
+      "action_activate": "Activate",
+      "action_create": "New canvas",
+      "action_delete": "Delete",
+      "action_deselect": "Clear selection",
+      "action_edit": "Edit",
+      "action_refresh": "Refresh",
+      "action_search": "Search",
+      "action_use_default_palette": "Use default palette",
+      "activated_success": "Canvas activated successfully.",
+      "col_config": "Batch / Cooldown",
+      "col_created": "Created",
+      "col_dimensions": "Size (X × Y)",
+      "col_name": "Canvas",
+      "col_palette": "Colors",
+      "col_status": "Status",
+      "config_format": "{batch} px · {cooldown}s",
+      "count_badge": "{count} / {max}",
+      "created_success": "Canvas created successfully.",
+      "delete_confirm_desc": "Are you sure you want to permanently delete \"{name}\"?",
+      "delete_confirm_title": "Delete canvas",
+      "deleted_success": "Canvas deleted successfully.",
+      "empty_desc": "Create your first pixel canvas for SpriteBoard to get started.",
+      "empty_search_desc": "No canvases match your current search.",
+      "empty_search_title": "No matching canvases",
+      "empty_title": "No canvases yet",
+      "error_invalid_colors": "Provide between 2 and 64 valid hex colors (e.g. #FFFFFF, #000000).",
+      "error_invalid_dimensions": "Width and height must be integers between 16 and 2000.",
+      "error_invalid_name": "Canvas name must be between 2 and 100 characters.",
+      "error_limit_reached": "Maximum limit of {max} canvases reached.",
+      "error_load": "Failed to load canvases.",
+      "error_save": "Failed to save canvas.",
+      "field_active": "Set as active canvas immediately",
+      "field_batch": "Pixels per batch",
+      "field_colors": "Hex colors (comma or space separated)",
+      "field_colors_placeholder": "#FFFFFF, #E4E4E4, #888888, #222222, #FF4500, #00A368, #3690EA",
+      "field_cooldown": "Cooldown (seconds)",
+      "field_height": "Height (Y)",
+      "field_name": "Canvas name",
+      "field_name_placeholder": "e.g. Season 1 Main Board",
+      "field_width": "Width (X)",
+      "modal_create_desc": "Configure dimensions, color palette, batch size, and cooldown.",
+      "modal_create_title": "Create canvas",
+      "modal_edit_desc": "Update canvas configuration and palette.",
+      "modal_edit_title": "Edit canvas",
+      "search_placeholder": "Search by name or UUID...",
+      "selected_count": "{count} selected",
+      "status_active": "Active",
+      "status_inactive": "Inactive",
+      "title": "Canvases",
+      "updated_success": "Canvas updated successfully."
     }
   }
 }

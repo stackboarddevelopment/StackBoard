@@ -30,6 +30,7 @@ import { initS3Bucket } from './services/s3.service.js';
 import { logger } from './utils/logger.js';
 import { securityHeadersMiddleware } from './middlewares/security-headers.middleware.js';
 import settingsRoutes from './routes/settings.routes.js';
+import spriteboardRoutes from './routes/spriteboard.routes.js';
 
 if (!config.sessionSecret || config.sessionSecret.length < 32) {
   logger.system.error('[BoardAppAdmin] SESSION_SECRET must be configured with at least 32 characters.');
@@ -70,6 +71,7 @@ housekeepingInterval.unref();
 
 app.use('/api', authRoutes);
 app.use('/api', settingsRoutes);
+app.use('/api', spriteboardRoutes);
 app.use(createHealthRouter(() => isShuttingDown));
 
 if (fs.existsSync(clientDistPath)) {

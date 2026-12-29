@@ -16,6 +16,7 @@ interface AdminAppConfig {
     name: string;
     password?: string;
     port: number;
+    spriteboardName: string;
     user: string;
   };
   googleOAuth: {
@@ -81,6 +82,7 @@ const config: AdminAppConfig = {
     name: adminDbName,
     password: process.env.DB_PASSWORD || undefined,
     port: Number(process.env.DB_PORT) || 3306,
+    spriteboardName: process.env.SPRITEBOARD_DB_NAME || '',
     user: process.env.DB_USER || '',
   },
   googleOAuth: {
