@@ -8,6 +8,7 @@ interface MonitoredPoolOptions {
   label: string;
   password: string;
   port: number;
+  queueLimit?: number;
   slowQueryMs?: number;
   user: string;
 }
@@ -49,7 +50,7 @@ function createMonitoredPool(options: MonitoredPoolOptions): Pool {
     maxIdle: limit,
     password: options.password,
     port: options.port,
-    queueLimit: 100,
+    queueLimit: options.queueLimit ?? 500,
     timezone: 'Z',
     user: options.user,
     waitForConnections: true,

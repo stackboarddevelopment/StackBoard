@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <base href="/">
   <meta name="referrer" content="no-referrer">
-  <title>AppOne</title>
-  <meta name="description" content="AppOne">
+  <title>Sorteos Capital</title>
+  <meta name="description" content="Sorteos Capital - Explora los sorteos activos, elige tus boletos y participa con resultados oficiales verificables.">
   <meta name="robots" content="index, follow">
 
   <link rel="canonical" href="http://localhost:3002/es">
@@ -15,16 +15,16 @@
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="http://localhost:3002/es">
-  <meta property="og:title" content="AppOne">
-  <meta property="og:description" content="AppOne">
-  <meta property="og:site_name" content="AppOne">
+  <meta property="og:title" content="Sorteos Capital">
+  <meta property="og:description" content="Sorteos Capital - Explora los sorteos activos, elige tus boletos y participa con resultados oficiales verificables.">
+  <meta property="og:site_name" content="Sorteos Capital">
   <meta property="og:locale" content="es_ES">
   <meta property="og:image" content="/logo.svg">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="http://localhost:3002/es">
-  <meta name="twitter:title" content="AppOne">
-  <meta name="twitter:description" content="AppOne">
+  <meta name="twitter:title" content="Sorteos Capital">
+  <meta name="twitter:description" content="Sorteos Capital - Explora los sorteos activos, elige tus boletos y participa con resultados oficiales verificables.">
   <meta name="twitter:image" content="/logo.svg">
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -36,10 +36,8 @@
   <script nonce="__CSP_NONCE__">
     (function() {
       try {
-        var savedTheme = localStorage.getItem('theme');
-        var isDark = savedTheme === 'dark' || (savedTheme !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-        if (isDark) document.documentElement.classList.add('dark');
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.classList.remove('dark');
 
         var pathSegments = window.location.pathname.replace(/^\/+/, '').split('/');
         var lang = (pathSegments[0] && pathSegments[0].length === 2) ? pathSegments[0].toLowerCase() : (localStorage.getItem('app_language') || 'es');

@@ -2,6 +2,7 @@ import { config } from '../config/env.config.js';
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadBucketCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
@@ -122,7 +123,10 @@ async function initS3Bucket(): Promise<boolean> {
             Action: ['s3:GetObject'],
             Effect: 'Allow',
             Principal: '*',
-            Resource: [`arn:aws:s3:::${bucketName}/avatars/*`],
+            Resource: [
+              `arn:aws:s3:::${bucketName}/avatars/*`,
+              `arn:aws:s3:::${bucketName}/raffles/*`,
+            ],
             Sid: 'PublicReadGetObject',
           },
         ],
@@ -220,10 +224,35 @@ async function deleteFromS3(keyOrUrl: string): Promise<boolean> {
   }
 }
 
+async function getObjectBufferFromS3(keyOrUrl: string): Promise<{ buffer: Buffer; contentType: string } | null> {
+  const key = cleanS3Key(keyOrUrl);
+  if (!key) return null;
+
+  try {
+    const response = await s3Client.send(
+      new GetObjectCommand({
+        Bucket: config.awsS3.bucket,
+        Key: key,
+      })
+    );
+    if (!response.Body) return null;
+    const bytes = await response.Body.transformToByteArray();
+    return {
+      buffer: Buffer.from(bytes),
+      contentType: response.ContentType || 'application/octet-stream',
+    };
+  } catch (error) {
+    logger.app.error(`Failed to read file from AWS S3 (${key}):`, error);
+    return null;
+  }
+}
+
 export {
   deleteFromS3,
+  getObjectBufferFromS3,
   initS3Bucket,
-  sanitizeAndUploadToS3
+  sanitizeAndUploadToS3,
+  uploadToS3
 };
 
 export type {

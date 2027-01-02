@@ -115,6 +115,24 @@ function detectFileSignature(buffer: Buffer): DetectedSignature | null {
     };
   }
 
+  if (buffer.length >= 12 && matchesSignature(buffer, [0x66, 0x74, 0x79, 0x70], 4)) {
+    const brand = buffer.subarray(8, 12).toString('ascii');
+    if (['heic', 'heix', 'hevc', 'hevx'].includes(brand)) {
+      return {
+        canonicalExtension: '.heic',
+        category: 'image',
+        mimeType: 'image/heic',
+      };
+    }
+    if (['mif1', 'msf1', 'heis', 'hevs'].includes(brand)) {
+      return {
+        canonicalExtension: '.heif',
+        category: 'image',
+        mimeType: 'image/heif',
+      };
+    }
+  }
+
   if (matchesSignature(buffer, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
     return {
       canonicalExtension: '.pdf',

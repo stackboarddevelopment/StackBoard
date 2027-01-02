@@ -144,7 +144,7 @@ function setupSheetDragToDismiss(
       } catch {}
     }
 
-    const baseAlpha = document.documentElement.getAttribute('data-theme') === 'dark' ? 0.7 : 0.45;
+    const baseAlpha = 0.45;
     if (deltaY > 0) {
       dragDistance = deltaY;
       sheet.style.setProperty('transform', `translateY(${dragDistance}px)`, 'important');
@@ -190,7 +190,7 @@ function setupSheetDragToDismiss(
       return;
     }
 
-    const baseAlpha = document.documentElement.getAttribute('data-theme') === 'dark' ? 0.7 : 0.45;
+    const baseAlpha = 0.45;
     sheet.style.setProperty('transition', 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)', 'important');
     sheet.style.setProperty('transform', 'translateY(0)', 'important');
     if (backdrop) {
@@ -265,14 +265,76 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
   let isOpen = false;
   let isClosing = false;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
+  let portalOriginParent: Node | null = null;
+  let portalOriginNextSibling: Node | null = null;
+  let isPortaled = false;
+
+  const restoreMenuFromPortal = () => {
+    if (!isPortaled || !menu) return;
+    if (portalOriginParent) {
+      if (portalOriginNextSibling && portalOriginNextSibling.parentNode === portalOriginParent) {
+        portalOriginParent.insertBefore(menu, portalOriginNextSibling);
+      } else {
+        portalOriginParent.appendChild(menu);
+      }
+    }
+    isPortaled = false;
+    portalOriginParent = null;
+    portalOriginNextSibling = null;
+  };
 
   const clearInlineStyles = () => {
     menu?.style.removeProperty('transform');
     menu?.style.removeProperty('transition');
     menu?.style.removeProperty('opacity');
+    menu?.style.removeProperty('position');
+    menu?.style.removeProperty('top');
+    menu?.style.removeProperty('bottom');
+    menu?.style.removeProperty('left');
+    menu?.style.removeProperty('right');
+    menu?.style.removeProperty('width');
+    menu?.style.removeProperty('min-width');
+    menu?.style.removeProperty('max-width');
+    menu?.style.removeProperty('z-index');
     backdrop?.style.removeProperty('background-color');
     backdrop?.style.removeProperty('opacity');
     backdrop?.style.removeProperty('transition');
+  };
+
+  const positionFloatingMenu = () => {
+    if (!menu || !trigger || window.innerWidth <= 768) return;
+    if (!wrapper.closest('.modal-card')) return;
+    if (!isPortaled) {
+      portalOriginParent = menu.parentNode;
+      portalOriginNextSibling = menu.nextSibling;
+      document.body.appendChild(menu);
+      isPortaled = true;
+    }
+    const rect = trigger.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - 16;
+    const spaceAbove = rect.top - 16;
+    const estimatedHeight = Math.min(340, menu.scrollHeight || 280);
+    const openUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+    menu.style.setProperty('position', 'fixed', 'important');
+    menu.style.setProperty('left', `${Math.round(rect.left)}px`, 'important');
+    menu.style.setProperty('right', 'auto', 'important');
+    menu.style.setProperty('width', `${Math.round(rect.width)}px`, 'important');
+    menu.style.setProperty('min-width', `${Math.round(rect.width)}px`, 'important');
+    menu.style.setProperty('max-width', `${Math.round(rect.width)}px`, 'important');
+    menu.style.setProperty('z-index', '3100', 'important');
+    if (openUpward) {
+      menu.style.setProperty('top', 'auto', 'important');
+      menu.style.setProperty('bottom', `${Math.round(window.innerHeight - rect.top + 6)}px`, 'important');
+    } else {
+      menu.style.setProperty('bottom', 'auto', 'important');
+      menu.style.setProperty('top', `${Math.round(rect.bottom + 6)}px`, 'important');
+    }
+  };
+
+  const handleViewportChange = () => {
+    if (isOpen && isPortaled) {
+      positionFloatingMenu();
+    }
   };
 
   const finalizeClose = () => {
@@ -283,7 +345,10 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
     trigger?.classList.remove('is-open');
     backdrop?.classList.remove('is-open');
     menu?.classList.remove('is-open');
+    restoreMenuFromPortal();
     clearInlineStyles();
+    window.removeEventListener('resize', handleViewportChange);
+    window.removeEventListener('scroll', handleViewportChange, true);
     if (document.querySelectorAll('.component-menu-backdrop.is-open, .dropdown-backdrop.is-open, .drawer-backdrop.is-open').length === 0) {
       document.body.classList.remove('dropdown-open');
     }
@@ -348,6 +413,11 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
     trigger?.classList.add('is-open');
     backdrop?.classList.add('is-open');
     menu?.classList.add('is-open');
+    positionFloatingMenu();
+    if (isPortaled) {
+      window.addEventListener('resize', handleViewportChange);
+      window.addEventListener('scroll', handleViewportChange, true);
+    }
     document.body.classList.add('dropdown-open');
 
     const searchInput = menu?.querySelector<HTMLInputElement>('.component-menu__search-input, .menu-panel__search-input, [data-ref*="search"]');
@@ -372,6 +442,10 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
   };
 
   const handleTriggerClick = (e: MouseEvent) => {
+    if ((trigger as HTMLButtonElement | null)?.disabled) {
+      e.preventDefault();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     toggle();
@@ -447,6 +521,9 @@ function setupDropdown(wrapper: HTMLElement | null, options: DropdownOptions = {
     if (isOpen || isClosing) {
       close(true);
     }
+    restoreMenuFromPortal();
+    window.removeEventListener('resize', handleViewportChange);
+    window.removeEventListener('scroll', handleViewportChange, true);
     trigger?.removeEventListener('click', handleTriggerClick);
     backdrop?.removeEventListener('click', handleBackdropClick);
     menu?.removeEventListener('click', handleMenuClick);

@@ -20,17 +20,18 @@ const isProdHttps =
 function securityHeadersMiddleware(_req: Request, res: Response, next: NextFunction): void {
   const cspNonce = crypto.randomBytes(16).toString('base64');
   res.locals.cspNonce = cspNonce;
+  const turnstileSrc = config.turnstile.enabled ? ' https://challenges.cloudflare.com' : '';
   const contentSecurityPolicy = [
     "default-src 'self'",
     "base-uri 'self'",
     "frame-ancestors 'self'",
     "object-src 'none'",
-    `script-src 'self' 'nonce-${cspNonce}'`,
+    `script-src 'self' 'nonce-${cspNonce}'${turnstileSrc}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     `img-src 'self' data: blob: https:${s3Origin ? ` ${s3Origin}` : ''}`,
-    `connect-src 'self'${s3Origin ? ` ${s3Origin}` : ''}`,
-    "frame-src 'self'",
+    `connect-src 'self'${s3Origin ? ` ${s3Origin}` : ''}${turnstileSrc}`,
+    `frame-src 'self'${s3Origin ? ` ${s3Origin}` : ''}${turnstileSrc}`,
   ].join('; ');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');

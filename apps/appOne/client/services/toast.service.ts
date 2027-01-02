@@ -1,13 +1,5 @@
 import type { ToastType } from '../types/common.types.js';
 
-let extendedAlertsEnabled = false;
-
-function setToastPreferences(prefs: { extended_alerts?: boolean }): void {
-  if (typeof prefs?.extended_alerts === 'boolean') {
-    extendedAlertsEnabled = prefs.extended_alerts;
-  }
-}
-
 function showToast(message: string, type: ToastType = 'success', customDuration: number | null = null): () => void {
   if (!message) return () => {};
 
@@ -47,7 +39,7 @@ function showToast(message: string, type: ToastType = 'success', customDuration:
   container.appendChild(toastEl);
   requestAnimationFrame(() => toastEl.classList.add('is-active'));
 
-  const duration = customDuration !== null ? customDuration : (extendedAlertsEnabled ? 8000 : 4000);
+  const duration = customDuration !== null ? customDuration : 4000;
 
   let isDismissed = false;
   const dismiss = () => {
@@ -77,7 +69,6 @@ const toast = {
 };
 
 export {
-  setToastPreferences,
   showToast,
   toast
 };

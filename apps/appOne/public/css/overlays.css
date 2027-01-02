@@ -123,6 +123,31 @@
   max-width: 265px;
 }
 
+.component-dropdown--w-full {
+  max-width: 100%;
+}
+
+.component-dropdown--w-full .component-dropdown__trigger {
+  max-width: 100%;
+}
+
+.component-dropdown__trigger--h55 {
+  height: 55px;
+  border-radius: 16px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.component-dropdown__trigger:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.component-dropdown__trigger-text--placeholder {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
 .component-dropdown.is-open,
 .dropdown-wrapper.is-open {
   z-index: 2100;

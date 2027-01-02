@@ -1,3 +1,6 @@
+import adminRoutes from './routes/admin.routes.js';
+import authRoutes from './routes/auth.routes.js';
+import bankAccountRoutes from './routes/bank-account.routes.js';
 import {
   checkDatabaseHealth,
   closeDatabasePools,
@@ -21,11 +24,16 @@ import { config } from './config/env.config.js';
 import cookieParser from 'cookie-parser';
 import { createHealthRouter } from './routes/health.routes.js';
 import { csrfProtectionMiddleware } from './middlewares/csrf.middleware.js';
+import { ensureDefaultPermissionsSeeded } from './services/permission.service.js';
 import { errorHandlerMiddleware, httpLoggerMiddleware } from './middlewares/logger.middleware.js';
 import express from 'express';
 import fs from 'fs';
 import http from 'http';
 import { initS3Bucket } from './services/s3.service.js';
+import orderRoutes from './routes/order.routes.js';
+import raffleRoutes from './routes/raffle.routes.js';
+import { releaseExpiredReservationsThrottled } from './services/order.service.js';
+import { runScheduledBackupIfDue } from './services/backup.service.js';
 import { securityHeadersMiddleware } from './middlewares/security-headers.middleware.js';
 
 const app = express();
@@ -40,12 +48,17 @@ if (config.trustProxy) {
 
 app.use(compression({ threshold: 1024 }));
 app.use(cookieParser());
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(securityHeadersMiddleware);
 app.use(httpLoggerMiddleware);
 app.use(csrfProtectionMiddleware);
 
+app.use('/api', adminRoutes);
+app.use('/api', authRoutes);
+app.use('/api', bankAccountRoutes);
+app.use('/api', orderRoutes);
+app.use('/api', raffleRoutes);
 app.use(createHealthRouter(() => isShuttingDown));
 
 if (fs.existsSync(clientDistPath)) {
@@ -78,11 +91,37 @@ async function waitForDependencies(): Promise<void> {
   }
 }
 
+let expirationSweepTimer: ReturnType<typeof setInterval> | null = null;
+let backupSchedulerTimer: ReturnType<typeof setInterval> | null = null;
+
 server.listen(PORT, HOST, async () => {
   logger.system.info(`[AppOne] Server listening on http://${HOST}:${PORT}`);
   await waitForDependencies();
   await Promise.allSettled([testDatabaseConnection(), testRedisConnection()]);
   await initS3Bucket();
+  try {
+    await ensureDefaultPermissionsSeeded();
+  } catch (err) {
+    logger.system.warn('[AppOne] Failed to seed default RBAC permissions:', err);
+  }
+
+  void releaseExpiredReservationsThrottled().catch((err) => {
+    logger.system.warn('[AppOne] Initial expired reservation sweep failed:', err);
+  });
+
+  expirationSweepTimer = setInterval(() => {
+    void releaseExpiredReservationsThrottled().catch((err) => {
+      logger.system.warn('[AppOne] Periodic expired reservation sweep failed:', err);
+    });
+  }, 60_000);
+  expirationSweepTimer.unref();
+
+  backupSchedulerTimer = setInterval(() => {
+    void runScheduledBackupIfDue().catch((err) => {
+      logger.system.warn('[AppOne] Periodic backup check failed:', err);
+    });
+  }, 60_000);
+  backupSchedulerTimer.unref();
 });
 
 const gracefulShutdown = async (signal: string, exitCode = 0): Promise<void> => {
@@ -90,6 +129,14 @@ const gracefulShutdown = async (signal: string, exitCode = 0): Promise<void> => 
     return;
   }
   isShuttingDown = true;
+  if (expirationSweepTimer) {
+    clearInterval(expirationSweepTimer);
+    expirationSweepTimer = null;
+  }
+  if (backupSchedulerTimer) {
+    clearInterval(backupSchedulerTimer);
+    backupSchedulerTimer = null;
+  }
   logger.system.info(`[AppOne] Signal ${signal} received. Starting graceful shutdown...`);
 
   const forceExitTimer = setTimeout(() => {

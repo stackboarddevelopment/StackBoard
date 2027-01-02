@@ -1,14 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#000000"/>
-  <circle cx="10" cy="8" r="1.8" fill="#ffffff"/>
-  <circle cx="16" cy="8" r="1.8" fill="#ffffff"/>
-  <circle cx="22" cy="8" r="1.8" fill="#ffffff"/>
-  <circle cx="10" cy="12" r="1.8" fill="#ffffff"/>
-  <circle cx="10" cy="16" r="1.8" fill="#ffffff"/>
-  <circle cx="16" cy="16" r="1.8" fill="#ffffff"/>
-  <circle cx="22" cy="16" r="1.8" fill="#ffffff"/>
-  <circle cx="22" cy="20" r="1.8" fill="#ffffff"/>
-  <circle cx="10" cy="24" r="1.8" fill="#ffffff"/>
-  <circle cx="16" cy="24" r="1.8" fill="#ffffff"/>
-  <circle cx="22" cy="24" r="1.8" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#111827"/>
+  <path d="M84.5 43.5C79.4 38.2 72.1 35 64 35C48 35 35 48 35 64C35 80 48 93 64 93C72.1 93 79.4 89.8 84.5 84.5" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="84" cy="64" r="7.5" fill="#FFFFFF"/>
 </svg>

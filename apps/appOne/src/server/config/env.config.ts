@@ -32,6 +32,11 @@ interface AppConfig {
   };
   trustCloudflare: boolean;
   trustProxy: boolean | number;
+  turnstile: {
+    enabled: boolean;
+    secretKey: string;
+    siteKey: string;
+  };
 }
 
 function parseTrustProxy(rawValue: string | undefined): boolean | number {
@@ -78,6 +83,14 @@ const config: AppConfig = {
   },
   trustCloudflare: process.env.TRUST_CLOUDFLARE === 'true',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+  turnstile: {
+    enabled:
+      (process.env.CLOUDFLARE_TURNSTILE_ENABLED === 'true' || process.env.TURNSTILE_ENABLED === 'true') &&
+      Boolean((process.env.CLOUDFLARE_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || '').trim()) &&
+      Boolean((process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET_KEY || '').trim()),
+    secretKey: (process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET_KEY || '').trim(),
+    siteKey: (process.env.CLOUDFLARE_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || '').trim(),
+  },
 };
 
 export {

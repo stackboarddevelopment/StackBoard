@@ -1,59 +1,11 @@
 import { AVAILABLE_LANGUAGES, DEFAULT_LANGUAGE } from '../utils/languages.util.js';
-import ar from './locales/ar.json';
-import ca from './locales/ca.json';
-import cs from './locales/cs.json';
-import da from './locales/da.json';
-import de from './locales/de.json';
-import el from './locales/el.json';
-import en from './locales/en.json';
 import es from './locales/es.json';
-import eu from './locales/eu.json';
-import fi from './locales/fi.json';
-import fr from './locales/fr.json';
-import gl from './locales/gl.json';
-import hi from './locales/hi.json';
-import id from './locales/id.json';
-import it from './locales/it.json';
-import ja from './locales/ja.json';
-import ko from './locales/ko.json';
-import nl from './locales/nl.json';
-import pl from './locales/pl.json';
-import pt from './locales/pt.json';
-import ru from './locales/ru.json';
-import sv from './locales/sv.json';
-import tr from './locales/tr.json';
-import uk from './locales/uk.json';
-import zh from './locales/zh.json';
 
 type TranslationKey = string;
-type TranslationSchema = typeof es;
+type TranslationSchema = Record<string, unknown>;
 
 const LOCALES: Record<string, TranslationSchema> = {
-  ar,
-  ca,
-  cs,
-  da,
-  de,
-  el,
-  en,
   es,
-  eu,
-  fi,
-  fr,
-  gl,
-  hi,
-  id,
-  it,
-  ja,
-  ko,
-  nl,
-  pl,
-  pt,
-  ru,
-  sv,
-  tr,
-  uk,
-  zh,
 };
 
 const SUPPORTED_LANG_CODES = AVAILABLE_LANGUAGES.map((l) => l.code.toLowerCase());

@@ -1,0 +1,46 @@
+services:
+  mysql:
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+  s3:
+    ports: !reset []
+
+  board-app-template:
+    ports: !reset []
+
+  app-one:
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: 1
+      TRUST_CLOUDFLARE: ${TRUST_CLOUDFLARE:-true}
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: boardstack-caddy
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - boardstack_caddy_data:/data
+      - boardstack_caddy_config:/config
+    depends_on:
+      app-one:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+volumes:
+  boardstack_caddy_data:
+  boardstack_caddy_config:

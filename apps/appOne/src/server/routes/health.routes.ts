@@ -8,7 +8,7 @@ function createHealthRouter(getIsShuttingDown: () => boolean): Router {
   router.get('/api/health', (_req: Request, res: Response) => {
     if (getIsShuttingDown()) {
       res.status(503).json({
-        app: 'AppOne',
+        app: 'Sorteos Capital',
         ok: false,
         status: 'shutting_down',
         timestamp: new Date().toISOString(),
@@ -29,7 +29,7 @@ function createHealthRouter(getIsShuttingDown: () => boolean): Router {
   router.get('/api/ready', async (_req: Request, res: Response) => {
     if (getIsShuttingDown()) {
       res.status(503).json({
-        app: 'AppOne',
+        app: 'Sorteos Capital',
         ok: false,
         status: 'shutting_down',
         timestamp: new Date().toISOString(),
